@@ -13,7 +13,6 @@ const Workout = sequelize.define(
       type: DataTypes.UUID,
       primaryKey: true,
       defaultValue: DataTypes.UUIDV4,
-      allowNull: false,
     },
 
     // Identificador UUID del plan asociado.

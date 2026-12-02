@@ -13,7 +13,6 @@ const WorkoutExercise = sequelize.define(
       type: DataTypes.UUID,
       primaryKey: true,
       defaultValue: DataTypes.UUIDV4,
-      allowNull: false,
     },
 
     // Identificador del entrenamiento asociado.
