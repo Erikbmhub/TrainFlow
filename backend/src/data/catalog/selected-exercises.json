@@ -1,0 +1,91 @@
+{
+    "pecho": [
+        "barbell-bench-press",
+        "dumbbell-bench-press",
+        "incline-dumbbell-press",
+        "cable-crossover",
+        "pushups"
+    ],
+    "espalda": [
+        "wide-grip-lat-pulldown",
+        "v-bar-pulldown",
+        "bent-over-barbell-row",
+        "one-arm-dumbbell-row",
+        "seated-cable-rows"
+    ],
+    "hombros": [
+        "machine-shoulder-military-press",
+        "seated-dumbbell-press",
+        "dumbbell-lateral-raise",
+        "reverse-machine-flyes"
+    ],
+    "cuadriceps": [
+        "goblet-squat",
+        "leg-press",
+        "leg-extensions",
+        "dumbbell-lunges"
+    ],
+    "isquiotibiales": [
+        "dumbbell-romanian-extension",
+        "seated-leg-curl",
+        "lying-leg-curls"
+    ],
+    "gluteos": [
+        "barbell-hip-thrust",
+        "one-legged-cable-kickback",
+        "thigh-abductor"
+    ],
+    "gemelos": [
+    "standing-calf-raises",
+    "seated-calf-raise"
+],
+"biceps": [
+    "ez-bar-curl",
+    "hammer-curls",
+    "standing-biceps-cable-curl"
+],
+"triceps": [
+    "triceps-pushdown-rope-attachment",
+    "cable-rope-overhead-triceps-extension",
+    "ez-bar-skullcrusher"
+],
+"core": [
+    "cable-crunch",
+    "plank",
+    "pallof-press"
+],"cardio": [
+    "running-treadmill",
+    "trail-running-walking",
+    "walking-treadmill",
+    "bicycling-stationary",
+    "rowing-stationary",
+    "elliptical-trainer"
+],
+"potencia": [
+    "front-box-jump",
+    "one-arm-kettlebell-swings",
+    "overhead-slam",
+    "freehand-jump-squat",
+    "sled-push",
+    "standing-long-jump"
+],"agilidad": [
+    "lateral-bound",
+    "lateral-cone-hops",
+    "fast-skipping",
+    "side-to-side-box-shuffle"
+],
+"movilidad": [
+    "ankle-circles",
+    "standing-hip-circles",
+    "cat-cow",
+    "shoulder-circles",
+    "arm-circles"
+],
+"flexibilidad": [
+    "quad-stretch",
+    "seated-floor-hamstring-stretch",
+    "calf-stretch-hands-against-wall",
+    "kneeling-hip-flexor",
+    "doorway-chest-stretch"
+]
+}
