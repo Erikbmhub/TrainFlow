@@ -13,7 +13,6 @@ const TrainingPlan = sequelize.define(
       type: DataTypes.UUID,
       primaryKey: true,
       defaultValue: DataTypes.UUIDV4,
-      allowNull: false,
     },
 
     // Nombre del plan de entrenamiento.
