@@ -1,0 +1,397 @@
+// Importamos los módulos nativos de Node.js.
+// Necesario para leer el JSON de kinetic-es.json
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Obtenemos la ruta absoluta del archivo actual.
+const __filename = fileURLToPath(import.meta.url);
+
+// Obtenemos el directorio del script.
+const __dirname = path.dirname(__filename);
+
+// Definimos las rutas de los archivos de entrada.
+const rawCatalogPath = path.resolve(__dirname, "../data/raw/kinetic-es.json");
+
+const selectedExercisesPath = path.resolve(
+  __dirname,
+  "../data/catalog/selected-exercises.json",
+);
+
+const exerciseOverridesPath = path.resolve(
+  __dirname,
+  "../data/catalog/exercise-overrides.json",
+);
+
+// Definimos la ruta del catálogo normalizado.
+const outputCatalogPath = path.resolve(
+  __dirname,
+  "../data/catalog/exercises.json",
+);
+// FUNCIONES REUTILIZABLES
+// Función reutilizable para leer archivos JSON.
+const readJsonFile = (filePath) => {
+  // Leemos el contenido del archivo como texto.
+  const content = fs.readFileSync(filePath, "utf8");
+
+  // Convertimos el texto JSON en datos de JavaScript.
+  return JSON.parse(content);
+};
+
+// Función reutilizable para validar textos no vacíos.
+const isValidString = (value) => {
+  return typeof value === "string" && value.trim().length > 0;
+};
+// Función reutilizable para validar arrays de strings.
+const isValidStringArray = (value) => {
+  // Comprobamos que el valor sea un array.
+  return (
+    Array.isArray(value) &&
+    value.every((item) => {
+      // Comprobamos que cada elemento sea un texto válido.
+      return isValidString(item);
+    })
+  );
+};
+// Función para validar textos opcionales.
+const isValidOptionalString = (value) => {
+  return value === null || isValidString(value);
+};
+// Leemos el catálogo original de Kinetic.
+const rawCatalog = readJsonFile(rawCatalogPath);
+
+// Leemos los ejercicios seleccionados.
+const selectedExercises = readJsonFile(selectedExercisesPath);
+
+// Leemos las adaptaciones de TrainFlow.
+const exerciseOverrides = readJsonFile(exerciseOverridesPath);
+
+// Obtenemos los arrays de ejercicios de cada grupo.
+const exerciseGroups = Object.values(selectedExercises);
+
+// Unificamos los grupos en un único array de slugs.
+const selectedSlugs = exerciseGroups.flat();
+
+// Creamos una colección de slugs únicos.
+const uniqueSelectedSlugs = new Set(selectedSlugs);
+
+// Validamos que no existan slugs duplicados.
+if (selectedSlugs.length !== uniqueSelectedSlugs.size) {
+  throw new Error("Existen slugs duplicados en la selección.");
+}
+
+// Confirmamos que la validación se ha superado.
+console.log("Validación correcta: slugs únicos.");
+
+// Filtramos el catálogo original utilizando el Set de slugs únicos.
+const filteredExercises = rawCatalog.filter((exercise) => {
+  return uniqueSelectedSlugs.has(exercise.slug);
+});
+// Creamos un Set con los slugs de los ejercicios recuperados.
+const recoveredSlugs = new Set(
+  filteredExercises.map((exercise) => {
+    return exercise.slug;
+  })
+);
+
+// Buscamos los slugs seleccionados que no hemos recuperado.
+const missingSlugs = selectedSlugs.filter((slug) => {
+  return !recoveredSlugs.has(slug);
+});
+
+// Comprobamos si falta algún ejercicio.
+if (missingSlugs.length > 0) {
+  // Mostramos los identificadores de los ejercicios que faltan.
+  console.log("Ejercicios no encontrados:", missingSlugs);
+
+  // Detenemos el programa.
+  throw new Error("Faltan ejercicios seleccionados.");
+}
+
+// Confirmamos que la validación se ha superado.
+console.log("Validación correcta: integridad de la selección.");
+
+// Buscamos los ejercicios que no tienen una adaptación.
+const missingOverrides = selectedSlugs.filter((slug) => {
+  return !Object.hasOwn(exerciseOverrides, slug);
+});
+
+// Comprobamos si falta alguna adaptación.
+if (missingOverrides.length > 0) {
+
+  // Mostramos los slugs que no tienen adaptación.
+  console.log("Adaptaciones no encontradas:", missingOverrides);
+
+  // Detenemos el proceso de normalización.
+  throw new Error("Faltan adaptaciones de ejercicios.");
+}
+
+// Confirmamos que la validación se ha superado.
+console.log("Validación correcta: adaptaciones existentes.");
+
+// Normalizamos todos los ejercicios seleccionados.
+const normalizedExercises = filteredExercises.map((originalExercise) => {
+  // Obtenemos el slug del ejercicio original.
+  const slug = originalExercise.slug;
+
+  // Recuperamos su adaptación mediante el slug.
+  const adaptedExercise = exerciseOverrides[slug];
+
+  // Devolvemos el ejercicio con la estructura de TrainFlow.
+  return {
+    name: adaptedExercise.name,
+    description: adaptedExercise.description,
+    instructions: adaptedExercise.instructions,
+    category: adaptedExercise.category,
+    primary_muscle: adaptedExercise.primary_muscle,
+    secondary_muscles: adaptedExercise.secondary_muscles,
+    equipment: adaptedExercise.equipment,
+    movement_type: adaptedExercise.movement_type,
+    tracking_type: adaptedExercise.tracking_type,
+    difficulty: null,
+    image_url: null,
+    video_url: originalExercise.youtube?.url ?? null,
+    source: "kinetic",
+    external_id: originalExercise.id,
+  };
+});
+
+// Validamos que todos los ejercicios seleccionados se han normalizado.
+if (normalizedExercises.length !== selectedSlugs.length) {
+  // Detenemos el programa si las cantidades no coinciden.
+  throw new Error("El número de ejercicios normalizados no coincide.");
+}
+
+// Confirmamos que la validación se ha superado.
+console.log("Validación correcta: número de ejercicios.");
+
+// Extraemos los identificadores externos de los ejercicios.
+const externalIds = normalizedExercises.map((exercise) => {
+  return exercise.external_id;
+});
+
+// Creamos una colección de identificadores únicos.
+const uniqueExternalIds = new Set(externalIds);
+
+// Validamos que no existan identificadores externos duplicados.
+if (externalIds.length !== uniqueExternalIds.size) {
+  throw new Error("Existen identificadores externos duplicados.");
+}
+
+// Confirmamos que la validación se ha superado.
+console.log("Validación correcta: identificadores únicos.");
+
+// Validamos los campos de texto obligatorios.
+const validRequiredFields = normalizedExercises.every((exercise) => {
+  return (
+    isValidString(exercise.name) &&
+    isValidString(exercise.instructions) &&
+    isValidString(exercise.category) &&
+    isValidString(exercise.tracking_type) &&
+    isValidString(exercise.source) &&
+    isValidString(exercise.external_id)
+  );
+});
+
+// Detenemos el programa si algún campo obligatorio no es válido.
+if (!validRequiredFields) {
+  throw new Error("Existen campos obligatorios no válidos.");
+}
+
+// Confirmamos que la validación se ha superado.
+console.log("Validación correcta: campos obligatorios.");
+
+// Definimos las categorías permitidas en TrainFlow.
+const validCategories = [
+  "strength",
+  "cardio",
+  "power",
+  "agility",
+  "mobility",
+  "flexibility",
+];
+
+// Recuperamos los ejercicios con categorías incorrectas.
+const invalidCategoryExercises = normalizedExercises.filter((exercise) => {
+  return !validCategories.includes(exercise.category);
+});
+
+// Comprobamos si existen ejercicios con categorías incorrectas.
+if (invalidCategoryExercises.length > 0) {
+  // Mostramos los ejercicios que contienen errores.
+  console.table(invalidCategoryExercises, ["name", "category"]);
+
+  // Detenemos el proceso de normalización.
+  throw new Error("Existen categorías no válidas.");
+}
+
+// Confirmamos que la validación se ha superado.
+console.log("Validación correcta: categorías.");
+
+// Definimos los tipos de registro permitidos.
+const validTrackingTypes = [
+  "weight_reps",
+  "reps",
+  "time",
+  "distance",
+  "distance_time",
+  "weight_distance",
+  "weight_time",
+  "weight_distance_time",
+];
+
+// Recuperamos los ejercicios con tipos de registro incorrectos.
+const invalidTrackingExercises = normalizedExercises.filter((exercise) => {
+  return !validTrackingTypes.includes(exercise.tracking_type);
+});
+
+// Comprobamos si existen tipos de registro incorrectos.
+if (invalidTrackingExercises.length > 0) {
+  // Mostramos los ejercicios que contienen errores.
+  console.table(invalidTrackingExercises, ["name", "tracking_type"]);
+
+  // Detenemos el proceso de normalización.
+  throw new Error("Existen tipos de registro no válidos.");
+}
+
+// Confirmamos que la validación se ha superado.
+console.log("Validación correcta: tipos de registro.");
+
+// Recuperamos los ejercicios con músculos o equipamiento no válidos.
+const invalidMuscleEquipmentExercises = normalizedExercises.filter(
+  (exercise) => {
+    // Validamos el músculo principal.
+    const validPrimaryMuscle =
+      exercise.primary_muscle === null ||
+      isValidString(exercise.primary_muscle);
+
+    // Validamos los músculos secundarios.
+    const validSecondaryMuscles = isValidStringArray(
+      exercise.secondary_muscles,
+    );
+
+    // Validamos el equipamiento.
+    const validEquipment = isValidStringArray(exercise.equipment);
+
+    // Recuperamos el ejercicio si alguno de sus campos no es válido.
+    return !validPrimaryMuscle || !validSecondaryMuscles || !validEquipment;
+  },
+);
+
+// Comprobamos si existen ejercicios incorrectos.
+if (invalidMuscleEquipmentExercises.length > 0) {
+  // Mostramos los ejercicios que contienen errores.
+  console.table(invalidMuscleEquipmentExercises, [
+    "name",
+    "primary_muscle",
+    "secondary_muscles",
+    "equipment",
+  ]);
+
+  // Detenemos el proceso de normalización.
+  throw new Error("Existen músculos o equipamientos no válidos.");
+}
+
+// Confirmamos que la validación se ha superado.
+console.log("Validación correcta: músculos y equipamiento.");
+
+// Definimos los campos esperados del catálogo normalizado.
+const expectedFields = [
+  "name",
+  "description",
+  "instructions",
+  "category",
+  "primary_muscle",
+  "secondary_muscles",
+  "equipment",
+  "movement_type",
+  "tracking_type",
+  "difficulty",
+  "image_url",
+  "video_url",
+  "source",
+  "external_id",
+];
+// Recuperamos los ejercicios con una estructura incorrecta.
+const invalidStructureExercises = normalizedExercises.filter((exercise) => {
+  // Obtenemos las propiedades del ejercicio.
+  const exerciseFields = Object.keys(exercise);
+
+  // Comprobamos que el número de campos sea correcto.
+  const validFieldCount = exerciseFields.length === expectedFields.length;
+
+  // Comprobamos que existan todos los campos esperados.
+  const validFieldNames = expectedFields.every((field) => {
+    return exerciseFields.includes(field);
+  });
+
+  // Recuperamos el ejercicio si alguna comprobación falla.
+  return !validFieldCount || !validFieldNames;
+});
+
+// Comprobamos si existen ejercicios con una estructura incorrecta.
+if (invalidStructureExercises.length > 0) {
+  // Mostramos los ejercicios incorrectos.
+  console.table(invalidStructureExercises, ["name", "external_id"]);
+
+  // Detenemos el programa.
+  throw new Error("Existen ejercicios con una estructura incorrecta.");
+}
+
+// Confirmamos que la validación se ha superado.
+console.log("Validación correcta: estructura de los ejercicios.");
+
+// Definimos los niveles de dificultad permitidos.
+const validDifficulties = ["beginner", "intermediate", "advanced"];
+
+// Recuperamos los ejercicios con campos opcionales incorrectos.
+const invalidOptionalFields = normalizedExercises.filter((exercise) => {
+  // Validamos los campos opcionales.
+  const validDescription = isValidOptionalString(exercise.description);
+  const validMovementType = isValidOptionalString(exercise.movement_type);
+  const validImageUrl = isValidOptionalString(exercise.image_url);
+  const validVideoUrl = isValidOptionalString(exercise.video_url);
+
+  // Validamos el nivel de dificultad.
+  const validDifficulty =
+    exercise.difficulty === null ||
+    validDifficulties.includes(exercise.difficulty);
+
+  // Recuperamos el ejercicio si algún campo no es válido.
+  return (
+    !validDescription ||
+    !validMovementType ||
+    !validImageUrl ||
+    !validVideoUrl ||
+    !validDifficulty
+  );
+});
+
+// Comprobamos si existen ejercicios incorrectos.
+if (invalidOptionalFields.length > 0) {
+  // Mostramos los ejercicios que contienen errores.
+  console.table(invalidOptionalFields, [
+    "name",
+    "description",
+    "movement_type",
+    "image_url",
+    "video_url",
+    "difficulty",
+  ]);
+
+  // Detenemos el programa.
+  throw new Error("Existen campos opcionales no válidos.");
+}
+
+// Confirmamos que la validación se ha superado.
+console.log("Validación correcta: campos opcionales.");
+
+// Convertimos los ejercicios normalizados en texto JSON.
+const normalizedCatalogContent = JSON.stringify(normalizedExercises, null, 2);
+// Escribimos el catálogo normalizado en el archivo JSON.
+fs.writeFileSync(outputCatalogPath, normalizedCatalogContent, "utf8");
+
+// Confirmamos la generación del catálogo.
+console.log("Catálogo normalizado generado correctamente.");
+console.log("Total de ejercicios:", normalizedExercises.length);
+console.log("Archivo generado:", outputCatalogPath);
