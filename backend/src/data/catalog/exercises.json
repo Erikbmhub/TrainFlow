@@ -1,0 +1,1310 @@
+[
+  {
+    "name": "Press de hombros en máquina",
+    "description": "Empuje vertical guiado.",
+    "instructions": "Ajusta el asiento para que los agarres queden a una altura cómoda. Empuja hacia arriba sin arquear la espalda y baja lentamente.",
+    "category": "strength",
+    "primary_muscle": "shoulders",
+    "secondary_muscles": [
+      "triceps"
+    ],
+    "equipment": [
+      "shoulder_press_machine"
+    ],
+    "movement_type": "vertical_push",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=WvLMauqrnK8",
+    "source": "kinetic",
+    "external_id": "01c9dec2-bd6c-4dff-976f-108b3b8fa340"
+  },
+  {
+    "name": "Press de banca con mancuernas",
+    "description": "Empuje horizontal con cargas independientes.",
+    "instructions": "Túmbate con los pies apoyados. Baja las mancuernas a ambos lados del pecho con control y vuelve a elevarlas sin forzar los hombros.",
+    "category": "strength",
+    "primary_muscle": "chest",
+    "secondary_muscles": [
+      "shoulders",
+      "triceps"
+    ],
+    "equipment": [
+      "dumbbell",
+      "flat_bench"
+    ],
+    "movement_type": "horizontal_push",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=1V3vpcaxRYQ",
+    "source": "kinetic",
+    "external_id": "040c3ef8-9101-4d01-a6e0-262695aefa9f"
+  },
+  {
+    "name": "Aperturas inversas en máquina",
+    "description": "Trabajo del deltoides posterior.",
+    "instructions": "Ajusta la máquina y apoya el pecho. Abre los brazos hacia atrás con los codos ligeramente flexionados y regresa con control.",
+    "category": "strength",
+    "primary_muscle": "shoulders",
+    "secondary_muscles": [
+      "middle-back",
+      "traps"
+    ],
+    "equipment": [
+      "reverse_fly_machine"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=nc2dAacSYJE",
+    "source": "kinetic",
+    "external_id": "0bc6c3be-db6f-4858-8456-a62a466639bc"
+  },
+  {
+    "name": "Hip thrust con barra",
+    "description": "Extensión de cadera con carga.",
+    "instructions": "Apoya la parte superior de la espalda en un banco estable y coloca la barra acolchada sobre las caderas. Empuja con los pies hasta extender la cadera sin hiperextender la zona lumbar y baja lentamente.",
+    "category": "strength",
+    "primary_muscle": "glutes",
+    "secondary_muscles": [
+      "hamstrings"
+    ],
+    "equipment": [
+      "barbell",
+      "flat_bench"
+    ],
+    "movement_type": "hinge",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=pUdIL5x0fWg",
+    "source": "kinetic",
+    "external_id": "0d2914a1-143f-4c76-a712-d845972822bf"
+  },
+  {
+    "name": "Remo sentado en polea",
+    "description": "Tracción horizontal en polea.",
+    "instructions": "Siéntate con los pies apoyados y el tronco estable. Lleva el agarre hacia el abdomen acercando los codos al cuerpo y vuelve con control.",
+    "category": "strength",
+    "primary_muscle": "middle-back",
+    "secondary_muscles": [
+      "lats",
+      "biceps",
+      "shoulders"
+    ],
+    "equipment": [
+      "cables"
+    ],
+    "movement_type": "horizontal_pull",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=CsROhQ1onAg",
+    "source": "kinetic",
+    "external_id": "1069769c-bde1-4d35-957f-070c23350968"
+  },
+  {
+    "name": "Saltos laterales sobre conos",
+    "description": "Coordinación y control de apoyos laterales.",
+    "instructions": "Coloca conos bajos en una zona despejada con separación adecuada. Salta lateralmente sobre ellos y absorbe cada aterrizaje con las piernas. Prioriza el control antes de aumentar la velocidad.",
+    "category": "agility",
+    "primary_muscle": "adductors",
+    "secondary_muscles": [
+      "abductors",
+      "calves",
+      "glutes",
+      "hamstrings",
+      "quadriceps"
+    ],
+    "equipment": [
+      "bodyweight",
+      "cones"
+    ],
+    "movement_type": "jump",
+    "tracking_type": "reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=viKgp6eLiLA",
+    "source": "kinetic",
+    "external_id": "13e23199-7633-40d4-a939-eb58bdc75c39"
+  },
+  {
+    "name": "Press inclinado con mancuernas",
+    "description": "Empuje inclinado con énfasis en la porción superior del pectoral.",
+    "instructions": "Ajusta el respaldo inclinado y apoya los pies. Baja las mancuernas a los lados del pecho y empuja hacia arriba con control.",
+    "category": "strength",
+    "primary_muscle": "chest",
+    "secondary_muscles": [
+      "shoulders",
+      "triceps"
+    ],
+    "equipment": [
+      "dumbbell",
+      "adjustable_bench"
+    ],
+    "movement_type": "horizontal_push",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=8fXfwG4ftaQ",
+    "source": "kinetic",
+    "external_id": "18a90d51-558e-4595-a721-19fa9fa68e06"
+  },
+  {
+    "name": "Jalón al pecho con agarre neutro",
+    "description": "Tracción vertical con agarre neutro.",
+    "instructions": "Sujeta el accesorio de agarre neutro con ambas manos y estabiliza el tronco. Tira hacia el pecho y vuelve lentamente a extender los brazos.",
+    "category": "strength",
+    "primary_muscle": "lats",
+    "secondary_muscles": [
+      "biceps",
+      "middle-back",
+      "shoulders"
+    ],
+    "equipment": [
+      "cables"
+    ],
+    "movement_type": "vertical_pull",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=Rkuua2mx1Ws",
+    "source": "kinetic",
+    "external_id": "19555d90-6ae1-46e1-a109-82acd3b70f38"
+  },
+  {
+    "name": "Elíptica",
+    "description": "Acondicionamiento cardiovascular de bajo impacto.",
+    "instructions": "Coloca los pies en los pedales y mantén una postura estable. Comienza a ritmo cómodo y regula resistencia y cadencia según la intensidad prescrita.",
+    "category": "cardio",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [
+      "calves",
+      "glutes",
+      "hamstrings"
+    ],
+    "equipment": [
+      "elliptical_machine"
+    ],
+    "movement_type": "locomotion",
+    "tracking_type": "time",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=YWfswVvOaiI",
+    "source": "kinetic",
+    "external_id": "1ab35247-3d4a-4988-9642-a2a97c4cae03"
+  },
+  {
+    "name": "Patada de glúteo en polea",
+    "description": "Extensión unilateral de cadera en polea.",
+    "instructions": "Coloca la tobillera en la polea baja y sujétate a un apoyo estable. Lleva la pierna hacia atrás sin mover el tronco ni arquear la espalda. Regresa con control y cambia de pierna.",
+    "category": "strength",
+    "primary_muscle": "glutes",
+    "secondary_muscles": [
+      "hamstrings"
+    ],
+    "equipment": [
+      "cables",
+      "ankle_strap"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=xO5WVJGVJ2w",
+    "source": "kinetic",
+    "external_id": "1e182513-8c1f-46ac-be6c-38b81ccc466d"
+  },
+  {
+    "name": "Estiramiento de isquiotibiales sentado",
+    "description": "Estiramiento estático de la cadena posterior del muslo.",
+    "instructions": "Siéntate sobre una colchoneta con una pierna extendida y la otra flexionada. Inclínate desde las caderas hasta notar una tensión suave. Mantén el tiempo indicado y cambia de pierna.",
+    "category": "flexibility",
+    "primary_muscle": "hamstrings",
+    "secondary_muscles": [
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight",
+      "exercise_mat"
+    ],
+    "movement_type": "stretch",
+    "tracking_type": "time",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=u55F2jOzBVI",
+    "source": "kinetic",
+    "external_id": "20cb4bab-de14-4e6c-80cd-51369dacf72f"
+  },
+  {
+    "name": "Salto al cajón",
+    "description": "Potencia explosiva del tren inferior mediante salto vertical.",
+    "instructions": "Utiliza un cajón estable de altura adecuada. Flexiona ligeramente caderas y rodillas, impulsa el salto y aterriza con ambos pies y rodillas flexionadas. Estabilízate y baja un pie cada vez.",
+    "category": "power",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [
+      "glutes",
+      "hamstrings",
+      "calves",
+      "abductors",
+      "adductors"
+    ],
+    "equipment": [
+      "plyometric_box"
+    ],
+    "movement_type": "jump",
+    "tracking_type": "reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=G-bxQY57mKc",
+    "source": "kinetic",
+    "external_id": "22de226f-213d-43ff-a333-6832df722b26"
+  },
+  {
+    "name": "Remo con mancuerna a una mano",
+    "description": "Tracción horizontal unilateral.",
+    "instructions": "Apoya una mano en un banco estable y mantén la espalda neutra. Lleva la mancuerna hacia la cadera y baja lentamente. Repite por ambos lados.",
+    "category": "strength",
+    "primary_muscle": "middle-back",
+    "secondary_muscles": [
+      "lats",
+      "biceps",
+      "shoulders"
+    ],
+    "equipment": [
+      "dumbbell",
+      "flat_bench"
+    ],
+    "movement_type": "horizontal_pull",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=qN54-QNO1eQ",
+    "source": "kinetic",
+    "external_id": "25a42cb6-a4aa-4c88-a955-f131760c8a38"
+  },
+  {
+    "name": "Peso muerto rumano con mancuernas",
+    "description": "Bisagra de cadera para la cadena posterior.",
+    "instructions": "Mantén las rodillas ligeramente flexionadas y lleva las caderas atrás con la columna neutra. Baja las mancuernas cerca de las piernas hasta un recorrido controlable y vuelve a extender las caderas.",
+    "category": "strength",
+    "primary_muscle": "hamstrings",
+    "secondary_muscles": [
+      "glutes",
+      "lower-back"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "movement_type": "hinge",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=oQwnGfZFfzw",
+    "source": "kinetic",
+    "external_id": "27ce438e-60db-4128-8f39-f85025cab1b7"
+  },
+  {
+    "name": "Sentadilla con salto",
+    "description": "Potencia vertical del tren inferior sin carga externa.",
+    "instructions": "Realiza una sentadilla de profundidad cómoda y salta verticalmente. Aterriza flexionando caderas y rodillas, estabiliza la posición y repite sin perder la técnica.",
+    "category": "power",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [
+      "glutes",
+      "hamstrings",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "movement_type": "jump",
+    "tracking_type": "reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=dtJ6kOV5dUc",
+    "source": "kinetic",
+    "external_id": "327000e7-d991-4a9e-a335-a4a74ce3228e"
+  },
+  {
+    "name": "Bicicleta estática",
+    "description": "Trabajo cardiovascular de bajo impacto en bicicleta.",
+    "instructions": "Ajusta el sillín para permitir una ligera flexión de rodilla al extender la pierna. Pedalea de forma fluida y adapta la resistencia y el ritmo a la sesión.",
+    "category": "cardio",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [
+      "calves",
+      "glutes",
+      "hamstrings"
+    ],
+    "equipment": [
+      "stationary_bike"
+    ],
+    "movement_type": "locomotion",
+    "tracking_type": "distance_time",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=NwwDBARCGgo",
+    "source": "kinetic",
+    "external_id": "32f4967a-cf3d-4830-80e6-d82172a49443"
+  },
+  {
+    "name": "Flexiones",
+    "description": "Empuje horizontal con peso corporal.",
+    "instructions": "Apoya las manos con una separación cómoda y mantén el tronco alineado. Flexiona los codos para bajar el pecho y empuja hasta recuperar la posición inicial.",
+    "category": "strength",
+    "primary_muscle": "chest",
+    "secondary_muscles": [
+      "shoulders",
+      "triceps"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "movement_type": "horizontal_push",
+    "tracking_type": "reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=ba8tr1NzwXU",
+    "source": "kinetic",
+    "external_id": "384a3662-4207-409b-8fd1-5f118afe33cc"
+  },
+  {
+    "name": "Cruce de poleas",
+    "description": "Aislamiento del pectoral mediante aproximación de los brazos.",
+    "instructions": "Sujeta las asas de las poleas y adopta una postura estable. Con los codos ligeramente flexionados, aproxima las manos delante del pecho y regresa lentamente.",
+    "category": "strength",
+    "primary_muscle": "chest",
+    "secondary_muscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "cables"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=50BDseX8lTY",
+    "source": "kinetic",
+    "external_id": "38727539-abb7-47a9-95f3-f4043d91d999"
+  },
+  {
+    "name": "Círculos de hombros",
+    "description": "Movilidad de la cintura escapular.",
+    "instructions": "Con los brazos relajados a los lados, mueve los hombros suavemente hacia delante, arriba, atrás y abajo. Repite en sentido contrario.",
+    "category": "mobility",
+    "primary_muscle": "shoulders",
+    "secondary_muscles": [
+      "traps"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "movement_type": "mobility",
+    "tracking_type": "reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=jDbfuzfdVHM",
+    "source": "kinetic",
+    "external_id": "420a4421-acb9-482a-8a54-7d92c06eda63"
+  },
+  {
+    "name": "Remo inclinado con barra",
+    "description": "Tracción horizontal con estabilización del tronco.",
+    "instructions": "Flexiona ligeramente las rodillas y lleva las caderas atrás manteniendo la columna neutra. Lleva la barra hacia el torso y bájala con control sin balancearte.",
+    "category": "strength",
+    "primary_muscle": "middle-back",
+    "secondary_muscles": [
+      "lats",
+      "biceps",
+      "shoulders",
+      "lower-back"
+    ],
+    "equipment": [
+      "barbell"
+    ],
+    "movement_type": "horizontal_pull",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=UL8ZcK64KxA",
+    "source": "kinetic",
+    "external_id": "44ca00db-6c3b-4e4b-a3e0-1e44c2deda08"
+  },
+  {
+    "name": "Gato-camello",
+    "description": "Movilidad controlada de la columna vertebral.",
+    "instructions": "Colócate a cuatro apoyos. Exhala mientras redondeas suavemente la espalda e inhala al invertir el movimiento. Alterna ambas posiciones sin forzar el recorrido.",
+    "category": "mobility",
+    "primary_muscle": "lower-back",
+    "secondary_muscles": [
+      "abdominals",
+      "middle-back"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "movement_type": "mobility",
+    "tracking_type": "reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=vuyUwtHl694",
+    "source": "kinetic",
+    "external_id": "4865665e-882e-45f4-821a-73e205a367da"
+  },
+  {
+    "name": "Curl de bíceps en polea baja",
+    "description": "Flexión de codo con resistencia de polea.",
+    "instructions": "Sujeta la barra de la polea baja con las palmas hacia arriba. Flexiona los codos manteniendo el torso estable y regresa con control.",
+    "category": "strength",
+    "primary_muscle": "biceps",
+    "secondary_muscles": [
+      "brachialis",
+      "forearms"
+    ],
+    "equipment": [
+      "cables",
+      "straight_bar_attachment"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=cikXJydntCk",
+    "source": "kinetic",
+    "external_id": "4b1f659e-3c18-4662-a905-7a451bc611b7"
+  },
+  {
+    "name": "Press francés con barra Z",
+    "description": "Extensión de codo tumbado en banco plano.",
+    "instructions": "Túmbate con la barra Z sobre el pecho y los brazos elevados. Flexiona los codos acercando la barra de forma controlada hacia la cabeza y vuelve a extenderlos. Usa una carga manejable.",
+    "category": "strength",
+    "primary_muscle": "triceps",
+    "secondary_muscles": [
+      "forearms"
+    ],
+    "equipment": [
+      "ez_bar",
+      "flat_bench"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=zR9gty7LUxE",
+    "source": "kinetic",
+    "external_id": "4b98c4ad-5c09-4561-87a4-6b0f48145d1a"
+  },
+  {
+    "name": "Crunch abdominal en polea",
+    "description": "Flexión controlada del tronco con resistencia.",
+    "instructions": "Arrodíllate frente a la polea alta y sujeta la cuerda junto a la cabeza. Mantén las caderas estables y flexiona el tronco contrayendo el abdomen. Regresa sin hiperextender la zona lumbar.",
+    "category": "strength",
+    "primary_muscle": "abdominals",
+    "secondary_muscles": [],
+    "equipment": [
+      "cables",
+      "rope_attachment"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=Bvhz7Rfnrr4",
+    "source": "kinetic",
+    "external_id": "561a3b19-45e0-4834-b8d0-20b98a90d20a"
+  },
+  {
+    "name": "Círculos de cadera de pie",
+    "description": "Movilidad activa de la cadera.",
+    "instructions": "Sujétate a un apoyo estable, eleva una rodilla y realiza círculos lentos desde la cadera sin girar excesivamente el tronco. Repite en ambos sentidos y con ambas piernas.",
+    "category": "mobility",
+    "primary_muscle": "abductors",
+    "secondary_muscles": [
+      "adductors"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "movement_type": "mobility",
+    "tracking_type": "reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=yFi1FDOFXq0",
+    "source": "kinetic",
+    "external_id": "6318d43f-397f-4679-a98d-52b7ff044ccb"
+  },
+  {
+    "name": "Lanzamiento de balón medicinal al suelo",
+    "description": "Lanzamiento explosivo para tren superior y tronco.",
+    "instructions": "Utiliza un balón diseñado para impactos contra el suelo y una zona despejada. Elévalo sobre la cabeza sin arquear excesivamente la espalda y lánzalo al suelo delante de ti. Recógelo cuando esté controlado, evitando rebotes hacia la cara.",
+    "category": "power",
+    "primary_muscle": "lats",
+    "secondary_muscles": [
+      "abdominals",
+      "shoulders",
+      "triceps"
+    ],
+    "equipment": [
+      "medicine_ball"
+    ],
+    "movement_type": "throw",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=a7ZnLpLIb8s",
+    "source": "kinetic",
+    "external_id": "63aabe2f-d46d-4294-b795-942ff7b439ac"
+  },
+  {
+    "name": "Desplazamiento lateral rápido sobre cajón",
+    "description": "Coordinación lateral alternando apoyos sobre un cajón bajo.",
+    "instructions": "Usa un cajón bajo y estable. Coloca un pie sobre el cajón y desplázate al otro lado mediante un pequeño salto, intercambiando los apoyos. Mantén el control de cada aterrizaje.",
+    "category": "agility",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [
+      "abductors",
+      "adductors",
+      "calves",
+      "glutes",
+      "hamstrings"
+    ],
+    "equipment": [
+      "plyometric_box"
+    ],
+    "movement_type": "jump",
+    "tracking_type": "time",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=ugoS_fU6DZk",
+    "source": "kinetic",
+    "external_id": "744598da-7278-459e-af16-724bd7ab3eff"
+  },
+  {
+    "name": "Caminata en cinta con inclinación",
+    "description": "Caminata en pendiente para resistencia aeróbica y tren inferior.",
+    "instructions": "Comienza caminando a velocidad cómoda. Aumenta progresivamente la inclinación y adapta velocidad y pendiente a la intensidad prescrita. Mantén una postura estable y reduce la velocidad antes de bajar.",
+    "category": "cardio",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [
+      "calves",
+      "glutes",
+      "hamstrings"
+    ],
+    "equipment": [
+      "treadmill"
+    ],
+    "movement_type": "locomotion",
+    "tracking_type": "distance_time",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=vdsaHSr1H_E",
+    "source": "kinetic",
+    "external_id": "8171d494-3edd-49ae-8974-bbf7b086d5c3"
+  },
+  {
+    "name": "Prensa de piernas",
+    "description": "Empuje de piernas guiado.",
+    "instructions": "Ajusta el asiento y apoya los pies en la plataforma. Baja con control sin despegar la pelvis del respaldo y empuja sin bloquear bruscamente las rodillas. Usa los seguros de la máquina.",
+    "category": "strength",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [
+      "glutes",
+      "hamstrings",
+      "calves"
+    ],
+    "equipment": [
+      "leg_press_machine"
+    ],
+    "movement_type": "squat",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=nDh_BlnLCGc",
+    "source": "kinetic",
+    "external_id": "89d7e2eb-bd09-46bb-9aa0-ad68550cb6c5"
+  },
+  {
+    "name": "Remo ergómetro",
+    "description": "Trabajo cardiovascular coordinado de tren inferior y superior.",
+    "instructions": "Ajusta las correas de los pies. Empuja primero con las piernas, continúa con el tronco y termina tirando del agarre hacia el abdomen. Recupera extendiendo brazos, inclinando el tronco y flexionando las rodillas, en ese orden.",
+    "category": "cardio",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [
+      "biceps",
+      "calves",
+      "glutes",
+      "hamstrings",
+      "lower-back",
+      "middle-back"
+    ],
+    "equipment": [
+      "rowing_machine"
+    ],
+    "movement_type": "locomotion",
+    "tracking_type": "distance_time",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=uqs9A0B6s9U",
+    "source": "kinetic",
+    "external_id": "91e5e779-1f63-40ae-939a-c349013a7421"
+  },
+  {
+    "name": "Elevaciones laterales con mancuernas",
+    "description": "Aislamiento del deltoides lateral.",
+    "instructions": "Eleva los brazos lateralmente con los codos ligeramente flexionados hasta una altura cómoda. Baja lentamente sin balancear el cuerpo.",
+    "category": "strength",
+    "primary_muscle": "shoulders",
+    "secondary_muscles": [
+      "traps"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=Kl3LEzQ5Zqs",
+    "source": "kinetic",
+    "external_id": "95d63886-d777-414e-b6fd-89a09f251b91"
+  },
+  {
+    "name": "Extensión de cuádriceps",
+    "description": "Extensión de rodilla en máquina.",
+    "instructions": "Alinea las rodillas con el eje de la máquina y coloca el rodillo sobre la parte inferior de las piernas. Extiende las rodillas con control y vuelve lentamente.",
+    "category": "strength",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [],
+    "equipment": [
+      "leg_extension_machine"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=4bSCM9_0u6A",
+    "source": "kinetic",
+    "external_id": "96ed3edb-556b-4b09-beee-106aeffdec76"
+  },
+  {
+    "name": "Press Pallof en polea",
+    "description": "Estabilidad del tronco frente a una fuerza de rotación.",
+    "instructions": "Colócate de lado a la polea con el agarre a la altura del pecho. Extiende los brazos sin girar el tronco, pausa brevemente y regresa. Repite por ambos lados.",
+    "category": "strength",
+    "primary_muscle": "abdominals",
+    "secondary_muscles": [
+      "chest",
+      "shoulders",
+      "triceps"
+    ],
+    "equipment": [
+      "cables",
+      "handle_attachment"
+    ],
+    "movement_type": "anti_rotation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=XZkN5MljJY4",
+    "source": "kinetic",
+    "external_id": "a5abae0c-44fd-445e-b315-ae411e61d77c"
+  },
+  {
+    "name": "Curl femoral tumbado",
+    "description": "Flexión de rodilla en posición tumbada.",
+    "instructions": "Ajusta el rodillo y alinea las rodillas con el eje. Flexiona las rodillas sin levantar la pelvis ni arquear la espalda y baja con control.",
+    "category": "strength",
+    "primary_muscle": "hamstrings",
+    "secondary_muscles": [
+      "calves"
+    ],
+    "equipment": [
+      "lying_leg_curl_machine"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=jxctD6fL_FQ",
+    "source": "kinetic",
+    "external_id": "a7e1453b-9243-460d-94c5-59802178d804"
+  },
+  {
+    "name": "Swing con kettlebell a un brazo",
+    "description": "Potencia de extensión de cadera con carga unilateral.",
+    "instructions": "Sujeta una kettlebell con una mano y lleva las caderas atrás. Extiende la cadera con decisión para balancear la pesa hasta una altura controlable, sin tirar del brazo ni arquear la espalda. Repite por ambos lados.",
+    "category": "power",
+    "primary_muscle": "glutes",
+    "secondary_muscles": [
+      "hamstrings",
+      "lower-back",
+      "shoulders",
+      "abdominals"
+    ],
+    "equipment": [
+      "kettlebell"
+    ],
+    "movement_type": "hinge",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=axaCQqM0R1k",
+    "source": "kinetic",
+    "external_id": "a994e4d2-7fda-4827-8881-351b86650811"
+  },
+  {
+    "name": "Elevación de talones de pie",
+    "description": "Trabajo de gemelos con rodillas casi extendidas.",
+    "instructions": "Ajusta las almohadillas y apoya los metatarsos. Eleva y baja los talones con control, manteniendo las rodillas estables y sin rebotar.",
+    "category": "strength",
+    "primary_muscle": "calves",
+    "secondary_muscles": [],
+    "equipment": [
+      "standing_calf_raise_machine"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=k8ipHzKeAkQ",
+    "source": "kinetic",
+    "external_id": "ac6024f7-ab06-466a-88c2-7159cb149e93"
+  },
+  {
+    "name": "Empuje de trineo",
+    "description": "Aplicación de fuerza horizontal con resistencia externa.",
+    "instructions": "Carga el trineo de forma segura, sujeta las asas y adopta una postura estable inclinada hacia delante. Empuja mediante pasos firmes y controlados durante la distancia prescrita.",
+    "category": "power",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [
+      "glutes",
+      "hamstrings",
+      "calves",
+      "chest",
+      "triceps"
+    ],
+    "equipment": [
+      "sled",
+      "weight_plates"
+    ],
+    "movement_type": "locomotion",
+    "tracking_type": "weight_distance",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=yKAxMSmHrd0",
+    "source": "kinetic",
+    "external_id": "af49e471-0bb9-41a1-9253-1235f3826260"
+  },
+  {
+    "name": "Elevación de talones sentado",
+    "description": "Trabajo de gemelos con énfasis relativo en el sóleo.",
+    "instructions": "Siéntate y ajusta la almohadilla sobre los muslos. Eleva y baja los talones lentamente, sin rebotes. Utiliza el seguro al terminar.",
+    "category": "strength",
+    "primary_muscle": "calves",
+    "secondary_muscles": [],
+    "equipment": [
+      "seated_calf_raise_machine"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=BxfKOyI8sUg",
+    "source": "kinetic",
+    "external_id": "b7385c7f-1e55-4df6-b2a8-b9bf0f4752c0"
+  },
+  {
+    "name": "Extensión de tríceps sobre la cabeza en polea",
+    "description": "Extensión de codo con brazos elevados.",
+    "instructions": "Sujeta la cuerda sobre la cabeza en una posición estable. Flexiona los codos y vuelve a extenderlos sin arquear la zona lumbar ni forzar los hombros.",
+    "category": "strength",
+    "primary_muscle": "triceps",
+    "secondary_muscles": [
+      "forearms"
+    ],
+    "equipment": [
+      "cables",
+      "rope_attachment"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=mRozZKkGIfg",
+    "source": "kinetic",
+    "external_id": "b921879c-7b32-45b4-9d4c-06456223b2ef"
+  },
+  {
+    "name": "Sentadilla goblet",
+    "description": "Sentadilla con una carga sostenida delante del pecho.",
+    "instructions": "Sujeta una kettlebell o una mancuerna, no ambas. Flexiona caderas y rodillas hasta una profundidad cómoda y vuelve a subir manteniendo los pies apoyados.",
+    "category": "strength",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [
+      "glutes",
+      "hamstrings",
+      "calves",
+      "abdominals"
+    ],
+    "equipment": [
+      "kettlebell",
+      "dumbbell"
+    ],
+    "movement_type": "squat",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=lRYBbchqxtI",
+    "source": "kinetic",
+    "external_id": "bd6fc10e-7e7a-4ad3-883e-b462c17a4622"
+  },
+  {
+    "name": "Zancadas con mancuernas",
+    "description": "Trabajo unilateral de piernas mediante zancadas.",
+    "instructions": "Sujeta las mancuernas a los lados y da un paso hacia delante. Flexiona ambas rodillas dentro de un recorrido cómodo y vuelve a la posición inicial. Alterna las piernas.",
+    "category": "strength",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [
+      "glutes",
+      "hamstrings",
+      "calves",
+      "abdominals"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "movement_type": "lunge",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=mJilHWIBWO8",
+    "source": "kinetic",
+    "external_id": "c1bf50be-2329-4dd8-8306-834690dd42dc"
+  },
+  {
+    "name": "Salto horizontal",
+    "description": "Potencia horizontal del tren inferior.",
+    "instructions": "En una superficie estable y despejada, flexiona caderas y rodillas, balancea los brazos y salta hacia delante. Aterriza con ambos pies y absorbe el impacto flexionando las piernas. Estabilízate antes de repetir.",
+    "category": "power",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [
+      "glutes",
+      "hamstrings",
+      "calves"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "movement_type": "jump",
+    "tracking_type": "reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=dVgtvAXeBQw",
+    "source": "kinetic",
+    "external_id": "c3724aca-41a9-4aff-8f40-203c17bdfed9"
+  },
+  {
+    "name": "Press sentado con mancuernas",
+    "description": "Empuje vertical con mancuernas.",
+    "instructions": "Siéntate con respaldo y pies apoyados. Eleva las mancuernas desde los hombros y baja con control sin necesidad de juntarlas arriba.",
+    "category": "strength",
+    "primary_muscle": "shoulders",
+    "secondary_muscles": [
+      "triceps"
+    ],
+    "equipment": [
+      "dumbbell",
+      "adjustable_bench"
+    ],
+    "movement_type": "vertical_push",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=qEwKCR5JCog",
+    "source": "kinetic",
+    "external_id": "c5ee9fe9-a22b-47e0-9239-0c7ad56b0996"
+  },
+  {
+    "name": "Carrera en cinta",
+    "description": "Entrenamiento cardiovascular de carrera en cinta.",
+    "instructions": "Comienza a velocidad cómoda y aumenta progresivamente según la sesión. Mantén una postura estable y ajusta velocidad y pendiente a la intensidad prescrita. Reduce la velocidad antes de bajar.",
+    "category": "cardio",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [
+      "calves",
+      "glutes",
+      "hamstrings"
+    ],
+    "equipment": [
+      "treadmill"
+    ],
+    "movement_type": "locomotion",
+    "tracking_type": "distance_time",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=5PjFRBEAM8I",
+    "source": "kinetic",
+    "external_id": "c6378398-8c07-412a-b774-5499ce462abf"
+  },
+  {
+    "name": "Saltos laterales de patinador",
+    "description": "Coordinación y estabilidad durante saltos laterales.",
+    "instructions": "Impúlsate lateralmente desde una pierna y aterriza sobre la contraria con la rodilla ligeramente flexionada. Controla el equilibrio antes de regresar en sentido contrario.",
+    "category": "agility",
+    "primary_muscle": "adductors",
+    "secondary_muscles": [
+      "abductors",
+      "calves",
+      "glutes",
+      "hamstrings",
+      "quadriceps"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "movement_type": "jump",
+    "tracking_type": "reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=Hc9_FQgIeeg",
+    "source": "kinetic",
+    "external_id": "c665d47b-089c-4b8e-8e2d-d6a924a99002"
+  },
+  {
+    "name": "Estiramiento de gemelos contra la pared",
+    "description": "Estiramiento estático de la pantorrilla.",
+    "instructions": "Apoya las manos en una pared y coloca un pie detrás del otro. Mantén el talón posterior en el suelo y la rodilla posterior extendida sin forzarla. Inclínate suavemente hacia delante y cambia de lado al terminar.",
+    "category": "flexibility",
+    "primary_muscle": "calves",
+    "secondary_muscles": [],
+    "equipment": [
+      "bodyweight",
+      "wall"
+    ],
+    "movement_type": "stretch",
+    "tracking_type": "time",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=tUA4MO1kXV8",
+    "source": "kinetic",
+    "external_id": "c8a13e1a-2cb2-49cf-8a2a-a5ac66b8e610"
+  },
+  {
+    "name": "Estiramiento de pectorales en puerta",
+    "description": "Estiramiento estático del pecho y la parte anterior del hombro.",
+    "instructions": "Apoya un antebrazo en el marco de una puerta a una altura cómoda. Avanza suavemente hasta notar tensión ligera en el pecho. Respira con normalidad, mantén el tiempo indicado y cambia de brazo.",
+    "category": "flexibility",
+    "primary_muscle": "chest",
+    "secondary_muscles": [
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight",
+      "doorway"
+    ],
+    "movement_type": "stretch",
+    "tracking_type": "time",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=B9uY01NoqBg",
+    "source": "kinetic",
+    "external_id": "cbf74f8f-0901-417c-b382-a12587d455b1"
+  },
+  {
+    "name": "Curl femoral sentado",
+    "description": "Flexión de rodilla en posición sentada.",
+    "instructions": "Ajusta los apoyos y alinea la rodilla con el eje de la máquina. Flexiona las rodillas y regresa lentamente sin despegar la pelvis.",
+    "category": "strength",
+    "primary_muscle": "hamstrings",
+    "secondary_muscles": [
+      "calves"
+    ],
+    "equipment": [
+      "seated_leg_curl_machine"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=t9sTSr-JYSs",
+    "source": "kinetic",
+    "external_id": "cf2c608b-ad21-4932-956b-03b716911524"
+  },
+  {
+    "name": "Estiramiento de flexores de cadera de rodillas",
+    "description": "Estiramiento de la parte anterior de la cadera.",
+    "instructions": "Apoya una rodilla en la colchoneta y el pie contrario delante. Mantén el tronco erguido y lleva suavemente la pelvis hacia delante sin arquear la zona lumbar. Mantén el tiempo indicado y cambia de lado.",
+    "category": "flexibility",
+    "primary_muscle": "hip_flexors",
+    "secondary_muscles": [
+      "quadriceps"
+    ],
+    "equipment": [
+      "bodyweight",
+      "exercise_mat"
+    ],
+    "movement_type": "stretch",
+    "tracking_type": "time",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=34SlL-PPCWQ",
+    "source": "kinetic",
+    "external_id": "d16ff260-bb5a-4e42-b78d-ed8614bb4520"
+  },
+  {
+    "name": "Curl de bíceps con barra Z",
+    "description": "Flexión de codo con agarre semisupino.",
+    "instructions": "Sujeta la barra Z con un agarre cómodo. Flexiona los codos manteniendo el torso estable y baja lentamente con las muñecas en posición natural.",
+    "category": "strength",
+    "primary_muscle": "biceps",
+    "secondary_muscles": [
+      "brachialis",
+      "forearms"
+    ],
+    "equipment": [
+      "ez_bar"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=B2I8dj-5ZA4",
+    "source": "kinetic",
+    "external_id": "d449c653-6ace-431f-ac2a-94e9256b6098"
+  },
+  {
+    "name": "Abducción de cadera en máquina",
+    "description": "Trabajo de abducción de cadera con énfasis en glúteo medio y menor.",
+    "instructions": "Ajusta la máquina y apoya el tronco. Separa las piernas con control y vuelve lentamente sin forzar el recorrido.",
+    "category": "strength",
+    "primary_muscle": "glutes",
+    "secondary_muscles": [
+      "abductors"
+    ],
+    "equipment": [
+      "hip_abduction_machine"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=OjI5OpV6IWA",
+    "source": "kinetic",
+    "external_id": "d46c606d-35d1-4783-82ee-b26d6d11f0c4"
+  },
+  {
+    "name": "Press de banca con barra",
+    "description": "Empuje horizontal para el pectoral.",
+    "instructions": "Túmbate en el banco con los pies apoyados y sujeta la barra con un agarre cómodo. Baja la barra hacia el pecho de forma controlada y empuja hacia arriba. Mantén las muñecas estables y utiliza soportes de seguridad o ayuda cuando sea necesario.",
+    "category": "strength",
+    "primary_muscle": "chest",
+    "secondary_muscles": [
+      "shoulders",
+      "triceps"
+    ],
+    "equipment": [
+      "barbell",
+      "bench_press_station",
+      "flat_bench"
+    ],
+    "movement_type": "horizontal_push",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=hWbUlkb5Ms4",
+    "source": "kinetic",
+    "external_id": "d586b5aa-c2f4-4cb5-8038-d10b03c3b763"
+  },
+  {
+    "name": "Círculos de brazos",
+    "description": "Movilidad dinámica del hombro con brazos extendidos.",
+    "instructions": "Eleva los brazos lateralmente hasta una altura cómoda y realiza círculos controlados, aumentando la amplitud gradualmente. Repite en sentido contrario.",
+    "category": "mobility",
+    "primary_muscle": "shoulders",
+    "secondary_muscles": [
+      "traps"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "movement_type": "mobility",
+    "tracking_type": "reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=140RTNMciH8",
+    "source": "kinetic",
+    "external_id": "d8bb214b-a098-4635-8a8b-978547aba43d"
+  },
+  {
+    "name": "Skipping rápido",
+    "description": "Coordinación y frecuencia de apoyos mediante pasos y saltos alternos.",
+    "instructions": "Alterna pasos y pequeños saltos siguiendo un patrón de paso-salto con cada pierna. Mantén contactos breves con el suelo y aumenta el ritmo sin perder coordinación.",
+    "category": "agility",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [
+      "abductors",
+      "adductors",
+      "calves",
+      "glutes",
+      "hamstrings"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "movement_type": "locomotion",
+    "tracking_type": "time",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=UDhuaNieats",
+    "source": "kinetic",
+    "external_id": "dc59aedc-619a-4b9b-9806-6aae4d913496"
+  },
+  {
+    "name": "Carrera al aire libre",
+    "description": "Carrera aeróbica al aire libre en superficies adecuadas.",
+    "instructions": "Utiliza calzado adecuado y selecciona un recorrido seguro. Comienza suavemente y adapta el ritmo al terreno y a la intensidad indicada. Reduce la velocidad en descensos o superficies irregulares.",
+    "category": "cardio",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [
+      "calves",
+      "glutes",
+      "hamstrings"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "movement_type": "locomotion",
+    "tracking_type": "distance_time",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=pHS3SEHo-Rk",
+    "source": "kinetic",
+    "external_id": "e0629da0-3493-48ac-bd2a-38c8d79a45da"
+  },
+  {
+    "name": "Plancha abdominal",
+    "description": "Estabilidad del tronco y antiextensión.",
+    "instructions": "Apoya antebrazos y puntas de los pies. Mantén el cuerpo alineado, contrae abdomen y glúteos y respira con normalidad. Termina si pierdes la posición.",
+    "category": "strength",
+    "primary_muscle": "abdominals",
+    "secondary_muscles": [
+      "glutes",
+      "lower-back",
+      "shoulders"
+    ],
+    "equipment": [
+      "bodyweight"
+    ],
+    "movement_type": "isometric",
+    "tracking_type": "time",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=pvIjsG5Svck",
+    "source": "kinetic",
+    "external_id": "e415dbf1-eb35-4d84-a126-bf4b4f3bb295"
+  },
+  {
+    "name": "Extensión de tríceps en polea con cuerda",
+    "description": "Extensión de codo con cuerda en polea alta.",
+    "instructions": "Sujeta la cuerda con agarre neutro y mantén los brazos cerca del cuerpo. Extiende los codos hacia abajo y vuelve lentamente sin balancearte.",
+    "category": "strength",
+    "primary_muscle": "triceps",
+    "secondary_muscles": [
+      "forearms"
+    ],
+    "equipment": [
+      "cables",
+      "rope_attachment"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=NvZKjiZ8NYc",
+    "source": "kinetic",
+    "external_id": "e4ee0194-ca75-4f99-a067-67c494b6921d"
+  },
+  {
+    "name": "Estiramiento de cuádriceps de pie",
+    "description": "Estiramiento estático de la parte anterior del muslo.",
+    "instructions": "De pie, utiliza un apoyo estable si lo necesitas. Flexiona una rodilla y sujeta el pie por detrás, acercándolo suavemente al glúteo sin arquear la espalda. Mantén el tiempo indicado y cambia de pierna.",
+    "category": "flexibility",
+    "primary_muscle": "quadriceps",
+    "secondary_muscles": [],
+    "equipment": [
+      "bodyweight"
+    ],
+    "movement_type": "stretch",
+    "tracking_type": "time",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=Td-9CSgSFhs",
+    "source": "kinetic",
+    "external_id": "e825db4d-8155-406c-97f1-8a7ce9550079"
+  },
+  {
+    "name": "Jalón al pecho con agarre amplio",
+    "description": "Tracción vertical con agarre prono amplio.",
+    "instructions": "Ajusta el apoyo de los muslos y sujeta la barra. Lleva la barra hacia la parte superior del pecho sin balancearte ni arquear excesivamente la espalda. Retorna con control.",
+    "category": "strength",
+    "primary_muscle": "lats",
+    "secondary_muscles": [
+      "biceps",
+      "middle-back",
+      "shoulders"
+    ],
+    "equipment": [
+      "cables"
+    ],
+    "movement_type": "vertical_pull",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=HWGntttgJQw",
+    "source": "kinetic",
+    "external_id": "eb499497-bc63-451d-9e3d-4e1ca6bfd6dc"
+  },
+  {
+    "name": "Círculos de tobillo",
+    "description": "Movilidad activa del tobillo.",
+    "instructions": "Sujétate a un apoyo firme y eleva ligeramente un pie. Dibuja círculos controlados con el tobillo en ambos sentidos y repite con el otro pie.",
+    "category": "mobility",
+    "primary_muscle": "calves",
+    "secondary_muscles": [],
+    "equipment": [
+      "bodyweight"
+    ],
+    "movement_type": "mobility",
+    "tracking_type": "reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=uV0I5adTRXw",
+    "source": "kinetic",
+    "external_id": "ec45c21c-8c30-47b4-aec3-0ed2a1809199"
+  },
+  {
+    "name": "Curl martillo con mancuernas",
+    "description": "Flexión de codo con agarre neutro y participación del braquial y braquiorradial.",
+    "instructions": "Sujeta las mancuernas con las palmas enfrentadas. Flexiona los codos sin balancear el torso y baja lentamente.",
+    "category": "strength",
+    "primary_muscle": "biceps",
+    "secondary_muscles": [
+      "brachialis",
+      "brachioradialis"
+    ],
+    "equipment": [
+      "dumbbell"
+    ],
+    "movement_type": "isolation",
+    "tracking_type": "weight_reps",
+    "difficulty": null,
+    "image_url": null,
+    "video_url": "https://www.youtube.com/watch?v=8H5oWMNWWeQ",
+    "source": "kinetic",
+    "external_id": "f6f0744e-8c52-4323-87ee-21c25de4e24e"
+  }
+]
