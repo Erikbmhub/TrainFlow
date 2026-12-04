@@ -1,0 +1,433 @@
+// ======================================================
+// BLOQUE 1: IMPORTACIONES
+// ======================================================
+
+// Importamos la conexión a PostgreSQL.
+import { sequelize } from "../config/database.js";
+
+// Importamos los modelos y sus asociaciones.
+import {
+  TrainingPlan,
+  Workout,
+  Exercise,
+  WorkoutExercise,
+} from "../models/associations.js";
+
+// Importamos las cuatro plantillas de fuerza.
+import strengthTemplates from "../data/templates/strength-templates.js";
+
+// Importamos las cuatro plantillas híbridas.
+import hybridTemplates from "../data/templates/hybrid-templates.js";
+
+// Unificamos las ocho plantillas en un único array.
+const templates = [...strengthTemplates, ...hybridTemplates];
+
+// ======================================================
+// BLOQUE 2: VALIDACIÓN DE LOS PARÁMETROS
+// ======================================================
+
+// Comprobamos que los parámetros del plan sean válidos.
+const validateParameters = (parameters) => {
+  // Desestructuramos los parámetros recibidos.
+  const {
+    gender,
+    goal,
+    days_per_cycle,
+    session_minutes,
+  } = parameters;
+
+  // Validamos el sexo seleccionado.
+  if (!["male", "female"].includes(gender)) {
+    throw new Error("Sexo no válido.");
+  }
+
+  // Validamos la modalidad de entrenamiento.
+  if (!["strength", "hybrid"].includes(goal)) {
+    throw new Error("Modalidad de entrenamiento no válida.");
+  }
+
+  // Validamos el número de sesiones.
+  if (![3, 4].includes(days_per_cycle)) {
+    throw new Error("El número de días debe ser 3 o 4.");
+  }
+
+  // Validamos la duración de las sesiones.
+  if (![60, 90].includes(session_minutes)) {
+    throw new Error("La duración debe ser de 60 o 90 minutos.");
+  }
+};
+// ======================================================
+// BLOQUE 3: SELECCIÓN DE LA PLANTILLA
+// ======================================================
+
+// Buscamos la plantilla correspondiente a los parámetros.
+const findTemplate = (parameters) => {
+  // Extraemos los parámetros necesarios para la búsqueda.
+  const {
+    goal,
+    days_per_cycle,
+    session_minutes,
+  } = parameters;
+
+  // Buscamos la plantilla que cumple las tres condiciones.
+  const template = templates.find((template) => {
+    return (
+      template.goal === goal &&
+      template.days_per_cycle === days_per_cycle &&
+      template.session_minutes === session_minutes
+    );
+  });
+
+  // Comprobamos si existe una plantilla compatible.
+  if (!template) {
+    throw new Error("No se ha encontrado una plantilla compatible.");
+  }
+
+  // Devolvemos la plantilla seleccionada.
+  return template;
+};
+
+// ======================================================
+// BLOQUE 4: RECUPERACIÓN DEL CATÁLOGO DE EJERCICIOS
+// ======================================================
+
+// Recuperamos los ejercicios disponibles en PostgreSQL.
+const getExercises = async () => {
+  try {
+    // Consultamos todos los ejercicios mediante Sequelize.
+    const exercises = await Exercise.findAll({
+      raw: true,
+      order: [["name", "ASC"]],
+    });
+
+    // Comprobamos que el catálogo contiene ejercicios.
+    if (exercises.length === 0) {
+      throw new Error("El catálogo de ejercicios está vacío.");
+    }
+
+    // Devolvemos el array de ejercicios.
+    return exercises;
+
+  } catch (error) {
+    // Propagamos el error para gestionarlo desde el servicio.
+    throw error;
+  }
+};
+// ======================================================
+// BLOQUE 5: ALGORITMO DE SELECCIÓN DE EJERCICIOS
+// ======================================================
+
+// 5.1. Filtramos los ejercicios compatibles con cada slot.
+const getCompatibleExercises = (exercises, slot) => {
+  return exercises.filter((exercise) => {
+    return (
+      // Comprobamos la categoría deportiva.
+      exercise.category === slot.category &&
+
+      // Comprobamos el tipo de registro.
+      exercise.tracking_type === slot.tracking_type &&
+
+      // Comprobamos el patrón de movimiento si está definido.
+      (!slot.movement_type ||
+        exercise.movement_type === slot.movement_type) &&
+
+      // Comprobamos el músculo principal si está definido.
+      (!slot.primary_muscle ||
+        exercise.primary_muscle === slot.primary_muscle) &&
+
+      // Comprobamos los nombres permitidos si están definidos.
+      (!slot.allowed_names ||
+        slot.allowed_names.includes(exercise.name))
+    );
+  });
+};
+// 5.2. Definimos las preferencias de selección deportiva.
+const exercisePriorities = {
+  // Empuje horizontal.
+  horizontal_push: [
+    "Press de banca con mancuernas",
+    "Press de banca con barra",
+    "Press inclinado con mancuernas",
+  ],
+
+  // Tracción horizontal.
+  horizontal_pull: [
+    "Remo sentado en polea",
+    "Remo con mancuerna a una mano",
+    "Remo inclinado con barra",
+  ],
+
+  // Empuje vertical.
+  vertical_push: [
+    "Press de hombros en máquina",
+    "Press sentado con mancuernas",
+  ],
+
+  // Tracción vertical.
+  vertical_pull: [
+    "Jalón al pecho con agarre neutro",
+    "Jalón al pecho con agarre amplio",
+  ],
+
+  // Movimientos dominantes de rodilla.
+  squat: [
+    "Sentadilla goblet",
+    "Prensa de piernas",
+  ],
+
+  // Saltos y potencia.
+  jump: [
+    "Sentadilla con salto",
+    "Salto horizontal",
+    "Salto al cajón",
+  ],
+
+  // Acondicionamiento cardiovascular.
+  locomotion: [
+    "Carrera en cinta",
+    "Carrera al aire libre",
+  ],
+};
+// Ordenamos los ejercicios según las preferencias deportivas.
+const prioritizeExercises = (exercises, slot) => {
+  // Recuperamos las prioridades del patrón de movimiento.
+  const priorities =
+    exercisePriorities[slot.movement_type] ?? [];
+
+  // Obtenemos la posición de cada ejercicio en las prioridades.
+  const getPriority = (exercise) => {
+    const index = priorities.indexOf(exercise.name);
+
+    // Si no tiene prioridad definida, lo situamos al final.
+    return index === -1 ? priorities.length : index;
+  };
+
+  // Creamos una copia y ordenamos los ejercicios.
+  return [...exercises].sort((a, b) => {
+    return getPriority(a) - getPriority(b);
+  });
+};
+// 5.3. Seleccionamos un ejercicio compatible sin duplicados.
+const selectExercise = (exercises, slot, usedExercises) => {
+  // Recuperamos los ejercicios compatibles con el slot.
+  const compatibleExercises = getCompatibleExercises(
+    exercises,
+    slot
+  );
+
+  // Excluimos los ejercicios utilizados en la sesión.
+  const availableExercises = compatibleExercises.filter(
+    (exercise) => {
+      return !usedExercises.has(exercise.id);
+    }
+  );
+
+  // Ordenamos los ejercicios disponibles por prioridad.
+  const prioritizedExercises = prioritizeExercises(
+    availableExercises,
+    slot
+  );
+
+  // Comprobamos que exista algún ejercicio disponible.
+  if (prioritizedExercises.length === 0) {
+    throw new Error(
+      "No se ha encontrado un ejercicio compatible disponible."
+    );
+  }
+
+  // Seleccionamos el ejercicio con mayor prioridad.
+  const selectedExercise = prioritizedExercises[0];
+
+  // Registramos el ejercicio como utilizado.
+  usedExercises.add(selectedExercise.id);
+
+  // Devolvemos el ejercicio seleccionado.
+  return selectedExercise;
+};
+// ======================================================
+// BLOQUE 6: CONSTRUCCIÓN DEL ENTRENAMIENTO
+// ======================================================
+
+// 6.1. Generamos una sesión completa de entrenamiento.
+const generateWorkout = (workout, exercises) => {
+  // Registramos los identificadores de los ejercicios utilizados.
+  const usedExercises = new Set();
+
+  // Almacenamos los ejercicios seleccionados para la sesión.
+  const workoutExercises = [];
+
+  // Inicializamos el orden de los ejercicios.
+  let exerciseOrder = 1;
+
+  // Recorremos los bloques de la sesión.
+  for (const block of workout.blocks) {
+
+    // Recorremos los slots de cada bloque.
+    for (const slot of block.slots) {
+
+      // Seleccionamos un ejercicio compatible.
+      const selectedExercise = selectExercise(
+        exercises,
+        slot,
+        usedExercises
+      );
+
+      // Construimos el objeto que guardaremos en PostgreSQL.
+      workoutExercises.push({
+        exercise_id: selectedExercise.id,
+        exercise_order: exerciseOrder,
+        block_type: block.block_type,
+        sets: slot.sets,
+        reps: slot.reps ?? null,
+        rest_seconds: slot.rest_seconds ?? null,
+        duration_seconds: slot.duration_seconds ?? null,
+        distance_meters: slot.distance_meters ?? null,
+        target_rpe: slot.target_rpe ?? null,
+        notes: slot.notes ?? null,
+      });
+
+      // Incrementamos el orden para el siguiente ejercicio.
+      exerciseOrder++;
+    }
+  }
+
+  // Devolvemos la sesión con todos sus ejercicios.
+  return {
+    name: workout.name,
+    day_number: workout.day_number,
+    estimated_minutes: workout.estimated_minutes,
+    workoutExercises,
+  };
+};
+// 6.2. Generamos el plan completo de entrenamiento.
+const generatePlan = async (parameters) => {
+  try {
+    // Validamos los parámetros del usuario.
+    validateParameters(parameters);
+
+    // Recuperamos la plantilla correspondiente.
+    const template = findTemplate(parameters);
+
+    // Recuperamos el catálogo de PostgreSQL.
+    const exercises = await getExercises();
+
+    // Generamos todas las sesiones del plan.
+    const workouts = template.workouts.map((workout) => {
+      return generateWorkout(workout, exercises);
+    });
+
+    // Devolvemos el plan generado.
+    return {
+      name: parameters.goal === "strength"
+        ? "Plan de fuerza"
+        : "Plan híbrido",
+      gender: parameters.gender,
+      goal: parameters.goal,
+      days_per_cycle: parameters.days_per_cycle,
+      session_minutes: parameters.session_minutes,
+      status: "active",
+      workouts,
+    };
+  } catch (error) {
+    throw error;
+  }
+};
+// ======================================================
+// BLOQUE 7: PERSISTENCIA DEL PLAN EN POSTGRESQL
+// ======================================================
+
+// Guardamos el plan completo mediante una transacción.
+const savePlan = async (generatedPlan) => {
+  try {
+    return await sequelize.transaction(async (transaction) => {
+      try {
+        // Comprobamos si existe un plan activo.
+        const activePlan = await TrainingPlan.findOne({
+          where: { status: "active" },
+          transaction,
+        });
+
+        if (activePlan) {
+          throw new Error(
+            "Ya existe un plan de entrenamiento activo."
+          );
+        }
+
+        // Creamos el plan de entrenamiento.
+        const plan = await TrainingPlan.create(
+          {
+            name: generatedPlan.name,
+            gender: generatedPlan.gender,
+            goal: generatedPlan.goal,
+            days_per_cycle: generatedPlan.days_per_cycle,
+            session_minutes: generatedPlan.session_minutes,
+            status: generatedPlan.status,
+          },
+          { transaction }
+        );
+
+        // Recorremos las sesiones del plan generado.
+        for (const workout of generatedPlan.workouts) {
+          // Creamos la sesión asociada al plan.
+          const savedWorkout = await Workout.create(
+            {
+              plan_id: plan.id,
+              name: workout.name,
+              day_number: workout.day_number,
+              estimated_minutes: workout.estimated_minutes,
+            },
+            { transaction }
+          );
+
+          // Asociamos cada ejercicio a la sesión creada.
+          const workoutExercises = workout.workoutExercises.map(
+            (exercise) => {
+              return {
+                ...exercise,
+                workout_id: savedWorkout.id,
+              };
+            }
+          );
+
+          // Guardamos todos los ejercicios de la sesión.
+          await WorkoutExercise.bulkCreate(
+            workoutExercises,
+            { transaction }
+          );
+        }
+
+        // Devolvemos el plan creado.
+        return plan;
+
+      } catch (error) {
+        throw error;
+      }
+    });
+
+  } catch (error) {
+    throw error;
+  }
+};
+// ======================================================
+// BLOQUE 8: FUNCIÓN PRINCIPAL Y EXPORTACIÓN DEL SERVICIO
+// ======================================================
+
+// Generamos y guardamos un nuevo plan de entrenamiento.
+const createTrainingPlan = async (parameters) => {
+  try {
+    // Generamos el plan completo.
+    const generatedPlan = await generatePlan(parameters);
+
+    // Guardamos el plan en PostgreSQL.
+    const savedPlan = await savePlan(generatedPlan);
+
+    // Devolvemos el plan guardado.
+    return savedPlan;
+
+  } catch (error) {
+    throw error;
+  }
+};
+
+// Exportamos la función principal del servicio.
+export { createTrainingPlan };
