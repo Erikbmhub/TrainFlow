@@ -3,6 +3,7 @@ import TrainingPlan from "./trainingPlan.model.js";
 import Exercise from "./exercise.model.js";
 import Workout from "./workout.model.js";
 import WorkoutExercise from "./workoutExercise.model.js";
+import ExerciseHistory from "./exercise-history.model.js";
 
 // RELACIÓN 1: TrainingPlan - Workout.
 
@@ -58,10 +59,29 @@ WorkoutExercise.belongsTo(Exercise, {
   onDelete: "RESTRICT",
 });
 
+// RELACIÓN 4: WorkoutExercise - ExerciseHistory.
+
+// Un ejercicio programado tiene muchos registros de series.
+WorkoutExercise.hasMany(ExerciseHistory, {
+  foreignKey: "workout_exercise_id",
+  as: "exerciseHistory",
+  onUpdate: "CASCADE",
+  onDelete: "RESTRICT",
+});
+
+// Cada registro de serie pertenece a un ejercicio programado.
+ExerciseHistory.belongsTo(WorkoutExercise, {
+  foreignKey: "workout_exercise_id",
+  as: "workoutExercise",
+  onUpdate: "CASCADE",
+  onDelete: "RESTRICT",
+});
+
 // Exportamos todos los modelos.
 export {
   TrainingPlan,
   Exercise,
   Workout,
   WorkoutExercise,
+  ExerciseHistory,
 };

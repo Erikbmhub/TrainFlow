@@ -7,6 +7,7 @@ import morgan from "morgan";
 // Importamos las rutas.
 import healthRoutes from "./routes/health.routes.js";
 import planRoutes from "./routes/plan.routes.js";
+import workoutRoutes from "./routes/workout.routes.js";
 
 // Creamos la aplicación Express.
 const app = express();
@@ -37,11 +38,10 @@ app.use(express.urlencoded({ extended: true }));
 // RUTAS DE LA API
 // ==============================
 
-// Ruta para comprobar el estado de la API.
+// Configuramos las rutas de la API.
 app.use("/api/health", healthRoutes);
-
-// Registramos las rutas de gestión de planes.
 app.use("/api/plans", planRoutes);
+app.use("/api", workoutRoutes);
 
 // Exportamos la aplicación Express.
 export default app;
