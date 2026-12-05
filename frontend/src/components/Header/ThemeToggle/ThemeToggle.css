@@ -1,0 +1,37 @@
+/* ========================================
+   1. BOTÓN SELECTOR DE TEMA
+======================================== */
+
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background-color: var(--color-background);
+  color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition: background-color 0.2s ease;
+}
+
+/* Icono del selector */
+.theme-toggle__icon {
+  width: 22px;
+  height: 22px;
+}
+
+/* ========================================
+   2. ESTADOS DEL BOTÓN
+======================================== */
+
+.theme-toggle:active {
+  background-color: var(--color-border);
+}
+
+/* Efecto hover en dispositivos compatibles */
+@media (hover: hover) {
+  .theme-toggle:hover {
+    background-color: var(--color-border);
+  }
+}
