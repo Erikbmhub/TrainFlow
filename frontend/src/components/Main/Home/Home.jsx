@@ -1,18 +1,118 @@
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { Dumbbell, CalendarDays, Clock } from "lucide-react";
+import { getActivePlan } from "../../../services/plan.service";
+import PlanForm from "./PlanForm";
 import "./Home.css";
 
 // Página inicial de TrainFlow.
 const Home = () => {
+  // ========================================
+  // 1. ESTADOS DEL COMPONENTE
+  // ========================================
+
+  const [activePlan, setActivePlan] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // ========================================
+  // 2. CONSULTAR EL PLAN ACTIVO
+  // ========================================
+
+  useEffect(() => {
+    const loadActivePlan = async () => {
+      try {
+        const data = await getActivePlan();
+
+        setActivePlan(data);
+      } catch (error) {
+        setError(
+          error.response?.data?.message ||
+            "No se ha podido consultar el plan activo.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadActivePlan();
+  }, []);
+
+  // ========================================
+  // 3. RENDERIZADO DEL COMPONENTE
+  // ========================================
+
   return (
     <section className="home">
+      {/* Presentación de la aplicación. */}
       <div className="home__intro">
-        <h2 className="home__title">
-          Tu entrenamiento, tu evolución
-        </h2>
+        <h2 className="home__title">Tu entrenamiento, tu evolución</h2>
 
         <p className="home__description">
           Crea un plan de entrenamiento adaptado a tus objetivos.
         </p>
       </div>
+
+      {/* Estado de carga. */}
+      {loading && (
+        <div className="home__loading" role="status">
+          <p>Consultando tu plan de entrenamiento...</p>
+        </div>
+      )}
+
+      {/* Mensaje de error. */}
+      {error && (
+        <div className="home__error" role="alert">
+          <p>{error}</p>
+        </div>
+      )}
+
+      {/* Información del plan activo. */}
+      {!loading && !error && activePlan && (
+        <article className="home__active-plan">
+          <div className="home__plan-header">
+            <Dumbbell className="home__plan-icon" aria-hidden="true" />
+
+            <span className="home__plan-status">Plan activo</span>
+          </div>
+
+          <h3 className="home__plan-title">{activePlan.name}</h3>
+
+          <div className="home__plan-details">
+            <div className="home__plan-detail">
+              <CalendarDays className="home__detail-icon" aria-hidden="true" />
+
+              <span>{activePlan.days_per_cycle} días por ciclo</span>
+            </div>
+
+            <div className="home__plan-detail">
+              <Clock className="home__detail-icon" aria-hidden="true" />
+
+              <span>{activePlan.session_minutes} minutos</span>
+            </div>
+          </div>
+
+          <Link to="/plan" className="home__plan-link">
+            Ver mi plan
+          </Link>
+        </article>
+      )}
+
+      {/* Mostramos el formulario si no existe un plan activo. */}
+      {!loading && !error && !activePlan && (
+        <div className="home__configuration">
+          <h3 className="home__configuration-title">
+            Configura tu entrenamiento
+          </h3>
+
+          <p className="home__configuration-description">
+            Selecciona los parámetros de tu nuevo plan.
+          </p>
+
+          {/* Renderizamos el componente hijo. */}
+          <PlanForm />
+        </div>
+      )}
     </section>
   );
 };

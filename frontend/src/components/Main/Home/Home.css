@@ -1,0 +1,210 @@
+/* ========================================
+   1. CONTENEDOR PRINCIPAL — MOBILE FIRST
+======================================== */
+
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+/* ========================================
+   2. PRESENTACIÓN DE LA APLICACIÓN
+======================================== */
+
+.home__intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.home__title {
+  font-size: var(--font-size-xxl);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--color-text);
+}
+
+.home__description {
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+}
+
+/* ========================================
+   3. TARJETA DEL PLAN ACTIVO
+======================================== */
+
+.home__active-plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* Cabecera de la tarjeta */
+
+.home__plan-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  color: var(--color-primary);
+}
+
+.home__plan-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.home__plan-status {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.home__plan-title {
+  font-size: var(--font-size-xl);
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+/* ========================================
+   4. DETALLES DEL PLAN
+======================================== */
+
+.home__plan-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-sm);
+}
+
+.home__plan-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  background-color: var(--color-background);
+  border-radius: var(--radius-md);
+  text-align: center;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.home__detail-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--color-primary);
+}
+
+/* ========================================
+   5. BOTÓN DE ACCESO AL PLAN
+======================================== */
+
+.home__plan-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: var(--spacing-md);
+  background-color: var(--color-accent);
+  color: var(--color-button-text);
+  border-radius: var(--radius-md);
+  font-weight: 700;
+  text-align: center;
+  transition: opacity 0.2s ease;
+}
+
+.home__plan-link:active {
+  opacity: 0.8;
+}
+
+@media (hover: hover) {
+  .home__plan-link:hover {
+    opacity: 0.85;
+  }
+}
+
+/* ========================================
+   6. ESTADO DE CARGA Y ERRORES
+======================================== */
+
+.home__loading {
+  padding: var(--spacing-lg);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.home__error {
+  padding: var(--spacing-md);
+  color: var(--color-error);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-md);
+}
+
+/* ========================================
+   7. CONFIGURACIÓN DE UN NUEVO PLAN
+======================================== */
+
+.home__configuration {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.home__configuration-title {
+  font-size: var(--font-size-xl);
+  color: var(--color-text);
+}
+
+.home__configuration-description {
+  color: var(--color-text-secondary);
+}
+
+/* ========================================
+   8. RESPONSIVE — TABLET
+======================================== */
+
+@media (min-width: 768px) {
+  .home {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .home__active-plan,
+  .home__configuration {
+    padding: var(--spacing-xl);
+  }
+
+  .home__plan-detail {
+    flex-direction: row;
+  }
+
+  .home__title {
+    font-size: 2.5rem;
+  }
+}
+
+/* ========================================
+   9. RESPONSIVE — DESKTOP
+======================================== */
+
+@media (min-width: 1024px) {
+  .home {
+    gap: var(--spacing-xl);
+  }
+
+  .home__title {
+    font-size: 3rem;
+  }
+}
