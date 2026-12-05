@@ -1,0 +1,219 @@
+/* ========================================
+   1. FORMULARIO — MOBILE FIRST
+======================================== */
+
+.plan-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  width: 100%;
+}
+
+/* ========================================
+   2. GRUPOS DE CAMPOS
+======================================== */
+
+.plan-form__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  border: none;
+}
+
+.plan-form__label {
+  margin-bottom: var(--spacing-sm);
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+/* ========================================
+   3. DISTRIBUCIÓN DE LAS OPCIONES
+======================================== */
+
+.plan-form__options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-sm);
+}
+
+/* ========================================
+   4. TARJETAS SELECCIONABLES
+======================================== */
+
+.plan-form__option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  min-height: 100px;
+  padding: var(--spacing-md);
+  background-color: var(--color-background);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+/* Ocultamos visualmente el radio,
+   manteniendo su accesibilidad. */
+
+.plan-form__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Iconos de las opciones */
+
+.plan-form__icon {
+  width: 28px;
+  height: 28px;
+  color: var(--color-text-secondary);
+}
+
+/* Texto de las opciones */
+
+.plan-form__option-text {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* ========================================
+   5. OPCIÓN SELECCIONADA
+======================================== */
+
+.plan-form__option:has(.plan-form__input:checked) {
+  background-color: var(--color-accent);
+  border-color: var(--color-primary);
+  color: var(--color-button-text);
+}
+
+.plan-form__option:has(.plan-form__input:checked)
+.plan-form__icon {
+  color: var(--color-button-text);
+}
+
+/* Accesibilidad mediante teclado */
+
+.plan-form__option:has(.plan-form__input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+/* Hover en dispositivos compatibles */
+
+@media (hover: hover) {
+  .plan-form__option:hover {
+    border-color: var(--color-primary);
+  }
+}
+
+/* ========================================
+   6. BOTÓN GENERAR PLAN
+======================================== */
+
+.plan-form__submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--spacing-md);
+  background-color: var(--color-accent);
+  color: var(--color-button-text);
+  border: none;
+  border-radius: var(--radius-md);
+  font-weight: 800;
+  transition: opacity 0.2s ease;
+}
+
+.plan-form__submit-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.plan-form__submit-text {
+  font-size: var(--font-size-base);
+}
+
+.plan-form__submit:active {
+  opacity: 0.8;
+}
+
+/* Estado preparado para la futura petición POST */
+
+.plan-form__submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .plan-form__submit:not(:disabled):hover {
+    opacity: 0.85;
+  }
+}
+
+/* ========================================
+   7. RESPONSIVE — TABLET
+======================================== */
+
+@media (min-width: 768px) {
+  .plan-form__option {
+    flex-direction: row;
+    min-height: 90px;
+    gap: var(--spacing-md);
+  }
+
+  .plan-form__option-text {
+    font-size: var(--font-size-base);
+  }
+}
+
+/* ========================================
+   8. RESPONSIVE — DESKTOP
+======================================== */
+
+@media (min-width: 1024px) {
+  .plan-form__option {
+    min-height: 100px;
+  }
+
+  .plan-form__options {
+    gap: var(--spacing-md);
+  }
+}
+/* ========================================
+   9. GESTIÓN DE ERRORES Y CARGA
+======================================== */
+
+/* Mensaje de error recibido del backend. */
+.plan-form__error {
+  padding: var(--spacing-md);
+  color: var(--color-error);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-md);
+}
+
+/* Reducimos la opacidad de los campos bloqueados. */
+.plan-form__group:disabled {
+  opacity: 0.6;
+}
+
+/* Indicamos visualmente que no se pueden modificar. */
+.plan-form__group:disabled .plan-form__option {
+  cursor: not-allowed;
+}
