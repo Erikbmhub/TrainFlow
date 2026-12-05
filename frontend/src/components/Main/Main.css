@@ -1,0 +1,36 @@
+/* ========================================
+   1. CONTENEDOR PRINCIPAL — MOBILE FIRST
+======================================== */
+
+.main {
+  flex: 1;
+  width: 100%;
+}
+
+/* Contenedor interior del contenido */
+.main__container {
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: var(--spacing-md);
+}
+
+/* ========================================
+   2. RESPONSIVE — TABLET
+======================================== */
+
+@media (min-width: 768px) {
+  .main__container {
+    padding: var(--spacing-lg);
+  }
+}
+
+/* ========================================
+   3. RESPONSIVE — DESKTOP
+======================================== */
+
+@media (min-width: 1024px) {
+  .main__container {
+    padding: var(--spacing-xl);
+  }
+}

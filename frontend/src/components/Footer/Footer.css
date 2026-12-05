@@ -1,0 +1,84 @@
+/* ========================================
+   1. NAVEGACIÓN INFERIOR — MOBILE FIRST
+======================================== */
+
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 100;
+  width: 100%;
+  background-color: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Contenedor de navegación */
+
+.footer__navigation {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  min-height: var(--footer-height);
+  max-width: var(--max-width);
+  margin: 0 auto;
+}
+
+/* ========================================
+   2. ENLACES DE NAVEGACIÓN
+======================================== */
+
+.footer__link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  min-height: var(--footer-height);
+  padding: var(--spacing-sm);
+  color: var(--color-text-secondary);
+  transition: color 0.2s ease;
+}
+
+/* Iconos */
+
+.footer__icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* Texto de los enlaces */
+
+.footer__label {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}
+
+/* ========================================
+   3. ESTADO ACTIVO
+======================================== */
+
+.footer__link.active {
+  color: var(--color-primary);
+}
+
+.footer__link.active .footer__label {
+  font-weight: 700;
+}
+
+/* Efecto hover en dispositivos compatibles */
+
+@media (hover: hover) {
+  .footer__link:hover {
+    color: var(--color-primary);
+  }
+}
+
+/* ========================================
+   4. RESPONSIVE — TABLET Y DESKTOP
+======================================== */
+
+@media (min-width: 768px) {
+  .footer__navigation {
+    max-width: 600px;
+  }
+}
