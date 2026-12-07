@@ -236,7 +236,200 @@ const getExerciseHistory = async (id) => {
   }
 };
 // ======================================================
-// BLOQUE 6: EXPORTACIONES
+// BLOQUE 6: HISTORIAL GLOBAL DEL EJERCICIO
+// ======================================================
+
+// Recuperamos el rendimiento del ejercicio en todos los planes.
+const getGlobalExerciseHistory = async (exerciseId) => {
+  try {
+    // Comprobamos que el ejercicio existe en el catálogo.
+    const exercise = await Exercise.findByPk(exerciseId);
+
+    if (!exercise) {
+      throw new Error("Ejercicio no encontrado.");
+    }
+
+    // Recuperamos el historial del ejercicio en todos los planes.
+    const history = await ExerciseHistory.findAll({
+      include: [
+        {
+          model: WorkoutExercise,
+          as: "workoutExercise",
+          attributes: [],
+          where: {
+            exercise_id: exerciseId,
+          },
+          required: true,
+        },
+      ],
+
+      // Ordenamos los registros del más reciente al más antiguo.
+      order: [
+        ["performed_at", "DESC"],
+        ["set_number", "ASC"],
+      ],
+    });
+
+    // Devolvemos el historial deportivo.
+    return history;
+  } catch (error) {
+    throw error;
+  }
+};
+// ======================================================
+// BLOQUE 7: RECUPERACIÓN DEL PROGRESO DEL ENTRENAMIENTO
+// ======================================================
+
+// Recuperamos el progreso del entrenamiento.
+const getWorkoutProgress = async (workoutId) => {
+  try {
+    // 7.1. RECUPERACIÓN DEL ENTRENAMIENTO Y SUS REGISTROS
+
+    // Recuperamos el entrenamiento y sus ejercicios.
+    const workout = await getWorkoutById(workoutId);
+
+    // Comprobamos que el entrenamiento existe.
+    if (!workout) {
+      throw new Error("Entrenamiento no encontrado.");
+    }
+
+    // Recuperamos las series registradas del entrenamiento.
+    const history = await ExerciseHistory.findAll({
+      include: [
+        {
+          model: WorkoutExercise,
+          as: "workoutExercise",
+          attributes: [],
+          where: {
+            workout_id: workoutId,
+          },
+          required: true,
+        },
+      ],
+
+      // Ordenamos los registros del más reciente al más antiguo.
+      order: [
+        ["performed_at", "DESC"],
+        ["set_number", "ASC"],
+      ],
+    });
+
+    // 7.2. AGRUPACIÓN DE LOS REGISTROS POR SESIÓN
+
+    // Creamos un objeto vacío para almacenar las sesiones.
+    const sessions = {};
+
+    // Recorremos todos los registros recuperados.
+    for (const record of history) {
+      // Recuperamos el identificador de la sesión.
+      const sessionUuid = record.session_uuid;
+
+      // Creamos un array si la sesión todavía no existe.
+      if (!sessions[sessionUuid]) {
+        sessions[sessionUuid] = [];
+      }
+
+      // Añadimos el registro a su sesión correspondiente.
+      sessions[sessionUuid].push(record);
+    }
+
+    // 7.3. CÁLCULO DEL PROGRESO DE CADA SESIÓN
+
+    // Obtenemos los ejercicios programados.
+    const workoutExercises = workout.workoutExercises;
+
+    // Obtenemos el número total de ejercicios.
+    const totalExercises = workoutExercises.length;
+
+    // Almacenamos el progreso de cada sesión.
+    const sessionProgress = [];
+
+    // Recorremos las sesiones agrupadas.
+    for (const [sessionUuid, registeredSets] of Object.entries(sessions)) {
+      // Almacenamos los ejercicios completados de esta sesión.
+      const completedExercises = [];
+
+      // Recorremos los ejercicios programados.
+      for (const workoutExercise of workoutExercises) {
+        // Filtramos las series realizadas de este ejercicio.
+        const exerciseSets = registeredSets.filter(
+          (record) => record.workout_exercise_id === workoutExercise.id,
+        );
+
+        // Recuperamos los números de las series registradas.
+        const registeredNumbers = exerciseSets.map(
+          (record) => record.set_number,
+        );
+
+        // Generamos los números de las series programadas.
+        const requiredNumbers = Array.from(
+          { length: workoutExercise.sets },
+          (_, index) => index + 1,
+        );
+
+        // Comprobamos que todas las series están registradas.
+        const isExerciseCompleted = requiredNumbers.every((setNumber) =>
+          registeredNumbers.includes(setNumber),
+        );
+
+        // Añadimos el ejercicio si está completado.
+        if (isExerciseCompleted) {
+          completedExercises.push(workoutExercise.id);
+        }
+      }
+
+      // Calculamos el porcentaje de ejercicios completados.
+      const progress =
+        totalExercises > 0
+          ? Math.round((completedExercises.length / totalExercises) * 100)
+          : 0;
+
+      // Comprobamos si la sesión está completada.
+      const isCompleted =
+        totalExercises > 0 && completedExercises.length === totalExercises;
+
+      // Recuperamos las fechas de inicio y último registro.
+      const startedAt = registeredSets[registeredSets.length - 1].performed_at;
+
+      const lastPerformedAt = registeredSets[0].performed_at;
+
+      // Almacenamos el progreso completo de la sesión.
+      sessionProgress.push({
+        sessionUuid,
+        registeredSets,
+        completedExercises,
+        totalExercises,
+        progress,
+        isCompleted,
+        startedAt,
+        lastPerformedAt,
+      });
+    }
+
+    // 7.4. IDENTIFICACIÓN DE LA SESIÓN ACTUAL
+
+    // Recuperamos la sesión más reciente.
+    const latestSession = sessionProgress[0] ?? null;
+
+    // Comprobamos si existe una sesión pendiente de continuar.
+    const activeSession =
+      latestSession && !latestSession.isCompleted ? latestSession : null;
+
+    // 7.5. CONSTRUCCIÓN DE LA RESPUESTA DEL PROGRESO
+
+    return {
+      workoutId,
+      totalExercises,
+      latestSession,
+      activeSession,
+      sessions: sessionProgress,
+    };
+  } catch (error) {
+    throw error;
+  }
+};
+// ======================================================
+// BLOQUE 8: EXPORTACIONES
 // ======================================================
 
 // Exportamos las funciones del servicio de entrenamientos.
@@ -245,4 +438,6 @@ export {
   getWorkoutExerciseById,
   registerSet,
   getExerciseHistory,
+  getGlobalExerciseHistory,
+  getWorkoutProgress,
 };

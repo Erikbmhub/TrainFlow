@@ -1,0 +1,232 @@
+/* ========================================
+   1. TARJETA DEL ENTRENAMIENTO
+======================================== */
+
+.workout-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* ========================================
+   2. CABECERA DE LA TARJETA
+======================================== */
+
+.workout-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.workout-card__day {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.workout-card__icon {
+  width: 24px;
+  height: 24px;
+  color: var(--color-primary);
+}
+
+.workout-card__title {
+  font-size: var(--font-size-lg);
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+/* ========================================
+   3. DETALLES DEL ENTRENAMIENTO
+======================================== */
+
+.workout-card__details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-sm);
+}
+
+.workout-card__detail {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.workout-card__detail-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+/* ========================================
+   4. ESTADOS DE LA TARJETA
+======================================== */
+
+/* Entrenamiento disponible. */
+.workout-card--available {
+  border-color: var(--color-primary);
+}
+
+/* Entrenamiento completado. */
+.workout-card--completed {
+  border-color: var(--color-success);
+}
+
+/* Entrenamiento pendiente y bloqueado. */
+.workout-card--locked {
+  border-color: var(--color-border);
+}
+
+/* Adaptamos el icono del entrenamiento bloqueado. */
+.workout-card--locked .workout-card__icon {
+  color: var(--color-text-secondary);
+}
+
+/* ========================================
+   5. INDICADORES DEL ESTADO DEPORTIVO
+======================================== */
+
+/* Estilos comunes de los indicadores. */
+.workout-card__status {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  background-color: var(--color-background);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* Iconos de los indicadores. */
+.workout-card__status svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+/* Indicador de entrenamiento completado. */
+.workout-card__status--completed {
+  color: var(--color-success);
+}
+
+/* Indicador de entrenamiento disponible. */
+.workout-card__status--available {
+  color: var(--color-primary);
+}
+
+/* Indicador de entrenamiento bloqueado. */
+.workout-card__status--locked {
+  color: var(--color-text-secondary);
+}
+
+/* ========================================
+   6. PROGRESO DE LA SESIÓN ACTUAL
+======================================== */
+
+/* Contenedor del progreso individual. */
+.workout-card__progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+/* Barra de progreso del entrenamiento. */
+.workout-card__progress-bar {
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: none;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background-color: var(--color-border);
+  accent-color: var(--color-primary);
+}
+
+/* Fondo de la barra en Chrome y Edge. */
+.workout-card__progress-bar::-webkit-progress-bar {
+  background-color: var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+/* Progreso en Chrome y Edge. */
+.workout-card__progress-bar::-webkit-progress-value {
+  background-color: var(--color-primary);
+  border-radius: var(--radius-lg);
+}
+
+/* Progreso en Firefox. */
+.workout-card__progress-bar::-moz-progress-bar {
+  background-color: var(--color-primary);
+  border-radius: var(--radius-lg);
+}
+
+/* Porcentaje del entrenamiento completado. */
+.workout-card__progress-percentage {
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-align: right;
+}
+
+/* ========================================
+   7. ACCESO AL ENTRENAMIENTO
+======================================== */
+
+.workout-card__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  min-height: 48px;
+  margin-top: auto;
+  padding: var(--spacing-md);
+  background-color: var(--color-accent);
+  color: var(--color-button-text);
+  border-radius: var(--radius-md);
+  font-weight: 700;
+  transition: opacity 0.2s ease;
+}
+
+/* Icono del enlace de acceso. */
+.workout-card__link-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+/* ========================================
+   8. INTERACCIÓN CON EL ENLACE
+======================================== */
+
+/* Respuesta visual al pulsar el enlace. */
+.workout-card__link:active {
+  opacity: 0.8;
+}
+
+/* Aplicamos hover en dispositivos compatibles. */
+@media (hover: hover) {
+  .workout-card__link:hover {
+    opacity: 0.85;
+  }
+}
+
+/* ========================================
+   9. ACCESIBILIDAD
+======================================== */
+
+/* Respetamos las preferencias de movimiento. */
+@media (prefers-reduced-motion: reduce) {
+  .workout-card__link {
+    transition: none;
+  }
+}

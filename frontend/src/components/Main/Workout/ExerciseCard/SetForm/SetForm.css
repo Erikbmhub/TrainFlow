@@ -1,0 +1,242 @@
+/* ======================================================
+   BLOQUE 1: CONTENEDOR DEL FORMULARIO
+   ====================================================== */
+
+.set-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  width: 100%;
+  min-width: 0;
+}
+
+.set-form__title {
+  color: var(--color-text);
+  font-size: var(--font-size-base);
+  font-weight: 700;
+}
+
+/* ======================================================
+   BLOQUE 2: BARRA DE PROGRESO INDIVIDUAL
+   ====================================================== */
+
+.set-form__progress {
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: none;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background-color: var(--color-border);
+  accent-color: var(--color-primary);
+}
+
+/* Fondo de la barra en Chrome y Edge. */
+.set-form__progress::-webkit-progress-bar {
+  background-color: var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+/* Progreso en Chrome y Edge. */
+.set-form__progress::-webkit-progress-value {
+  background-color: var(--color-primary);
+  border-radius: var(--radius-lg);
+  transition: width 0.3s ease;
+}
+
+/* Progreso en Firefox. */
+.set-form__progress::-moz-progress-bar {
+  background-color: var(--color-primary);
+  border-radius: var(--radius-lg);
+}
+
+/* ======================================================
+   BLOQUE 3: TABLA DE SERIES REGISTRADAS
+   ====================================================== */
+
+.set-form__history {
+  width: 100%;
+  overflow-x: auto;
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.set-form__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+/* Cabecera de la tabla. */
+.set-form__table th {
+  padding: var(--spacing-sm);
+  color: var(--color-text-secondary);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Celdas de las series registradas. */
+.set-form__table td {
+  padding: var(--spacing-sm);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Identificador de la serie realizada. */
+.set-form__series-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  font-weight: 600;
+}
+
+/* Icono de confirmación. */
+.set-form__check-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--color-success);
+  flex-shrink: 0;
+}
+
+/* ======================================================
+   BLOQUE 4: CAMPOS DEL FORMULARIO
+   ====================================================== */
+
+.set-form__set-number {
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+/* Distribución dinámica de los campos. */
+.set-form__fields {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 120px), 1fr)
+  );
+  gap: var(--spacing-md);
+}
+
+/* Contenedor individual de cada campo. */
+.set-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+/* Etiqueta del campo. */
+.set-form__label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* Input de registro deportivo. */
+.set-form__input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: var(--spacing-sm);
+  background-color: var(--color-background);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--font-size-base);
+  transition: border-color 0.2s ease;
+}
+
+/* Campo seleccionado. */
+.set-form__input:focus {
+  border-color: var(--color-primary);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+/* Campo deshabilitado. */
+.set-form__input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ======================================================
+   BLOQUE 5: BOTÓN DE REGISTRO
+   ====================================================== */
+
+.set-form__submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: var(--color-accent);
+  color: var(--color-button-text);
+  border: none;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.set-form__submit:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.set-form__submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.set-form__submit-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+/* ======================================================
+   BLOQUE 6: ESTADOS Y MENSAJES
+   ====================================================== */
+
+/* Ejercicio completado. */
+.set-form__completed {
+  padding: var(--spacing-md);
+  border: 1px solid var(--color-success);
+  border-radius: var(--radius-md);
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Error durante el registro. */
+.set-form__error {
+  padding: var(--spacing-sm);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-sm);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+/* ======================================================
+   BLOQUE 7: ACCESIBILIDAD
+   ====================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .set-form__input,
+  .set-form__submit,
+  .set-form__progress::-webkit-progress-value {
+    transition: none;
+  }
+}

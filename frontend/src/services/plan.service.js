@@ -72,10 +72,27 @@ const updatePlanStatus = async (id, status) => {
     throw error;
   }
 };
+// ======================================================
+// 6. RECUPERAR EL PROGRESO DEL PLAN
+// ======================================================
 
-// ========================================
-// 6. EXPORTACIÓN DE FUNCIONES
-// ========================================
+const getPlanProgress = async (id) => {
+  try {
+    // Consultamos el progreso del ciclo deportivo.
+    const response = await api.get(`/plans/${id}/progress`);
+
+    // Devolvemos los datos recuperados.
+    return response.data;
+  } catch (error) {
+    // Registramos y propagamos el error.
+    console.error("Error al recuperar el progreso del plan:", error.message);
+
+    throw error;
+  }
+};
+// ======================================================
+// 7. EXPORTACIÓN DE FUNCIONES
+// ======================================================
 
 export {
   createPlan,
@@ -83,4 +100,5 @@ export {
   getActivePlan,
   getPlanById,
   updatePlanStatus,
+  getPlanProgress,
 };

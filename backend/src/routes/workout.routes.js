@@ -33,6 +33,13 @@ router.get(
   validateRequest,
   workoutController.getWorkoutById,
 );
+// Recuperamos el progreso persistido del entrenamiento.
+router.get(
+  "/workouts/:id/progress",
+  validateWorkoutId,
+  validateRequest,
+  workoutController.getWorkoutProgress,
+);
 
 // ======================================================
 // BLOQUE 4: RUTAS DE EJERCICIOS PROGRAMADOS
@@ -62,9 +69,20 @@ router.get(
   validateRequest,
   workoutController.getExerciseHistory,
 );
+// ======================================================
+// BLOQUE 5: RUTAS DEL HISTORIAL GLOBAL DE EJERCICIOS
+// ======================================================
+
+// Recuperamos el rendimiento del ejercicio en todos los planes.
+router.get(
+  "/exercises/:id/history",
+  validateWorkoutId,
+  validateRequest,
+  workoutController.getGlobalExerciseHistory,
+);
 
 // ======================================================
-// BLOQUE 5: EXPORTACIÓN
+// BLOQUE 6: EXPORTACIÓN
 // ======================================================
 
 // Exportamos el router.

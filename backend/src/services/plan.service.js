@@ -13,6 +13,9 @@ import {
 // Importamos el generador de planes.
 import { createTrainingPlan } from "./plan-generator.service.js";
 
+// Importamos el servicio de progreso de los entrenamientos.
+import { getWorkoutProgress } from "./workout.service.js";
+
 // ======================================================
 // BLOQUE 2: CREACIÓN Y CONSULTA DE PLANES
 // ======================================================
@@ -88,11 +91,7 @@ const getPlanById = async (id) => {
 
       // Ordenamos las sesiones y sus ejercicios.
       order: [
-        [
-          { model: Workout, as: "workouts" },
-          "day_number",
-          "ASC",
-        ],
+        [{ model: Workout, as: "workouts" }, "day_number", "ASC"],
         [
           { model: Workout, as: "workouts" },
           { model: WorkoutExercise, as: "workoutExercises" },
@@ -141,9 +140,7 @@ const updatePlanStatus = async (id, status) => {
       const activePlan = await getActivePlan();
 
       if (activePlan) {
-        throw new Error(
-          "Ya existe un plan de entrenamiento activo."
-        );
+        throw new Error("Ya existe un plan de entrenamiento activo.");
       }
     }
 
@@ -157,7 +154,144 @@ const updatePlanStatus = async (id, status) => {
   }
 };
 // ======================================================
-// BLOQUE 5: EXPORTACIONES
+// BLOQUE 5: RECUPERAR EL PROGRESO DEL PLAN
+// ======================================================
+
+const getPlanProgress = async (planId) => {
+  try {
+    // 5.1. Recuperamos el plan y sus entrenamientos.
+    const plan = await getPlanById(planId);
+
+    // Comprobamos que el plan existe.
+    if (!plan) {
+      throw new Error("Plan de entrenamiento no encontrado.");
+    }
+
+    // 5.2. Recuperamos los entrenamientos programados.
+    const workouts = plan.workouts;
+
+    // 5.3. Recuperamos el progreso de cada entrenamiento.
+    const workoutsProgress = await Promise.all(
+      workouts.map(async (workout) => {
+        const progress = await getWorkoutProgress(workout.id);
+
+        return {
+          workoutId: workout.id,
+          dayNumber: workout.day_number,
+          name: workout.name,
+          ...progress,
+        };
+      }),
+    );
+
+    // 5.4. Recuperamos las sesiones completadas.
+    const completedSessions = workoutsProgress.flatMap((workout) =>
+      workout.sessions
+        .filter((session) => session.isCompleted)
+        .map((session) => ({
+          workoutId: workout.workoutId,
+          dayNumber: workout.dayNumber,
+          sessionUuid: session.sessionUuid,
+          startedAt: session.startedAt,
+          lastPerformedAt: session.lastPerformedAt,
+        })),
+    );
+
+    // 5.5. Ordenamos las sesiones por fecha de finalización.
+    completedSessions.sort(
+      (a, b) => new Date(a.lastPerformedAt) - new Date(b.lastPerformedAt),
+    );
+
+    // 5.6. Calculamos el ciclo deportivo actual.
+
+    // Recuperamos el número de días programados.
+    const daysPerCycle = plan.days_per_cycle;
+
+    // Inicializamos el primer ciclo y el primer día.
+    let currentCycle = 1;
+    let nextDay = 1;
+
+    // Almacenamos la última fecha de finalización válida.
+    let lastCompletedAt = null;
+
+    // Recorremos las sesiones completadas cronológicamente.
+    for (const session of completedSessions) {
+      // Ignoramos las sesiones realizadas fuera de orden.
+      if (session.dayNumber !== nextDay) {
+        continue;
+      }
+
+      // Ignoramos las sesiones iniciadas antes de completar
+      // el entrenamiento anterior.
+      if (
+        lastCompletedAt &&
+        new Date(session.startedAt) < new Date(lastCompletedAt)
+      ) {
+        continue;
+      }
+
+      // Guardamos la fecha de finalización válida.
+      lastCompletedAt = session.lastPerformedAt;
+
+      // Avanzamos al siguiente día.
+      nextDay++;
+
+      // Si terminamos todos los días, iniciamos otro ciclo.
+      if (nextDay > daysPerCycle) {
+        currentCycle++;
+        nextDay = 1;
+      }
+    }
+
+    // 5.7. Identificamos el siguiente entrenamiento.
+    const nextWorkout = workoutsProgress.find(
+      (workout) => workout.dayNumber === nextDay,
+    );
+
+    // 5.8. Recuperamos la sesión pendiente del ciclo actual.
+    let activeSession = nextWorkout?.activeSession ?? null;
+
+    // Descartamos sesiones anteriores al último
+    // entrenamiento completado.
+    if (
+      activeSession &&
+      lastCompletedAt &&
+      new Date(activeSession.startedAt) < new Date(lastCompletedAt)
+    ) {
+      activeSession = null;
+    }
+
+    // 5.9. Construimos la respuesta del progreso del plan.
+    return {
+      planId,
+      daysPerCycle,
+      currentCycle,
+      nextDay,
+      completedDays: nextDay - 1,
+      lastCompletedAt,
+
+      // Calculamos el porcentaje completado del ciclo.
+      progress: Math.round(((nextDay - 1) / daysPerCycle) * 100),
+
+      // Devolvemos el siguiente entrenamiento.
+      nextWorkout: nextWorkout
+        ? {
+            id: nextWorkout.workoutId,
+            name: nextWorkout.name,
+            dayNumber: nextWorkout.dayNumber,
+            totalExercises: nextWorkout.totalExercises,
+          }
+        : null,
+
+      // Devolvemos la sesión pendiente de continuar.
+      activeSession,
+    };
+  } catch (error) {
+    throw error;
+  }
+};
+// ======================================================
+// BLOQUE 6: EXPORTACIONES
 // ======================================================
 
 // Exportamos las funciones de gestión de planes.
@@ -167,4 +301,5 @@ export {
   getActivePlan,
   getPlanById,
   updatePlanStatus,
+  getPlanProgress,
 };

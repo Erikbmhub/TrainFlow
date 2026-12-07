@@ -162,7 +162,69 @@ const getExerciseHistory = async (req, res) => {
   }
 };
 // ======================================================
-// BLOQUE 6: EXPORTACIONES
+// BLOQUE 6: HISTORIAL GLOBAL DEL EJERCICIO
+// ======================================================
+
+// Recuperamos el rendimiento del ejercicio en todos los planes.
+const getGlobalExerciseHistory = async (req, res) => {
+  try {
+    // Recuperamos el identificador original del ejercicio.
+    const { id } = req.params;
+
+    // Consultamos el historial global mediante el servicio.
+    const exerciseHistory = await workoutService.getGlobalExerciseHistory(id);
+
+    // Devolvemos los registros del ejercicio.
+    return res.status(200).json(exerciseHistory);
+  } catch (error) {
+    // Gestionamos los ejercicios que no existen.
+    if (error.message === "Ejercicio no encontrado.") {
+      return res.status(404).json({
+        message: error.message,
+      });
+    }
+
+    // Gestionamos los errores inesperados.
+    console.error(error);
+
+    return res.status(500).json({
+      message: "Error al recuperar el historial global del ejercicio.",
+    });
+  }
+};
+// ======================================================
+// BLOQUE 7: RECUPERACIÓN DEL PROGRESO DEL ENTRENAMIENTO
+// ======================================================
+
+// Recuperamos el progreso persistido del entrenamiento.
+const getWorkoutProgress = async (req, res) => {
+  try {
+    // Recuperamos el identificador de la petición.
+    const { id } = req.params;
+
+    // Consultamos el progreso mediante el servicio.
+    const progress = await workoutService.getWorkoutProgress(id);
+
+    // Devolvemos el progreso del entrenamiento.
+    return res.status(200).json(progress);
+  } catch (error) {
+    // Gestionamos los entrenamientos que no existen.
+    if (error.message === "Entrenamiento no encontrado.") {
+      return res.status(404).json({
+        message: error.message,
+      });
+    }
+
+    // Gestionamos los errores inesperados.
+    console.error(error);
+
+    return res.status(500).json({
+      message: "Error al recuperar el progreso del entrenamiento.",
+    });
+  }
+};
+// ======================================================
+// BLOQUE 8: EXPORTACIONES
 // ======================================================
 
 // Exportamos las funciones del controlador de entrenamientos.
@@ -171,4 +233,6 @@ export {
   getWorkoutExerciseById,
   registerSet,
   getExerciseHistory,
+  getGlobalExerciseHistory,
+  getWorkoutProgress,
 };

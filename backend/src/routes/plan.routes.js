@@ -28,27 +28,23 @@ router.post(
   "/",
   validateCreatePlan,
   validateRequest,
-  planController.createPlan
+  planController.createPlan,
 );
 
 // Recuperamos todos los planes.
-router.get(
-  "/",
-  planController.getPlans
-);
+router.get("/", planController.getPlans);
 
 // Recuperamos el plan activo.
-router.get(
-  "/active",
-  planController.getActivePlan
-);
+router.get("/active", planController.getActivePlan);
 
 // Recuperamos un plan completo por su identificador.
+router.get("/:id", validatePlanId, validateRequest, planController.getPlanById);
+// Recuperamos el progreso del ciclo deportivo.
 router.get(
-  "/:id",
+  "/:id/progress",
   validatePlanId,
   validateRequest,
-  planController.getPlanById
+  planController.getPlanProgress,
 );
 
 // Actualizamos el estado de un plan.
@@ -57,7 +53,7 @@ router.patch(
   validatePlanId,
   validatePlanStatus,
   validateRequest,
-  planController.updatePlanStatus
+  planController.updatePlanStatus,
 );
 // ======================================================
 // BLOQUE 3: EXPORTACIÓN
