@@ -1,0 +1,397 @@
+/* ========================================
+   1. CONTENEDOR PRINCIPAL — MOBILE FIRST
+======================================== */
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+/* ========================================
+   2. CABECERA DE LA PÁGINA
+======================================== */
+
+.plan__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.plan__title {
+  font-size: var(--font-size-xxl);
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.plan__description {
+  color: var(--color-text-secondary);
+}
+
+/* ========================================
+   3. RESUMEN DEL PLAN ACTIVO
+======================================== */
+
+/* Estilos comunes de las tarjetas principales. */
+.plan__summary,
+.plan__progress,
+.plan__paused-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.plan__summary-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  color: var(--color-primary);
+}
+
+.plan__summary-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.plan__status {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.plan__name {
+  font-size: var(--font-size-xl);
+  font-weight: 800;
+}
+
+/* ========================================
+   4. DETALLES DEL PLAN
+======================================== */
+
+.plan__details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-sm);
+}
+
+.plan__detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+  background-color: var(--color-background);
+  border-radius: var(--radius-md);
+  text-align: center;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.plan__detail-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--color-primary);
+}
+
+/* ========================================
+   5. PROGRESO DEL CICLO DEPORTIVO
+======================================== */
+
+/* Cabecera del ciclo deportivo. */
+.plan__progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+/* Título del ciclo actual. */
+.plan__progress-title {
+  color: var(--color-text);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+/* Contador de días completados. */
+.plan__progress-count {
+  color: var(--color-primary);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Barra de progreso del ciclo. */
+.plan__progress-bar {
+  width: 100%;
+  height: 12px;
+  appearance: none;
+  border: none;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background-color: var(--color-border);
+  accent-color: var(--color-primary);
+}
+
+/* Fondo de la barra en Chrome y Edge. */
+.plan__progress-bar::-webkit-progress-bar {
+  background-color: var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+/* Progreso en Chrome y Edge. */
+.plan__progress-bar::-webkit-progress-value {
+  background-color: var(--color-primary);
+  border-radius: var(--radius-lg);
+}
+
+/* Progreso en Firefox. */
+.plan__progress-bar::-moz-progress-bar {
+  background-color: var(--color-primary);
+  border-radius: var(--radius-lg);
+}
+
+/* Porcentaje del ciclo completado. */
+.plan__progress-percentage {
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-align: right;
+}
+
+/* Información del siguiente entrenamiento. */
+.plan__next-workout {
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* ========================================
+   6. LISTADO DE ENTRENAMIENTOS
+======================================== */
+
+.plan__workouts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.plan__workouts-title {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+}
+
+.plan__workouts-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-md);
+}
+
+/* ========================================
+   7. ESTADOS DE CARGA Y ERROR
+======================================== */
+
+.plan__loading {
+  padding: var(--spacing-lg);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.plan__error {
+  padding: var(--spacing-md);
+  color: var(--color-error);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-md);
+}
+
+/* ========================================
+   8. AUSENCIA DE PLAN ACTIVO
+======================================== */
+
+.plan__empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.plan__empty-title {
+  font-size: var(--font-size-xl);
+}
+
+.plan__empty-description {
+  color: var(--color-text-secondary);
+}
+
+.plan__empty-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: var(--spacing-md);
+  background-color: var(--color-accent);
+  color: var(--color-button-text);
+  border-radius: var(--radius-md);
+  font-weight: 700;
+}
+
+/* ========================================
+   9. ACCIONES SOBRE EL PLAN
+======================================== */
+
+.plan__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+/* Estilos comunes de los botones del plan. */
+.plan__pause-button,
+.plan__resume-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--spacing-md);
+  border-radius: var(--radius-md);
+  font-weight: 700;
+}
+
+/* Botón para pausar el plan. */
+.plan__pause-button {
+  background-color: var(--color-surface);
+  color: var(--color-warning);
+  border: 1px solid var(--color-warning);
+}
+
+/* Iconos de las acciones. */
+.plan__action-icon {
+  width: 22px;
+  height: 22px;
+}
+
+/* Estado deshabilitado de los botones. */
+.plan__pause-button:disabled,
+.plan__resume-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ========================================
+   10. LISTADO DE PLANES PAUSADOS
+======================================== */
+
+.plan__paused {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.plan__paused-title {
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+}
+
+.plan__paused-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-md);
+}
+
+/* ========================================
+   11. TARJETA DEL PLAN PAUSADO
+======================================== */
+
+.plan__paused-status {
+  color: var(--color-warning);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.plan__paused-name {
+  font-size: var(--font-size-lg);
+  font-weight: 800;
+}
+
+/* ========================================
+   12. BOTÓN DE REANUDACIÓN
+======================================== */
+
+.plan__resume-button {
+  margin-top: auto;
+  background-color: var(--color-accent);
+  color: var(--color-button-text);
+  border: none;
+}
+
+/* ========================================
+   13. INTERACCIÓN CON LOS BOTONES
+======================================== */
+
+/* Aplicamos hover en dispositivos compatibles. */
+@media (hover: hover) {
+  .plan__pause-button:not(:disabled):hover {
+    opacity: 0.8;
+  }
+
+  .plan__resume-button:not(:disabled):hover {
+    opacity: 0.85;
+  }
+}
+
+/* ========================================
+   14. RESPONSIVE — TABLET
+======================================== */
+
+@media (min-width: 768px) {
+  .plan__title {
+    font-size: 2.5rem;
+  }
+
+  .plan__summary {
+    padding: var(--spacing-xl);
+  }
+
+  .plan__detail {
+    flex-direction: row;
+  }
+
+  .plan__workouts-list,
+  .plan__paused-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ========================================
+   15. RESPONSIVE — DESKTOP
+======================================== */
+
+@media (min-width: 1024px) {
+  .plan {
+    gap: var(--spacing-xl);
+  }
+
+  .plan__title {
+    font-size: 3rem;
+  }
+
+  .plan__workouts-list,
+  .plan__paused-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

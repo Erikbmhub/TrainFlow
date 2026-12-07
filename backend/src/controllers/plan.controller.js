@@ -23,7 +23,6 @@ const createPlan = async (req, res) => {
       message: "Plan de entrenamiento creado correctamente.",
       plan,
     });
-
   } catch (error) {
     // Comprobamos si ya existe un plan activo.
     if (
@@ -56,7 +55,6 @@ const getPlans = async (req, res) => {
 
     // Devolvemos el listado de planes.
     return res.status(200).json(plans);
-
   } catch (error) {
     console.error(error);
 
@@ -73,7 +71,6 @@ const getActivePlan = async (req, res) => {
 
     // Devolvemos el plan activo o null.
     return res.status(200).json(plan);
-
   } catch (error) {
     console.error(error);
 
@@ -100,7 +97,6 @@ const getPlanById = async (req, res) => {
 
     // Devolvemos el plan con sus sesiones y ejercicios.
     return res.status(200).json(plan);
-
   } catch (error) {
     console.error(error);
 
@@ -130,7 +126,6 @@ const updatePlanStatus = async (req, res) => {
       message: "Estado del plan actualizado correctamente.",
       plan,
     });
-
   } catch (error) {
     // Comprobamos si el plan existe.
     if (error.message === "Plan de entrenamiento no encontrado.") {
@@ -146,9 +141,10 @@ const updatePlanStatus = async (req, res) => {
       error.name === "SequelizeUniqueConstraintError"
     ) {
       return res.status(409).json({
-        message: error.name === "SequelizeUniqueConstraintError"
-          ? "Ya existe un plan de entrenamiento activo."
-          : error.message,
+        message:
+          error.name === "SequelizeUniqueConstraintError"
+            ? "Ya existe un plan de entrenamiento activo."
+            : error.message,
       });
     }
 
@@ -162,7 +158,37 @@ const updatePlanStatus = async (req, res) => {
   }
 };
 // ======================================================
-// BLOQUE 5: EXPORTACIONES
+// BLOQUE 5: RECUPERACIÓN DEL PROGRESO DEL PLAN
+// ======================================================
+
+const getPlanProgress = async (req, res) => {
+  try {
+    // Recuperamos el identificador del plan.
+    const { id } = req.params;
+
+    // Consultamos el progreso del ciclo deportivo.
+    const progress = await planService.getPlanProgress(id);
+
+    // Devolvemos el progreso del plan.
+    return res.status(200).json(progress);
+  } catch (error) {
+    // Gestionamos los planes que no existen.
+    if (error.message === "Plan de entrenamiento no encontrado.") {
+      return res.status(404).json({
+        message: error.message,
+      });
+    }
+
+    // Gestionamos los errores inesperados.
+    console.error(error);
+
+    return res.status(500).json({
+      message: "Error al recuperar el progreso del plan.",
+    });
+  }
+};
+// ======================================================
+// BLOQUE 6: EXPORTACIONES
 // ======================================================
 
 // Exportamos los controladores de gestión de planes.
@@ -172,4 +198,5 @@ export {
   getActivePlan,
   getPlanById,
   updatePlanStatus,
+  getPlanProgress,
 };

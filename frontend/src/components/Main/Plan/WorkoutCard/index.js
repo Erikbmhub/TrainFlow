@@ -1,1 +1,2 @@
-export { default } from "./Workout";
+// Exportamos el componente WorkoutCard.
+export { default } from "./WorkoutCard";
