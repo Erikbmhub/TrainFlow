@@ -3,6 +3,9 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
+// Importamos Swagger y su configuración.
+import swaggerUi from "swagger-ui-express";
+import swaggerSpec from "./config/swagger.js";
 
 // Importamos las rutas.
 import healthRoutes from "./routes/health.routes.js";
@@ -42,6 +45,22 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/api/health", healthRoutes);
 app.use("/api/plans", planRoutes);
 app.use("/api", workoutRoutes);
+
+// ==============================
+// DOCUMENTACIÓN SWAGGER
+// ==============================
+
+// Exponemos la especificación OpenAPI en JSON.
+app.get("/api-docs.json", (req, res) => {
+  res.json(swaggerSpec);
+});
+
+// Habilitamos la interfaz de documentación Swagger.
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec),
+);
 
 // Exportamos la aplicación Express.
 export default app;
