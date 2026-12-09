@@ -22,7 +22,17 @@ const exerciseOverridesPath = path.resolve(
   __dirname,
   "../data/catalog/exercise-overrides.json",
 );
+// Definimos la ruta del diccionario de imágenes.
+const exerciseImagesPath = path.resolve(
+  __dirname,
+  "../data/catalog/exercise-images.json",
+);
 
+// Definimos el directorio de las imágenes del frontend.
+const imagesDirectory = path.resolve(
+  __dirname,
+  "../../../frontend/public/images/exercises",
+);
 // Definimos la ruta del catálogo normalizado.
 const outputCatalogPath = path.resolve(
   __dirname,
@@ -65,6 +75,23 @@ const selectedExercises = readJsonFile(selectedExercisesPath);
 
 // Leemos las adaptaciones de TrainFlow.
 const exerciseOverrides = readJsonFile(exerciseOverridesPath);
+// Leemos las asociaciones de imágenes.
+const exerciseImages = readJsonFile(exerciseImagesPath);
+
+// Validamos los archivos de imágenes.
+for (const [externalId, imageName] of Object.entries(exerciseImages)) {
+  if (!isValidString(imageName) || !/^[a-z0-9-]+\.webp$/.test(imageName)) {
+    throw new Error(`Nombre de imagen no válido: ${externalId}`);
+  }
+
+  const imagePath = path.join(imagesDirectory, imageName);
+
+  if (!fs.existsSync(imagePath)) {
+    throw new Error(`Imagen no encontrada: ${imageName}`);
+  }
+}
+
+console.log("Validación correcta: archivos de imágenes.");
 
 // Obtenemos los arrays de ejercicios de cada grupo.
 const exerciseGroups = Object.values(selectedExercises);
@@ -91,7 +118,7 @@ const filteredExercises = rawCatalog.filter((exercise) => {
 const recoveredSlugs = new Set(
   filteredExercises.map((exercise) => {
     return exercise.slug;
-  })
+  }),
 );
 
 // Buscamos los slugs seleccionados que no hemos recuperado.
@@ -118,7 +145,6 @@ const missingOverrides = selectedSlugs.filter((slug) => {
 
 // Comprobamos si falta alguna adaptación.
 if (missingOverrides.length > 0) {
-
   // Mostramos los slugs que no tienen adaptación.
   console.log("Adaptaciones no encontradas:", missingOverrides);
 
@@ -137,6 +163,9 @@ const normalizedExercises = filteredExercises.map((originalExercise) => {
   // Recuperamos su adaptación mediante el slug.
   const adaptedExercise = exerciseOverrides[slug];
 
+  // Recuperamos la imagen mediante el identificador externo.
+  const imageName = exerciseImages[originalExercise.id] ?? null;
+
   // Devolvemos el ejercicio con la estructura de TrainFlow.
   return {
     name: adaptedExercise.name,
@@ -149,7 +178,7 @@ const normalizedExercises = filteredExercises.map((originalExercise) => {
     movement_type: adaptedExercise.movement_type,
     tracking_type: adaptedExercise.tracking_type,
     difficulty: null,
-    image_url: null,
+    image_url: imageName ? `/images/exercises/${imageName}` : null,
     video_url: originalExercise.youtube?.url ?? null,
     source: "kinetic",
     external_id: originalExercise.id,
@@ -395,3 +424,14 @@ fs.writeFileSync(outputCatalogPath, normalizedCatalogContent, "utf8");
 console.log("Catálogo normalizado generado correctamente.");
 console.log("Total de ejercicios:", normalizedExercises.length);
 console.log("Archivo generado:", outputCatalogPath);
+// Contabilizamos los ejercicios con imagen.
+const exercisesWithImages = normalizedExercises.filter(
+  (exercise) => exercise.image_url !== null,
+).length;
+
+console.log("Ejercicios con imagen:", exercisesWithImages);
+
+console.log(
+  "Ejercicios sin imagen:",
+  normalizedExercises.length - exercisesWithImages,
+);

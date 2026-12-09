@@ -14,7 +14,7 @@
     "movement_type": "vertical_push",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/machine-shoulder-press.webp",
     "video_url": "https://www.youtube.com/watch?v=WvLMauqrnK8",
     "source": "kinetic",
     "external_id": "01c9dec2-bd6c-4dff-976f-108b3b8fa340"
@@ -36,7 +36,7 @@
     "movement_type": "horizontal_push",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/dumbbell-bench-press.webp",
     "video_url": "https://www.youtube.com/watch?v=1V3vpcaxRYQ",
     "source": "kinetic",
     "external_id": "040c3ef8-9101-4d01-a6e0-262695aefa9f"
@@ -57,7 +57,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/machine-reverse-fly.webp",
     "video_url": "https://www.youtube.com/watch?v=nc2dAacSYJE",
     "source": "kinetic",
     "external_id": "0bc6c3be-db6f-4858-8456-a62a466639bc"
@@ -78,7 +78,7 @@
     "movement_type": "hinge",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/barbell-hip-thrust.webp",
     "video_url": "https://www.youtube.com/watch?v=pUdIL5x0fWg",
     "source": "kinetic",
     "external_id": "0d2914a1-143f-4c76-a712-d845972822bf"
@@ -100,7 +100,7 @@
     "movement_type": "horizontal_pull",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/seated-cable-row.webp",
     "video_url": "https://www.youtube.com/watch?v=CsROhQ1onAg",
     "source": "kinetic",
     "external_id": "1069769c-bde1-4d35-957f-070c23350968"
@@ -125,7 +125,7 @@
     "movement_type": "jump",
     "tracking_type": "reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/lateral-cone-hops.webp",
     "video_url": "https://www.youtube.com/watch?v=viKgp6eLiLA",
     "source": "kinetic",
     "external_id": "13e23199-7633-40d4-a939-eb58bdc75c39"
@@ -147,7 +147,7 @@
     "movement_type": "horizontal_push",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/incline-dumbbell-press.webp",
     "video_url": "https://www.youtube.com/watch?v=8fXfwG4ftaQ",
     "source": "kinetic",
     "external_id": "18a90d51-558e-4595-a721-19fa9fa68e06"
@@ -169,7 +169,7 @@
     "movement_type": "vertical_pull",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/neutral-grip-lat-pulldown.webp",
     "video_url": "https://www.youtube.com/watch?v=Rkuua2mx1Ws",
     "source": "kinetic",
     "external_id": "19555d90-6ae1-46e1-a109-82acd3b70f38"
@@ -191,7 +191,7 @@
     "movement_type": "locomotion",
     "tracking_type": "time",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/elliptical.webp",
     "video_url": "https://www.youtube.com/watch?v=YWfswVvOaiI",
     "source": "kinetic",
     "external_id": "1ab35247-3d4a-4988-9642-a2a97c4cae03"
@@ -212,7 +212,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/cable-glute-kickback.webp",
     "video_url": "https://www.youtube.com/watch?v=xO5WVJGVJ2w",
     "source": "kinetic",
     "external_id": "1e182513-8c1f-46ac-be6c-38b81ccc466d"
@@ -233,7 +233,7 @@
     "movement_type": "stretch",
     "tracking_type": "time",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/seated-hamstring-stretch.webp",
     "video_url": "https://www.youtube.com/watch?v=u55F2jOzBVI",
     "source": "kinetic",
     "external_id": "20cb4bab-de14-4e6c-80cd-51369dacf72f"
@@ -257,7 +257,7 @@
     "movement_type": "jump",
     "tracking_type": "reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/box-jump.webp",
     "video_url": "https://www.youtube.com/watch?v=G-bxQY57mKc",
     "source": "kinetic",
     "external_id": "22de226f-213d-43ff-a333-6832df722b26"
@@ -280,7 +280,7 @@
     "movement_type": "horizontal_pull",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/one-arm-dumbbell-row.webp",
     "video_url": "https://www.youtube.com/watch?v=qN54-QNO1eQ",
     "source": "kinetic",
     "external_id": "25a42cb6-a4aa-4c88-a955-f131760c8a38"
@@ -301,7 +301,7 @@
     "movement_type": "hinge",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/dumbbell-romanian-deadlift.webp",
     "video_url": "https://www.youtube.com/watch?v=oQwnGfZFfzw",
     "source": "kinetic",
     "external_id": "27ce438e-60db-4128-8f39-f85025cab1b7"
@@ -323,7 +323,7 @@
     "movement_type": "jump",
     "tracking_type": "reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/jump-squat.webp",
     "video_url": "https://www.youtube.com/watch?v=dtJ6kOV5dUc",
     "source": "kinetic",
     "external_id": "327000e7-d991-4a9e-a335-a4a74ce3228e"
@@ -345,7 +345,7 @@
     "movement_type": "locomotion",
     "tracking_type": "distance_time",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/stationary-bike.webp",
     "video_url": "https://www.youtube.com/watch?v=NwwDBARCGgo",
     "source": "kinetic",
     "external_id": "32f4967a-cf3d-4830-80e6-d82172a49443"
@@ -366,7 +366,7 @@
     "movement_type": "horizontal_push",
     "tracking_type": "reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/push-up.webp",
     "video_url": "https://www.youtube.com/watch?v=ba8tr1NzwXU",
     "source": "kinetic",
     "external_id": "384a3662-4207-409b-8fd1-5f118afe33cc"
@@ -386,7 +386,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/cable-crossover.webp",
     "video_url": "https://www.youtube.com/watch?v=50BDseX8lTY",
     "source": "kinetic",
     "external_id": "38727539-abb7-47a9-95f3-f4043d91d999"
@@ -406,7 +406,7 @@
     "movement_type": "mobility",
     "tracking_type": "reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/shoulder-circles.webp",
     "video_url": "https://www.youtube.com/watch?v=jDbfuzfdVHM",
     "source": "kinetic",
     "external_id": "420a4421-acb9-482a-8a54-7d92c06eda63"
@@ -429,7 +429,7 @@
     "movement_type": "horizontal_pull",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/bent-over-barbell-row.webp",
     "video_url": "https://www.youtube.com/watch?v=UL8ZcK64KxA",
     "source": "kinetic",
     "external_id": "44ca00db-6c3b-4e4b-a3e0-1e44c2deda08"
@@ -450,7 +450,7 @@
     "movement_type": "mobility",
     "tracking_type": "reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/cat-camel.webp",
     "video_url": "https://www.youtube.com/watch?v=vuyUwtHl694",
     "source": "kinetic",
     "external_id": "4865665e-882e-45f4-821a-73e205a367da"
@@ -472,7 +472,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/low-cable-biceps-curl.webp",
     "video_url": "https://www.youtube.com/watch?v=cikXJydntCk",
     "source": "kinetic",
     "external_id": "4b1f659e-3c18-4662-a905-7a451bc611b7"
@@ -493,7 +493,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/ez-bar-skull-crusher.webp",
     "video_url": "https://www.youtube.com/watch?v=zR9gty7LUxE",
     "source": "kinetic",
     "external_id": "4b98c4ad-5c09-4561-87a4-6b0f48145d1a"
@@ -512,7 +512,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/cable-crunch.webp",
     "video_url": "https://www.youtube.com/watch?v=Bvhz7Rfnrr4",
     "source": "kinetic",
     "external_id": "561a3b19-45e0-4834-b8d0-20b98a90d20a"
@@ -532,7 +532,7 @@
     "movement_type": "mobility",
     "tracking_type": "reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/standing-hip-circles.webp",
     "video_url": "https://www.youtube.com/watch?v=yFi1FDOFXq0",
     "source": "kinetic",
     "external_id": "6318d43f-397f-4679-a98d-52b7ff044ccb"
@@ -554,7 +554,7 @@
     "movement_type": "throw",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/medicine-ball-slam.webp",
     "video_url": "https://www.youtube.com/watch?v=a7ZnLpLIb8s",
     "source": "kinetic",
     "external_id": "63aabe2f-d46d-4294-b795-942ff7b439ac"
@@ -578,7 +578,7 @@
     "movement_type": "jump",
     "tracking_type": "time",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/lateral-box-step-over.webp",
     "video_url": "https://www.youtube.com/watch?v=ugoS_fU6DZk",
     "source": "kinetic",
     "external_id": "744598da-7278-459e-af16-724bd7ab3eff"
@@ -600,7 +600,7 @@
     "movement_type": "locomotion",
     "tracking_type": "distance_time",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/incline-treadmill-walk.webp",
     "video_url": "https://www.youtube.com/watch?v=vdsaHSr1H_E",
     "source": "kinetic",
     "external_id": "8171d494-3edd-49ae-8974-bbf7b086d5c3"
@@ -622,7 +622,7 @@
     "movement_type": "squat",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/leg-press.webp",
     "video_url": "https://www.youtube.com/watch?v=nDh_BlnLCGc",
     "source": "kinetic",
     "external_id": "89d7e2eb-bd09-46bb-9aa0-ad68550cb6c5"
@@ -647,7 +647,7 @@
     "movement_type": "locomotion",
     "tracking_type": "distance_time",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/rowing-ergometer.webp",
     "video_url": "https://www.youtube.com/watch?v=uqs9A0B6s9U",
     "source": "kinetic",
     "external_id": "91e5e779-1f63-40ae-939a-c349013a7421"
@@ -667,7 +667,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/dumbbell-lateral-raise.webp",
     "video_url": "https://www.youtube.com/watch?v=Kl3LEzQ5Zqs",
     "source": "kinetic",
     "external_id": "95d63886-d777-414e-b6fd-89a09f251b91"
@@ -685,7 +685,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/leg-extension.webp",
     "video_url": "https://www.youtube.com/watch?v=4bSCM9_0u6A",
     "source": "kinetic",
     "external_id": "96ed3edb-556b-4b09-beee-106aeffdec76"
@@ -708,7 +708,7 @@
     "movement_type": "anti_rotation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/cable-pallof-press.webp",
     "video_url": "https://www.youtube.com/watch?v=XZkN5MljJY4",
     "source": "kinetic",
     "external_id": "a5abae0c-44fd-445e-b315-ae411e61d77c"
@@ -728,7 +728,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/lying-leg-curl.webp",
     "video_url": "https://www.youtube.com/watch?v=jxctD6fL_FQ",
     "source": "kinetic",
     "external_id": "a7e1453b-9243-460d-94c5-59802178d804"
@@ -751,7 +751,7 @@
     "movement_type": "hinge",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/one-arm-kettlebell-swing.webp",
     "video_url": "https://www.youtube.com/watch?v=axaCQqM0R1k",
     "source": "kinetic",
     "external_id": "a994e4d2-7fda-4827-8881-351b86650811"
@@ -769,7 +769,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/standing-calf-raise.webp",
     "video_url": "https://www.youtube.com/watch?v=k8ipHzKeAkQ",
     "source": "kinetic",
     "external_id": "ac6024f7-ab06-466a-88c2-7159cb149e93"
@@ -794,7 +794,7 @@
     "movement_type": "locomotion",
     "tracking_type": "weight_distance",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/sled-push.webp",
     "video_url": "https://www.youtube.com/watch?v=yKAxMSmHrd0",
     "source": "kinetic",
     "external_id": "af49e471-0bb9-41a1-9253-1235f3826260"
@@ -812,7 +812,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/seated-calf-raise.webp",
     "video_url": "https://www.youtube.com/watch?v=BxfKOyI8sUg",
     "source": "kinetic",
     "external_id": "b7385c7f-1e55-4df6-b2a8-b9bf0f4752c0"
@@ -833,7 +833,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/overhead-cable-triceps-extension.webp",
     "video_url": "https://www.youtube.com/watch?v=mRozZKkGIfg",
     "source": "kinetic",
     "external_id": "b921879c-7b32-45b4-9d4c-06456223b2ef"
@@ -857,7 +857,7 @@
     "movement_type": "squat",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/goblet-squat.webp",
     "video_url": "https://www.youtube.com/watch?v=lRYBbchqxtI",
     "source": "kinetic",
     "external_id": "bd6fc10e-7e7a-4ad3-883e-b462c17a4622"
@@ -880,7 +880,7 @@
     "movement_type": "lunge",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/dumbbell-lunge.webp",
     "video_url": "https://www.youtube.com/watch?v=mJilHWIBWO8",
     "source": "kinetic",
     "external_id": "c1bf50be-2329-4dd8-8306-834690dd42dc"
@@ -902,7 +902,7 @@
     "movement_type": "jump",
     "tracking_type": "reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/broad-jump.webp",
     "video_url": "https://www.youtube.com/watch?v=dVgtvAXeBQw",
     "source": "kinetic",
     "external_id": "c3724aca-41a9-4aff-8f40-203c17bdfed9"
@@ -923,7 +923,7 @@
     "movement_type": "vertical_push",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/seated-dumbbell-press.webp",
     "video_url": "https://www.youtube.com/watch?v=qEwKCR5JCog",
     "source": "kinetic",
     "external_id": "c5ee9fe9-a22b-47e0-9239-0c7ad56b0996"
@@ -945,7 +945,7 @@
     "movement_type": "locomotion",
     "tracking_type": "distance_time",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/treadmill-running.webp",
     "video_url": "https://www.youtube.com/watch?v=5PjFRBEAM8I",
     "source": "kinetic",
     "external_id": "c6378398-8c07-412a-b774-5499ce462abf"
@@ -969,7 +969,7 @@
     "movement_type": "jump",
     "tracking_type": "reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/skater-jumps.webp",
     "video_url": "https://www.youtube.com/watch?v=Hc9_FQgIeeg",
     "source": "kinetic",
     "external_id": "c665d47b-089c-4b8e-8e2d-d6a924a99002"
@@ -988,7 +988,7 @@
     "movement_type": "stretch",
     "tracking_type": "time",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/wall-calf-stretch.webp",
     "video_url": "https://www.youtube.com/watch?v=tUA4MO1kXV8",
     "source": "kinetic",
     "external_id": "c8a13e1a-2cb2-49cf-8a2a-a5ac66b8e610"
@@ -1009,7 +1009,7 @@
     "movement_type": "stretch",
     "tracking_type": "time",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/doorway-chest-stretch.webp",
     "video_url": "https://www.youtube.com/watch?v=B9uY01NoqBg",
     "source": "kinetic",
     "external_id": "cbf74f8f-0901-417c-b382-a12587d455b1"
@@ -1029,7 +1029,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/seated-leg-curl.webp",
     "video_url": "https://www.youtube.com/watch?v=t9sTSr-JYSs",
     "source": "kinetic",
     "external_id": "cf2c608b-ad21-4932-956b-03b716911524"
@@ -1050,7 +1050,7 @@
     "movement_type": "stretch",
     "tracking_type": "time",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/kneeling-hip-flexor-stretch.webp",
     "video_url": "https://www.youtube.com/watch?v=34SlL-PPCWQ",
     "source": "kinetic",
     "external_id": "d16ff260-bb5a-4e42-b78d-ed8614bb4520"
@@ -1071,7 +1071,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/ez-bar-biceps-curl.webp",
     "video_url": "https://www.youtube.com/watch?v=B2I8dj-5ZA4",
     "source": "kinetic",
     "external_id": "d449c653-6ace-431f-ac2a-94e9256b6098"
@@ -1091,7 +1091,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/machine-hip-abduction.webp",
     "video_url": "https://www.youtube.com/watch?v=OjI5OpV6IWA",
     "source": "kinetic",
     "external_id": "d46c606d-35d1-4783-82ee-b26d6d11f0c4"
@@ -1114,7 +1114,7 @@
     "movement_type": "horizontal_push",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/barbell-bench-press.webp",
     "video_url": "https://www.youtube.com/watch?v=hWbUlkb5Ms4",
     "source": "kinetic",
     "external_id": "d586b5aa-c2f4-4cb5-8038-d10b03c3b763"
@@ -1134,7 +1134,7 @@
     "movement_type": "mobility",
     "tracking_type": "reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/arm-circles.webp",
     "video_url": "https://www.youtube.com/watch?v=140RTNMciH8",
     "source": "kinetic",
     "external_id": "d8bb214b-a098-4635-8a8b-978547aba43d"
@@ -1158,7 +1158,7 @@
     "movement_type": "locomotion",
     "tracking_type": "time",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/high-knees.webp",
     "video_url": "https://www.youtube.com/watch?v=UDhuaNieats",
     "source": "kinetic",
     "external_id": "dc59aedc-619a-4b9b-9806-6aae4d913496"
@@ -1180,7 +1180,7 @@
     "movement_type": "locomotion",
     "tracking_type": "distance_time",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/outdoor-running.webp",
     "video_url": "https://www.youtube.com/watch?v=pHS3SEHo-Rk",
     "source": "kinetic",
     "external_id": "e0629da0-3493-48ac-bd2a-38c8d79a45da"
@@ -1202,7 +1202,7 @@
     "movement_type": "isometric",
     "tracking_type": "time",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/plank.webp",
     "video_url": "https://www.youtube.com/watch?v=pvIjsG5Svck",
     "source": "kinetic",
     "external_id": "e415dbf1-eb35-4d84-a126-bf4b4f3bb295"
@@ -1223,7 +1223,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/rope-triceps-pushdown.webp",
     "video_url": "https://www.youtube.com/watch?v=NvZKjiZ8NYc",
     "source": "kinetic",
     "external_id": "e4ee0194-ca75-4f99-a067-67c494b6921d"
@@ -1241,7 +1241,7 @@
     "movement_type": "stretch",
     "tracking_type": "time",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/standing-quadriceps-stretch.webp",
     "video_url": "https://www.youtube.com/watch?v=Td-9CSgSFhs",
     "source": "kinetic",
     "external_id": "e825db4d-8155-406c-97f1-8a7ce9550079"
@@ -1263,7 +1263,7 @@
     "movement_type": "vertical_pull",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/wide-grip-lat-pulldown.webp",
     "video_url": "https://www.youtube.com/watch?v=HWGntttgJQw",
     "source": "kinetic",
     "external_id": "eb499497-bc63-451d-9e3d-4e1ca6bfd6dc"
@@ -1281,7 +1281,7 @@
     "movement_type": "mobility",
     "tracking_type": "reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/ankle-circles.webp",
     "video_url": "https://www.youtube.com/watch?v=uV0I5adTRXw",
     "source": "kinetic",
     "external_id": "ec45c21c-8c30-47b4-aec3-0ed2a1809199"
@@ -1302,7 +1302,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": null,
-    "image_url": null,
+    "image_url": "/images/exercises/dumbbell-hammer-curl.webp",
     "video_url": "https://www.youtube.com/watch?v=8H5oWMNWWeQ",
     "source": "kinetic",
     "external_id": "f6f0744e-8c52-4323-87ee-21c25de4e24e"
