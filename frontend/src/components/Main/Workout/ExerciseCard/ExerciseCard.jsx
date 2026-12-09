@@ -10,6 +10,7 @@ import {
   Route,
 } from "lucide-react";
 import SetForm from "./SetForm";
+import ExerciseDetail from "./ExerciseDetail";
 import "./ExerciseCard.css";
 
 // Componente encargado de representar un ejercicio programado.
@@ -47,6 +48,9 @@ const ExerciseCard = ({
 
   // Almacenamos posibles errores.
   const [historyError, setHistoryError] = useState(null);
+
+  // Controlamos la apertura de la ficha del ejercicio.
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   // ========================================
   // 3. RECUPERAR EL HISTORIAL DEL EJERCICIO
@@ -129,8 +133,23 @@ const ExerciseCard = ({
         <Dumbbell className="exercise-card__icon" aria-hidden="true" />
       </div>
 
-      {/* Nombre del ejercicio. */}
-      <h4 className="exercise-card__title">{exercise.name}</h4>
+      {/* Nombre del ejercicio y apertura de su ficha. */}
+      <h4 className="exercise-card__title">
+        <button
+          type="button"
+          className="exercise-card__detail-button"
+          onClick={() => setIsDetailOpen(true)}
+        >
+          {exercise.name}
+        </button>
+      </h4>
+      {/* Mostramos la ficha cuando está abierta. */}
+      {isDetailOpen && (
+        <ExerciseDetail
+          exercise={exercise}
+          onClose={() => setIsDetailOpen(false)}
+        />
+      )}
 
       {/* Parámetros programados. */}
       <div className="exercise-card__metrics">
