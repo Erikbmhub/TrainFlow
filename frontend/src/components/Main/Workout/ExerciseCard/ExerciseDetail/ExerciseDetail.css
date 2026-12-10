@@ -59,19 +59,29 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+
+  width: 100%;
   min-height: 220px;
   padding: var(--spacing-md);
+  box-sizing: border-box;
+
   background-color: var(--color-background);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
   color: var(--color-text-secondary);
-  overflow: hidden;
 }
 
 .exercise-detail__media img {
-  width: 100%;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
   max-height: 300px;
+
   object-fit: contain;
+  object-position: center;
+  border-radius: var(--radius-md);
 }
 
 /* ========================================
