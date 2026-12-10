@@ -1,4 +1,3 @@
-
 # TrainFlow
 
 **Your training. Your progress.**
@@ -13,13 +12,13 @@ Aplicación web Full Stack para generar planes de fuerza y entrenamiento híbrid
 
 ## Demo y enlaces
 
-| Recurso | Acceso |
-|---|---|
-| Aplicación | [TrainFlow en producción](https://trainflow-vs1r.onrender.com) |
-| API REST | [Backend — planes](https://trainflow-backend-piu9.onrender.com/api/plans) |
-| Swagger | [Documentación interactiva](https://trainflow-backend-piu9.onrender.com/api-docs) |
-| Health check | [Estado de la API](https://trainflow-backend-piu9.onrender.com/api/health) |
-| Código fuente | [GitHub](https://github.com/Erikbmhub/TrainFlow) |
+| Recurso       | Acceso                                                                            |
+| ------------- | --------------------------------------------------------------------------------- |
+| Aplicación    | [TrainFlow en producción](https://trainflow-vs1r.onrender.com)                    |
+| API REST      | [Backend — planes](https://trainflow-backend-piu9.onrender.com/api/plans)         |
+| Swagger       | [Documentación interactiva](https://trainflow-backend-piu9.onrender.com/api-docs) |
+| Health check  | [Estado de la API](https://trainflow-backend-piu9.onrender.com/api/health)        |
+| Código fuente | [GitHub](https://github.com/Erikbmhub/TrainFlow)                                  |
 
 > Demo compartida, sin autenticación: los cambios afectan a los datos comunes. El backend gratuito puede tardar en responder al primer acceso.
 
@@ -105,43 +104,43 @@ flowchart LR
     F --> G[(PostgreSQL / Neon)]
 ```
 
-| Capa | Tecnologías |
-|---|---|
-| Frontend | React, Vite, JavaScript, CSS, Axios, React Router, Lucide React |
-| Backend | Node.js 24, Express, Sequelize, pg |
-| Base de datos | PostgreSQL, Neon |
-| Seguridad y validación | Helmet, CORS, express-validator, dotenv |
-| Testing y API | Node.js test runner, Supertest, Swagger/OpenAPI |
-| Recursos gráficos | WebP, ilustraciones anatómicas generadas mediante IA |
-| Despliegue y gestión | Render, Neon, Git, GitHub, Trello |
+| Capa                   | Tecnologías                                                     |
+| ---------------------- | --------------------------------------------------------------- |
+| Frontend               | React, Vite, JavaScript, CSS, Axios, React Router, Lucide React |
+| Backend                | Node.js 24, Express, Sequelize, pg                              |
+| Base de datos          | PostgreSQL, Neon                                                |
+| Seguridad y validación | Helmet, CORS, express-validator, dotenv                         |
+| Testing y API          | Node.js test runner, Supertest, Swagger/OpenAPI                 |
+| Recursos gráficos      | WebP, ilustraciones anatómicas generadas mediante IA            |
+| Despliegue y gestión   | Render, Neon, Git, GitHub, Trello                               |
 
 ### Separación de responsabilidades
 
-| Frontend (`frontend/src/`) | Responsabilidad |
-|---|---|
-| `components/` — Header, Main, Footer | Estructura, navegación y presentación. |
-| Pantallas de Inicio, Mi plan, Entrenamiento e Historial | Configurar planes, consultar rutinas, registrar series y visualizar progreso. |
-| `ExerciseCard` | Presentación y registro del ejercicio programado. |
-| `ExerciseDetail` | Visualización de la ficha detallada del ejercicio mediante ventana modal. |
-| `services/` | Centralizar peticiones HTTP a la API; `plan.service.js` gestiona operaciones sobre planes. |
-| `utils/exerciseLabels.js` | Diccionario de traducciones de etiquetas deportivas. |
-| `index.css`, `App.css` y CSS de componentes | Variables globales, temas, layout y estilos locales BEM. |
+| Frontend (`frontend/src/`)                              | Responsabilidad                                                                            |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `components/` — Header, Main, Footer                    | Estructura, navegación y presentación.                                                     |
+| Pantallas de Inicio, Mi plan, Entrenamiento e Historial | Configurar planes, consultar rutinas, registrar series y visualizar progreso.              |
+| `ExerciseCard`                                          | Presentación y registro del ejercicio programado.                                          |
+| `ExerciseDetail`                                        | Visualización de la ficha detallada del ejercicio mediante ventana modal.                  |
+| `services/`                                             | Centralizar peticiones HTTP a la API; `plan.service.js` gestiona operaciones sobre planes. |
+| `utils/exerciseLabels.js`                               | Diccionario de traducciones de etiquetas deportivas.                                       |
+| `index.css`, `App.css` y CSS de componentes             | Variables globales, temas, layout y estilos locales BEM.                                   |
 
-| Recursos estáticos | Responsabilidad |
-|---|---|
+| Recursos estáticos                  | Responsabilidad                                                    |
+| ----------------------------------- | ------------------------------------------------------------------ |
 | `frontend/public/images/exercises/` | Almacenamiento de las ilustraciones de ejercicios en formato WebP. |
 
-| Backend (`backend/src/`) | Responsabilidad |
-|---|---|
-| `routes/`, `validators/` | Endpoints y validación de entradas. |
-| `controllers/` | Recibir solicitudes y devolver respuestas HTTP/JSON. |
-| `services/` | Generación de planes, transiciones de estado, registro y cálculo del progreso. |
-| `models/`, `config/` | Modelos, asociaciones y conexión a PostgreSQL. |
-| `data/templates/` | Plantillas de fuerza e híbrido para el generador. |
-| `data/catalog/` | Selección, adaptación y catálogo normalizado de ejercicios. |
-| `data/raw/` | Datos originales del proveedor externo. |
-| `scripts/` | Normalización, transformación y validación del catálogo. |
-| `docs/` | Contrato OpenAPI. |
+| Backend (`backend/src/`) | Responsabilidad                                                                |
+| ------------------------ | ------------------------------------------------------------------------------ |
+| `routes/`, `validators/` | Endpoints y validación de entradas.                                            |
+| `controllers/`           | Recibir solicitudes y devolver respuestas HTTP/JSON.                           |
+| `services/`              | Generación de planes, transiciones de estado, registro y cálculo del progreso. |
+| `models/`, `config/`     | Modelos, asociaciones y conexión a PostgreSQL.                                 |
+| `data/templates/`        | Plantillas de fuerza e híbrido para el generador.                              |
+| `data/catalog/`          | Selección, adaptación y catálogo normalizado de ejercicios.                    |
+| `data/raw/`              | Datos originales del proveedor externo.                                        |
+| `scripts/`               | Normalización, transformación y validación del catálogo.                       |
+| `docs/`                  | Contrato OpenAPI.                                                              |
 
 Las migraciones, seeders y pruebas se mantienen en el backend. El frontend no accede directamente a PostgreSQL: consume la API mediante sus servicios.
 
@@ -191,15 +190,15 @@ flowchart TD
 
 ### Responsabilidades de los archivos
 
-| Archivo | Responsabilidad |
-|---|---|
-| `kinetic-es.json` | Catálogo original de ejercicios procedente de Kinetic. |
-| `selected-exercises.json` | Selección de ejercicios utilizados en TrainFlow. |
-| `exercise-overrides.json` | Adaptación de los datos al modelo deportivo de TrainFlow. |
-| `exercise-images.json` | Asociación de imágenes mediante el identificador externo del ejercicio. |
-| `normalize-exercise-catalog.js` | Selección, normalización, asignación de imágenes y validación. |
-| `exercises.json` | Catálogo normalizado utilizado por el seeder. |
-| `20261203161434-import-exercise-catalog.cjs` | Inserción y actualización de ejercicios en PostgreSQL. |
+| Archivo                                      | Responsabilidad                                                         |
+| -------------------------------------------- | ----------------------------------------------------------------------- |
+| `kinetic-es.json`                            | Catálogo original de ejercicios procedente de Kinetic.                  |
+| `selected-exercises.json`                    | Selección de ejercicios utilizados en TrainFlow.                        |
+| `exercise-overrides.json`                    | Adaptación de los datos al modelo deportivo de TrainFlow.               |
+| `exercise-images.json`                       | Asociación de imágenes mediante el identificador externo del ejercicio. |
+| `normalize-exercise-catalog.js`              | Selección, normalización, asignación de imágenes y validación.          |
+| `exercises.json`                             | Catálogo normalizado utilizado por el seeder.                           |
+| `20261203161434-import-exercise-catalog.cjs` | Inserción y actualización de ejercicios en PostgreSQL.                  |
 
 ### Validaciones del normalizador
 
@@ -273,7 +272,7 @@ La importación se ejecuta dentro de una transacción de PostgreSQL. Si se produ
 
 Este sistema permite ampliar el catálogo progresivamente sin eliminar ni recrear tablas.
 
-Antes de ejecutar una sincronización, comprobar que `DATABASE_URL` apunta a la base de datos que se desea actualizar.
+Antes de ejecutar una sincronización local, comprobar que `DATABASE_URL` apunta a Neon development. El seeder utiliza la configuración protegida de Sequelize CLI; la sincronización de producción requiere un procedimiento independiente.
 
 ### Recursos multimedia
 
@@ -338,13 +337,13 @@ El navegador carga la imagen como recurso estático y los vídeos se consultan m
 
 **5 tablas · 5 claves primarias UUID · 4 relaciones de uno a muchos.**
 
-| Tabla | PK | FK → tabla referenciada | Función |
-|---|---|---|---|
-| `training_plans` | `id` | — | Parámetros y estado del plan. |
-| `workouts` | `id` | `plan_id` → `training_plans.id` | Entrenamientos del ciclo. |
-| `exercises` | `id` | — | Catálogo reutilizable de ejercicios. |
+| Tabla               | PK   | FK → tabla referenciada                                      | Función                                                     |
+| ------------------- | ---- | ------------------------------------------------------------ | ----------------------------------------------------------- |
+| `training_plans`    | `id` | —                                                            | Parámetros y estado del plan.                               |
+| `workouts`          | `id` | `plan_id` → `training_plans.id`                              | Entrenamientos del ciclo.                                   |
+| `exercises`         | `id` | —                                                            | Catálogo reutilizable de ejercicios.                        |
 | `workout_exercises` | `id` | `workout_id` → `workouts.id`; `exercise_id` → `exercises.id` | Ejercicios programados, orden, bloques, series y objetivos. |
-| `exercise_history` | `id` | `workout_exercise_id` → `workout_exercises.id` | Series realizadas, métricas y RPE. |
+| `exercise_history`  | `id` | `workout_exercise_id` → `workout_exercises.id`               | Series realizadas, métricas y RPE.                          |
 
 `workout_exercises` resuelve la relación N:M entre entrenamientos y ejercicios del catálogo.
 
@@ -360,19 +359,19 @@ La sincronización del catálogo no modifica las claves primarias de los ejercic
 
 ## API REST
 
-| Recurso | Operaciones |
-|---|---|
-| `/api/health` | GET: estado de la API. |
-| `/api/plans` | GET / POST: listar y generar planes. |
-| `/api/plans/active` | GET: plan activo. |
-| `/api/plans/:id` | GET: detalle. |
-| `/api/plans/:id/progress` | GET: progreso del plan. |
-| `/api/plans/:id/status` | PATCH: cambiar estado. |
-| `/api/workouts/:id` y `/progress` | GET: entrenamiento y progreso. |
-| `/api/workout-exercises/:id` | GET: ejercicio programado. |
-| `/api/workout-exercises/:id/sets` | POST: registrar serie. |
+| Recurso                              | Operaciones                              |
+| ------------------------------------ | ---------------------------------------- |
+| `/api/health`                        | GET: estado de la API.                   |
+| `/api/plans`                         | GET / POST: listar y generar planes.     |
+| `/api/plans/active`                  | GET: plan activo.                        |
+| `/api/plans/:id`                     | GET: detalle.                            |
+| `/api/plans/:id/progress`            | GET: progreso del plan.                  |
+| `/api/plans/:id/status`              | PATCH: cambiar estado.                   |
+| `/api/workouts/:id` y `/progress`    | GET: entrenamiento y progreso.           |
+| `/api/workout-exercises/:id`         | GET: ejercicio programado.               |
+| `/api/workout-exercises/:id/sets`    | POST: registrar serie.                   |
 | `/api/workout-exercises/:id/history` | GET: historial del ejercicio programado. |
-| `/api/exercises/:id/history` | GET: historial global del ejercicio. |
+| `/api/exercises/:id/history`         | GET: historial global del ejercicio.     |
 
 Los 13 endpoints, parámetros y respuestas se detallan en:
 
@@ -405,7 +404,7 @@ cp frontend/.env.example frontend/.env
 
 ### Variables de entorno del backend
 
-Configurar `backend/.env` con los datos correspondientes.
+Configurar `backend/.env` con los datos correspondientes al entorno de desarrollo.
 
 Valores de ejemplo, no credenciales reales:
 
@@ -416,6 +415,12 @@ DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=verify-full
 FRONTEND_URL=http://localhost:5173
 ```
 
+La variable `DATABASE_URL` debe apuntar a la rama `development` de PostgreSQL Neon cuando se trabaja en local.
+
+En producción, la cadena de conexión se configura directamente mediante las variables de entorno del servidor de Render.
+
+Los archivos `.env` contienen información confidencial y no deben versionarse ni compartirse.
+
 ### Variables de entorno del frontend
 
 Configurar `frontend/.env`:
@@ -424,20 +429,24 @@ Configurar `frontend/.env`:
 VITE_API_URL=http://localhost:3001/api
 ```
 
-No versionar archivos `.env`.
+En producción, esta variable debe apuntar a la URL pública de la API REST.
 
-Ajustar la configuración SSL al servidor PostgreSQL utilizado.
+Los archivos `.env` no deben versionarse.
 
 ### Preparar la base de datos
 
-Ejecutar las migraciones:
+Antes de ejecutar las migraciones, comprobar que la conexión corresponde al entorno de desarrollo.
+
+Desde la raíz del proyecto:
 
 ```bash
-cd backend
+npm run --prefix backend db:status
+```
 
-npx sequelize-cli db:migrate --config src/config/sequelize-cli.cjs --env development
+Ejecutar las migraciones pendientes:
 
-cd ..
+```bash
+npm run --prefix backend db:migrate
 ```
 
 Una vez creadas las tablas, sincronizar el catálogo de ejercicios:
@@ -447,6 +456,8 @@ npm run --prefix backend catalog:sync
 ```
 
 El catálogo debe estar cargado antes de generar planes de entrenamiento.
+
+La configuración de Sequelize CLI incorpora una validación del servidor autorizado para impedir operaciones accidentales sobre la base de datos de producción. Si se utiliza otro servidor de desarrollo, será necesario adaptar el host autorizado en `backend/src/config/sequelize-cli.cjs`.
 
 ### Arrancar la aplicación
 
@@ -458,32 +469,90 @@ npm run dev
 
 ### Comandos disponibles
 
-| Comando | Función |
-|---|---|
-| `npm run install:all` | Instalar dependencias del frontend y backend. |
-| `npm run dev` | Arrancar frontend y backend simultáneamente. |
-| `npm test` | Ejecutar las pruebas del backend. |
-| `npm run lint` | Ejecutar ESLint en el frontend. |
-| `npm run build` | Compilar el frontend. |
-| `npm run --prefix backend catalog:normalize` | Normalizar y validar el catálogo. |
-| `npm run --prefix backend catalog:seed` | Insertar o actualizar ejercicios en PostgreSQL. |
-| `npm run --prefix backend catalog:sync` | Ejecutar el proceso completo de sincronización. |
+| Comando                                      | Función                                              |
+| -------------------------------------------- | ---------------------------------------------------- |
+| `npm run install:all`                        | Instalar dependencias del frontend y backend.        |
+| `npm run dev`                                | Arrancar frontend y backend simultáneamente.         |
+| `npm test`                                   | Ejecutar las pruebas del backend.                    |
+| `npm run lint`                               | Ejecutar ESLint en el frontend.                      |
+| `npm run build`                              | Compilar el frontend.                                |
+| `npm run --prefix backend db:status`         | Consultar el estado de las migraciones.              |
+| `npm run --prefix backend db:migrate`        | Aplicar las migraciones pendientes en desarrollo.    |
+| `npm run --prefix backend db:rollback`       | Revertir la última migración aplicada en desarrollo. |
+| `npm run --prefix backend catalog:normalize` | Normalizar y validar el catálogo.                    |
+| `npm run --prefix backend catalog:seed`      | Insertar o actualizar ejercicios en PostgreSQL.      |
+| `npm run --prefix backend catalog:sync`      | Ejecutar el proceso completo de sincronización.      |
+
+**Precaución:** el comando `db:rollback` puede eliminar tablas o registros, dependiendo de las operaciones definidas en la migración.
 
 ### Accesos locales
 
-| Recurso | URL |
-|---|---|
-| Frontend | http://localhost:5173 |
-| API REST | http://localhost:3001/api |
-| Swagger | http://localhost:3001/api-docs |
+| Recurso  | URL                            |
+| -------- | ------------------------------ |
+| Frontend | http://localhost:5173          |
+| API REST | http://localhost:3001/api      |
+| Swagger  | http://localhost:3001/api-docs |
+
+## Gestión de entornos de desarrollo y producción
+
+TrainFlow utiliza PostgreSQL Neon con dos ramas independientes dentro del mismo proyecto.
+
+| Característica      | Desarrollo           | Producción                                    |
+| ------------------- | -------------------- | --------------------------------------------- |
+| Rama de Neon        | `development`        | `production`                                  |
+| Finalidad           | Desarrollo y pruebas | Aplicación publicada                          |
+| Configuración       | Archivo `.env` local | Variables de entorno de Render                |
+| Datos               | Datos de prueba      | Datos de la aplicación publicada              |
+| Migraciones locales | Permitidas           | Bloqueadas por la configuración de desarrollo |
+
+### Arquitectura de entornos
+
+```mermaid
+flowchart TD
+    A[Proyecto TrainFlow] --> B[Desarrollo local]
+    A --> C[Aplicación publicada]
+    B --> D[Backend Express local]
+    C --> E[Backend Express en Render]
+    D --> F[Neon development]
+    E --> G[Neon production]
+```
+
+Ambos entornos utilizan el mismo código y los mismos modelos Sequelize, pero disponen de cadenas de conexión independientes.
+
+Las ramas de Git no determinan automáticamente la conexión a PostgreSQL. La selección depende de la variable de entorno `DATABASE_URL`.
+
+### Protección de las migraciones
+
+El archivo `backend/src/config/sequelize-cli.cjs` comprueba que la cadena de conexión corresponde al servidor autorizado de desarrollo.
+
+Si el servidor no coincide, la operación se interrumpe antes de establecer una conexión con PostgreSQL.
+
+Esta protección se aplica a los comandos que utilizan dicha configuración de Sequelize CLI.
+
+### Flujo de trabajo
+
+1. Crear una rama de desarrollo desde `develop`.
+2. Implementar la funcionalidad correspondiente.
+3. Ejecutar las migraciones necesarias en Neon development.
+4. Realizar pruebas funcionales y de integridad.
+5. Crear un commit y una Pull Request.
+6. Integrar los cambios validados en develop.
+7. Preparar la integración en main para una nueva versión estable.
+8. Coordinar las migraciones de producción con el despliegue.
+
+Las bases de datos no se fusionan mediante Git. Los cambios estructurales se trasladan mediante los archivos de migración de Sequelize.
+
+Los datos de prueba no deben trasladarse a producción.
+
+El procedimiento automatizado de migraciones en producción queda pendiente de implementación.
 
 ## Despliegue
 
-| Servicio | Configuración |
-|---|---|
+| Servicio           | Configuración                                                      |
+| ------------------ | ------------------------------------------------------------------ |
 | Render Web Service | Raíz `backend`; `npm ci`; `npm start`; health check `/api/health`. |
-| Render Static Site | Raíz `frontend`; `npm ci && npm run build`; publicación `dist`. |
-| PostgreSQL | Neon, conexión mediante `DATABASE_URL` en el servidor. |
+| Render Static Site | Raíz `frontend`; `npm ci && npm run build`; publicación `dist`.    |
+| PostgreSQL         | Neon, conexión mediante `DATABASE_URL` en el servidor.             |
 
 En producción, `VITE_API_URL` apunta a la API pública y `FRONTEND_URL` al dominio público del frontend.
 
@@ -493,6 +562,16 @@ Los recursos multimedia almacenados en `frontend/public/` se incorporan a la com
 
 Las actualizaciones del catálogo deben coordinarse con el despliegue de las imágenes correspondientes en el frontend.
 
+### Estrategia de despliegue
+
+La arquitectura objetivo establece la rama `main` como versión estable de producción y la rama `develop` como punto de integración de nuevas funcionalidades.
+
+Actualmente, el despliegue utiliza la rama `develop`. Queda pendiente reorganizar el servicio de Render para publicar desde `main`.
+
+La base de datos de producción debe permanecer independiente del entorno de desarrollo.
+
+Las futuras migraciones de producción deberán ejecutarse de forma controlada y coordinada con la publicación de nuevas versiones.
+
 ## Testing y validaciones
 
 ### Pruebas automatizadas
@@ -501,12 +580,12 @@ El backend utiliza Node.js test runner y Supertest.
 
 Pruebas implementadas:
 
-| Prueba | Validación |
-|---|---|
-| Health check | Disponibilidad de la API. |
-| UUID inválido | Rechazo de identificadores incorrectos. |
-| Parámetros de plan inválidos | Validación de los datos de generación. |
-| RPE inválido | Rechazo de valores de esfuerzo incorrectos. |
+| Prueba                       | Validación                                  |
+| ---------------------------- | ------------------------------------------- |
+| Health check                 | Disponibilidad de la API.                   |
+| UUID inválido                | Rechazo de identificadores incorrectos.     |
+| Parámetros de plan inválidos | Validación de los datos de generación.      |
+| RPE inválido                 | Rechazo de valores de esfuerzo incorrectos. |
 
 Ejecutar las pruebas:
 
@@ -527,16 +606,31 @@ npm test
 - Visualización de las ilustraciones anatómicas.
 - Sincronización del catálogo con PostgreSQL.
 
+### Validación de infraestructura y entornos
+
+Durante la separación de los entornos se han realizado las siguientes comprobaciones:
+
+| Comprobación                                                      | Resultado               |
+| ----------------------------------------------------------------- | ----------------------- |
+| Conexión a Neon development                                       | Correcta                |
+| Consulta del estado de las migraciones                            | Correcta                |
+| Conservación de las cinco migraciones existentes                  | Correcta                |
+| Bloqueo simulado de una conexión a producción desde Sequelize CLI | Correcto                |
+| Automatización de la consulta de migraciones                      | Correcta                |
+| Pruebas automatizadas del backend                                 | 4 superadas, 0 fallidas |
+
+La ejecución y reversión de nuevas migraciones mediante los scripts automatizados se validarán durante las siguientes ampliaciones del modelo de datos.
+
 ### Validación del catálogo
 
 Resultado de la normalización actual:
 
-| Indicador | Resultado |
-|---|---:|
-| Ejercicios normalizados | 61 |
-| Ejercicios con imagen | 61 |
-| Ejercicios sin imagen | 0 |
-| Errores de normalización | 0 |
+| Indicador                | Resultado |
+| ------------------------ | --------: |
+| Ejercicios normalizados  |        61 |
+| Ejercicios con imagen    |        61 |
+| Ejercicios sin imagen    |         0 |
+| Errores de normalización |         0 |
 
 La sincronización mediante el seeder se ha ejecutado correctamente y se ha comprobado el funcionamiento de la ficha de ejercicios en el entorno local.
 
