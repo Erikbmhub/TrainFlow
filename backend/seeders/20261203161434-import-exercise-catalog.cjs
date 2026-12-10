@@ -7,7 +7,7 @@ const path = require("node:path");
 // Definimos la ruta del catálogo normalizado.
 const catalogPath = path.resolve(
   __dirname,
-  "../src/data/catalog/exercises.json"
+  "../src/data/catalog/exercises.json",
 );
 
 // Definimos las longitudes máximas permitidas por PostgreSQL.
@@ -30,7 +30,7 @@ const validateFieldLengths = (exercises) => {
 
       if (typeof value === "string" && value.length > maxLength) {
         throw new Error(
-          `El ejercicio "${exercise.name}" supera la longitud permitida en ${field}.`
+          `El ejercicio "${exercise.name}" supera la longitud permitida en ${field}.`,
         );
       }
     }
@@ -38,7 +38,7 @@ const validateFieldLengths = (exercises) => {
 };
 
 module.exports = {
-  // UP: importa el catálogo de ejercicios.
+  // UP: sincroniza el catálogo de ejercicios.
   async up(queryInterface) {
     try {
       // Leemos el catálogo normalizado.
@@ -60,7 +60,7 @@ module.exports = {
       // Importamos los ejercicios dentro de una transacción.
       await queryInterface.sequelize.transaction(async (transaction) => {
         try {
-          // Insertamos los ejercicios evitando duplicados.
+          // Insertamos nuevos ejercicios y actualizamos los existentes.
           await queryInterface.sequelize.query(
             `
             INSERT INTO exercises (
@@ -96,12 +96,24 @@ module.exports = {
               source TEXT,
               external_id TEXT
             )
-            ON CONFLICT (source, external_id) DO NOTHING;
+            ON CONFLICT (source, external_id) DO UPDATE SET
+  name = EXCLUDED.name,
+  description = EXCLUDED.description,
+  instructions = EXCLUDED.instructions,
+  category = EXCLUDED.category,
+  primary_muscle = EXCLUDED.primary_muscle,
+  secondary_muscles = EXCLUDED.secondary_muscles,
+  equipment = EXCLUDED.equipment,
+  difficulty = EXCLUDED.difficulty,
+  movement_type = EXCLUDED.movement_type,
+  tracking_type = EXCLUDED.tracking_type,
+  image_url = COALESCE(EXCLUDED.image_url, exercises.image_url),
+  video_url = COALESCE(EXCLUDED.video_url, exercises.video_url);
             `,
             {
               bind: [JSON.stringify(exercises)],
               transaction,
-            }
+            },
           );
         } catch (error) {
           throw error;
@@ -111,7 +123,6 @@ module.exports = {
       // Confirmamos que la transacción ha finalizado correctamente.
       console.log("Importación del catálogo finalizada correctamente.");
       console.log("Total de ejercicios procesados:", exercises.length);
-
     } catch (error) {
       // Mostramos el error y notificamos el fallo a Sequelize CLI.
       console.error("Error al importar el catálogo:", error.message);
@@ -123,7 +134,7 @@ module.exports = {
   async down() {
     try {
       throw new Error(
-        "La eliminación automática del catálogo está deshabilitada."
+        "La eliminación automática del catálogo está deshabilitada.",
       );
     } catch (error) {
       throw error;

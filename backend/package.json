@@ -8,7 +8,13 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "db:status": "sequelize-cli db:migrate:status --config src/config/sequelize-cli.cjs --env development",
+    "db:migrate": "sequelize-cli db:migrate --config src/config/sequelize-cli.cjs --env development",
+    "db:rollback": "sequelize-cli db:migrate:undo --config src/config/sequelize-cli.cjs --env development",
+    "catalog:normalize": "node src/scripts/normalize-exercise-catalog.js",
+    "catalog:seed": "sequelize-cli db:seed --seed 20261203161434-import-exercise-catalog.cjs --config src/config/sequelize-cli.cjs --env development",
+    "catalog:sync": "npm run catalog:normalize && npm run catalog:seed"
   },
   "keywords": [
     "trainflow",
