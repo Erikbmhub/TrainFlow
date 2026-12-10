@@ -4,6 +4,7 @@ import Exercise from "./exercise.model.js";
 import Workout from "./workout.model.js";
 import WorkoutExercise from "./workoutExercise.model.js";
 import ExerciseHistory from "./exercise-history.model.js";
+import User from "./user.model.js";
 
 // RELACIÓN 1: TrainingPlan - Workout.
 
@@ -84,4 +85,5 @@ export {
   Workout,
   WorkoutExercise,
   ExerciseHistory,
+  User,
 };
