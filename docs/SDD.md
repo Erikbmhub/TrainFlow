@@ -248,7 +248,7 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | ID | Objetivo | Estado al corte |
 |---|---|---|
 | TF-036 | Modelo users, migración y testing | Integrado en develop (PR #22); Completado en Trello |
-| TF-054 | Infraestructura mínima de TypeScript en backend | Implementada y revisada localmente; pendiente de integración |
+| TF-054 | Infraestructura mínima de TypeScript en backend | Integrada en develop (PR #25); cierre en Trello pendiente |
 | TF-055 | Conversión gradual backend | Evolución incremental; fuera de la ruta crítica del núcleo multiusuario |
 | TF-037 | Registro/login, Argon2id, JWT | Pendiente |
 | TF-038 | Autorización, cookies y CSRF | Pendiente |
@@ -290,7 +290,8 @@ El roadmap no supone que todas las tarjetas estén creadas o aprobadas en Trello
 - Pruebas y base de datos: resultados locales de TF-054 en la sección 13. Una invocación directa de `node --test` desde la raíz puede fallar en el test del modelo porque `dotenv` resuelve `.env` desde el directorio de trabajo y la inicialización de Sequelize necesita `DATABASE_URL`. El script de npm delega en el paquete `backend`. Los 17 resultados de integración son históricos. El `db:status` final y el recuento global posterior a los últimos tests siguen pendientes de evidencia.
 - Producción: TF-036 no consta integrada en `main`. Erik confirmó el cambio de Render a `main` durante TF-053. Quedan pendientes reconfirmar la rama y el host de Neon configurados en Render y definir el procedimiento de migraciones de producción.
 - Se conserva `stash@{0}` de TF-036. Verificar el contenido recuperado antes de plantear su eliminación.
-- Tarjeta activa: [TF-054](https://trello.com/c/gq4cpokt/61-tf-054-configurar-typescript), en desarrollo en Trello e implementada y revisada localmente en `feature/TF-054-typescript-backend`. Pendiente de integración: autorizar commit y push, abrir la PR a `develop` y verificar su integración antes del cierre. El siguiente bloque previsto es especificar registro y login (TF-037) dentro del núcleo multiusuario. TF-055 continúa como evolución gradual.
+- TF-054: integración verificada en `develop` el 11/12/2026 mediante la [PR #25](https://github.com/Erikbmhub/TrainFlow/pull/25), commit de implementación `bb7a461` y merge `4639cfa`. Pendientes la publicación de este cierre documental y la actualización de la [tarjeta TF-054](https://trello.com/c/gq4cpokt/61-tf-054-configurar-typescript).
+- Siguiente bloque previsto: especificar registro y login (TF-037) dentro del núcleo multiusuario tras cerrar TF-054. TF-055 continúa como evolución gradual.
 
 ## 15. Protocolo para retomar con una IA
 
