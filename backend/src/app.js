@@ -11,6 +11,7 @@ import swaggerSpec from "./config/swagger.js";
 import healthRoutes from "./routes/health.routes.js";
 import planRoutes from "./routes/plan.routes.js";
 import workoutRoutes from "./routes/workout.routes.js";
+import authRoutes from "./routes/auth.routes.js";
 
 // Creamos la aplicación Express.
 const app = express();
@@ -43,6 +44,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // Configuramos las rutas de la API.
 app.use("/api/health", healthRoutes);
+app.use("/api/auth", authRoutes);
 app.use("/api/plans", planRoutes);
 app.use("/api", workoutRoutes);
 
