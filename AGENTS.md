@@ -1,6 +1,6 @@
 # TrainFlow — Directrices de IA y estrategia de producto
 
-**Versión:** 1.1 · **Fecha:** 11/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
+**Versión:** 1.2 · **Fecha:** 11/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
 
 Documento operativo para cualquier asistente de programación. Guardar como `AGENTS.md` en la raíz del repositorio. Leer junto con `docs/SDD.md`, que contiene la especificación técnica y el estado histórico. El README describe el uso y las funcionalidades disponibles. Este archivo establece cómo decidir, priorizar y ejecutar; no sustituye al código ni acredita funciones no implementadas.
 
@@ -52,16 +52,18 @@ Activación: porcentaje de usuarios que generan su primer plan y registran una s
 
 La prioridad se determina por seguridad, dependencia, valor para el usuario, coste y riesgo de retrabajo. No por el número de la tarjeta ni por lo llamativa que sea una función. Los IDs siguientes provienen del roadmap conocido; verificar Trello antes de cambiar estados.
 
+La prioridad aprobada es completar TrainFlow como aplicación deportiva multiusuario, segura, funcional y potencialmente comercial. El bloque inmediato comprende registro, login, perfil, seguridad y aislamiento de datos. Una vez consolidado, mejorar el registro de pesos y repeticiones, el historial, las estadísticas, el catálogo, el diseño visual y las funcionalidades comerciales.
+
 | Etapa | Trabajo | Condición de salida |
 |---|---|---|
 | 0. Base de usuarios | TF-036: modelo, migración y pruebas | Modelo y migración versionados y PR a develop; consultar SDD para estado |
-| 1. Preparación técnica | TF-054/055: configurar TS y convertir solo módulos necesarios; TF-058 contratos cuando aporten valor | Arranque, build y tests existentes intactos |
+| 1. Preparación técnica | TF-054: infraestructura mínima de TypeScript en backend | Arranque, build y tests existentes intactos |
 | 2. Núcleo multiusuario | TF-037/038/039/040: registro/login, autorización, propiedad de planes y perfil/UI | Dos usuarios no pueden acceder a datos ajenos; flujo completo probado |
 | 3. Experiencia y demo | TF-041, mejoras UI/UX, TF-047/049 catálogo y plantillas según valor | Recorrido principal usable en móvil y escritorio; demo aislada |
 | 4. Preparación comercial | TF-042/043/044/051, revisión privacidad/licencias, TF-050 marca | Acceso y permisos seguros, recuperación, pruebas y documentación; marca verificada |
 | 5. Monetización y ampliación | TF-046 pagos, TF-048 estadísticas, TF-045 Google, TF-052 MFA/passkeys según riesgo; TF-056/057 TS frontend según necesidad | Cada funcionalidad cumple criterios propios; no lanzar pagos sin seguridad y requisitos comerciales |
 
-Esta agrupación es una propuesta de priorización, no un cambio aprobado de Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
+La prioridad del núcleo multiusuario está aprobada. El estado de las tarjetas se verifica en Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
 
 ### Filtro para nuevas ideas
 
@@ -91,7 +93,9 @@ No cambiar simultáneamente estructura, lógica y apariencia salvo necesidad. Pr
 - Username: 3–12 caracteres ASCII, mínimo tres letras, permite números, guion y guion bajo, conserva mayúsculas; unicidad case-insensitive. Email normalizado a minúsculas y sin espacios extremos, formato validado; verificación de propiedad pendiente.
 - Foto de perfil opcional; URL en modelo actual. Definir almacenamiento, formatos, tamaño, privacidad y eliminación antes de implementar subida.
 - Roles user/admin y suscripciones free/premium independientes. Nunca aceptar privilegios o premium decididos por el cliente. El servidor comprueba identidad, propiedad y permisos en cada operación protegida.
-- Al menos un método de autenticación. Argon2id para contraseñas; JWT y transporte de sesión/cookies a especificar con expiración, revocación, CSRF según corresponda y límites antiabuso. No guardar contraseñas planas ni devolver hashes o Google ID. Scopes/toJSON son defensa adicional, no autorización.
+- Usar OWASP como referencia técnica de diseño y verificación. Exigir al menos un método de autenticación, aplicar Argon2id al hash de contraseñas y usar JWT como mecanismo previsto. El diseño prevé cookies HttpOnly y Secure con SameSite adecuado al despliegue. Antes de implementar, especificar y aprobar arquitectura, dependencias, expiración y gestión de sesiones, incluida la evaluación de access tokens, refresh tokens, rotación y revocación.
+- Proteger frente a CSRF, XSS, inyección SQL y fuerza bruta. Aplicar rate limiting en rutas sensibles, validación de servidor, Helmet, CORS y HTTPS/TLS. Verificar los controles con pruebas automatizadas positivas y negativas.
+- Incorporar verificación de correo y recuperación segura de contraseñas. Google OAuth y MFA/passkeys son ampliaciones previstas. Mantener los tokens fuera de localStorage y las contraseñas, hashes, Google ID y secretos fuera de respuestas y logs. Scopes y serialización aportan defensa adicional a la autorización.
 - Aislar planes, entrenamientos e historial por usuario. No confiar en IDs de usuario suministrados por el cliente para decidir propiedad. Diseñar migración de planes existentes antes de crear la FK; no asignar datos compartidos a una cuenta arbitraria.
 - Mantener validación en interfaz (usabilidad), API/servicio (reglas y autorización), ORM y PostgreSQL (integridad). Evitar repetir la misma lógica sin motivo: cada capa tiene propósito distinto.
 - Antes de comercializar: privacidad, términos, licencias, exportación/borrado de datos, recuperación, seguridad, backups, gestión de incidentes y requisitos de pagos/distribución aplicables. Verificar legislación y condiciones actuales cuando llegue el momento; no afirmar cumplimiento sin auditoría.
@@ -106,6 +110,12 @@ No cambiar simultáneamente estructura, lógica y apariencia salvo necesidad. Pr
 - Mantener API documentada y contratos coherentes. Cambios incompatibles requieren estrategia de migración. No romper el cliente existente.
 - Evitar secretos en código, commits, capturas, documentación y logs. No pedir URLs reales completas. `.env` local ignorado. TLS explícito `verify-full`.
 - Git `main` estable/publicado, `develop` integración, `feature/TF-XXX-*` por objetivo. Neon development independiente de Git; producción independiente. Verificar host y destino antes de cualquier escritura. Guardas de CLI y tests no equivalen a aislamiento universal de todas las conexiones.
+
+### Adopción incremental de TypeScript
+
+- Preferir TypeScript en nuevas funcionalidades cuando sea compatible y aporte valor. Mantener la convivencia con JavaScript.
+- Conservar los módulos JavaScript que funcionan. Evaluar su migración gradualmente al ampliarlos, corregirlos o modificarlos, con una necesidad justificada y validación de regresiones.
+- TF-055 deja de ser un requisito previo para el núcleo multiusuario. Introducir contratos de API (TF-058) cuando aporten valor. Aplicar esta metodología también al frontend cuando se incorpore allí la configuración.
 
 ## 8. Método de trabajo directo: evitar vueltas innecesarias
 

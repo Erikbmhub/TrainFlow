@@ -1,6 +1,6 @@
 # TrainFlow — Especificación maestra de desarrollo (SDD)
 
-**Versión:** 1.1.0 · **Fecha de corte:** 11/12/2026 · **Responsable:** Erik Buitrago Martín
+**Versión:** 1.2.0 · **Fecha de corte:** 11/12/2026 · **Responsable:** Erik Buitrago Martín
 
 > Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar, comprobar mediante criterios de aceptación y mantener las decisiones versionadas. El código, las migraciones, los tests y el estado real de Git prevalecen sobre cualquier descripción desactualizada. Este documento no contiene credenciales.
 
@@ -13,6 +13,8 @@
 - Rebranding propuesto: Evorix, Beyond Your Limits; posicionamiento exclusivo, moderno y centrado en la evolución personal. No aprobado como marca disponible: revisar registros, dominios y licencias antes de cambiar nombre, repositorio o despliegues (TF-050).
 - MVP original: demo monousuario compartida, sin registro; 3/4 días por ciclo, sesiones de 60/90 minutos, fuerza/híbrido, selección male/female. Prioridad inicial: registrar series y RPE, luego usuarios e historial.
 - Objetivo posterior: perfiles individuales, aislamiento de datos, demo sin cuenta, suscripciones free/premium, catálogo ampliado, estadísticas y potencial distribución móvil. No equivale a funcionalidades ya disponibles.
+
+La prioridad aprobada es completar TrainFlow como aplicación deportiva multiusuario, segura, funcional y potencialmente comercial. El bloque inmediato abarca registro, login, perfil, seguridad y aislamiento de datos. Después se priorizarán mejoras en el registro de pesos y repeticiones, historial, estadísticas, catálogo, diseño visual y funcionalidades comerciales.
 
 ## 2. Contrato de colaboración y aprendizaje
 
@@ -203,7 +205,11 @@ Fuente de contrato real: rutas, validadores y OpenAPI (`/api-docs`, `/api-docs.j
 
 Implementado: validación backend, Helmet/CORS, separación de entornos, protección CLI y tests de integración, TLS local, restricciones SQL, serialización de users. No implica aplicación autenticada ni lista para uso comercial.
 
-Roadmap de seguridad: Argon2id para hashes (nunca cifrado reversible ni contraseñas planas), JWT y estrategia de cookies/autorización/CSRF según diseño TF-037/038, aislamiento por usuario TF-039, Google OAuth TF-045, recuperación y verificación TF-051, MFA/passkeys TF-052. Definir expiración, revocación, protección ante fuerza bruta, validaciones, secretos, permisos, auditoría y protección de datos antes del lanzamiento. No confiar en datos del cliente para role, subscription_type o propiedad de recursos. Revisar CORS, HTTPS, cookies y licencias en despliegue real.
+La referencia técnica para diseño y verificación es [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/). La directriz aprobada incluye Argon2id para hashes de contraseña, JWT como mecanismo previsto y cookies HttpOnly y Secure con SameSite adecuado al despliegue. La especificación de sesiones evaluará access tokens, refresh tokens, rotación, expiración y revocación. Las dependencias y la arquitectura definitiva requieren aprobación antes de implementarse.
+
+Los controles requeridos incluyen protección frente a CSRF, XSS, inyección SQL y fuerza bruta, rate limiting en rutas sensibles, validación de servidor, Helmet, CORS y HTTPS/TLS. La autorización del servidor aplica roles y propiedad del recurso, con aislamiento completo de planes, entrenamientos e historial. Verificar los controles con pruebas automatizadas positivas y negativas, incluidas operaciones sobre recursos propios y ajenos. El cliente no puede conceder roles, suscripción ni propiedad.
+
+Verificación de correo y recuperación segura de contraseñas corresponden a TF-051. Google OAuth (TF-045) y MFA/passkeys (TF-052) son ampliaciones previstas. Almacenar los verificadores de contraseña como hashes Argon2id y mantener fuera del almacenamiento las contraseñas en claro o cifradas de forma reversible. Mantener los tokens fuera de localStorage y las contraseñas, hashes y secretos fuera de respuestas y logs. Definir asimismo auditoría y protección de datos, y revisar CORS, HTTPS, cookies y licencias en el despliegue real.
 
 ### Diseño preliminar de autenticación (pendiente de especificación y aprobación)
 
@@ -241,9 +247,9 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 
 | ID | Objetivo | Estado al corte |
 |---|---|---|
-| TF-036 | Modelo users, migración y testing | Integrado en develop (PR #22); cierre Trello no verificado |
-| TF-054 | Configuración TypeScript backend | Siguiente |
-| TF-055 | Conversión gradual backend | Pendiente; priorizar módulos necesarios para autenticación |
+| TF-036 | Modelo users, migración y testing | Integrado en develop (PR #22); Completado en Trello |
+| TF-054 | Infraestructura mínima de TypeScript en backend | Implementada y revisada localmente; pendiente de integración |
+| TF-055 | Conversión gradual backend | Evolución incremental; fuera de la ruta crítica del núcleo multiusuario |
 | TF-037 | Registro/login, Argon2id, JWT | Pendiente |
 | TF-038 | Autorización, cookies y CSRF | Pendiente |
 | TF-039 | Usuarios→planes, aislamiento y plan activo por usuario | Pendiente |
@@ -264,17 +270,27 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | TF-057 | Conversión gradual frontend | Pendiente |
 | TF-058 | Contratos API | Pendiente |
 
-TypeScript se introduce después de cerrar TF-036 en JS; configurar coexistencia, compilación y tipos sin romper ejecución ni migraciones CJS. Definir alcance concreto y compatibilidad en TF-054/055. El roadmap no supone que todas las tarjetas estén creadas o aprobadas en Trello.
+### Estrategia TypeScript y alcance de TF-054
+
+Preferir TypeScript para las nuevas funcionalidades cuando sea compatible y aporte valor. JavaScript y TypeScript conviven. Los módulos JavaScript que funcionan se conservan y se migran progresivamente cuando se amplíen, corrijan o modifiquen y exista una razón concreta. TF-055 deja de ser requisito previo para desarrollar usuarios. La misma metodología se aplicará posteriormente al frontend.
+
+TF-054 añade `backend/tsconfig.json`, el comando `npm run --prefix backend typecheck` y las dependencias de desarrollo `typescript` y `@types/node` para Node 24. `NodeNext` adapta la resolución de módulos al entorno de Node. `allowJs` permite incluir JavaScript y `checkJs: false` mantiene la comprobación estricta centrada en TypeScript. `noEmit` permite comprobar tipos sin generar artefactos de ejecución. El arranque JavaScript y la CLI con archivos `.cjs` mantienen sus puntos de entrada.
+
+Validación local de TF-054 con Node 24.21.0, TypeScript 7.0.2 y `@types/node` 24.19.5. En la comprobación inicial, `typecheck` aceptó un archivo temporal válido que usaba los tipos de Node y devolvió `TS2322` al asignar un string a un number. Se retiró el archivo temporal. En la revisión para la PR volvieron a pasar `typecheck`, las 28 pruebas ordinarias de `npm test` (incluido `GET /api/health` con HTTP 200) y `npm run build` del frontend. La prueba de salud ejercita la aplicación Express. El arranque de `src/server.js` contra Neon y las pruebas de integración de base de datos quedan fuera de esta validación.
+
+La revisión del diff confirmó que el lockfile incorpora el compilador y sus paquetes opcionales por plataforma, y alinea los tipos de Node y su dependencia `undici-types`. El README recoge el comando de comprobación y AGENTS recoge la estrategia incremental aprobada. El alcance se limita a configuración, dependencias de desarrollo y documentación. OpenAPI y los diagramas de arquitectura y esquema no requieren actualización.
+
+El roadmap no supone que todas las tarjetas estén creadas o aprobadas en Trello.
 
 ## 14. Punto de continuidad (actualizar por hito)
 
-- Última revisión documental: 11/12/2026. Base verificada en Git: `develop` y la referencia local `origin/develop` apuntaban a `e7b474d`, con el directorio limpio antes de crear `docs/documentation-consistency`.
-- TF-036: cierre técnico confirmado en `develop`, commit `164c08f`, merge `30655a3` y PR #22. Entregables: modelo y migración de `users` (12 columnas, 17 restricciones y 4 índices), exportación sin relaciones y pruebas descritas en la sección 11. El cierre en Trello queda pendiente de verificar.
-- Mantenimiento documental: PR #23 integrada en `develop` mediante el merge `e7b474d` (commit documental `b7d59f7`). La consolidación posterior de README y SDD queda pendiente de integración en la rama `docs/documentation-consistency`.
-- Validación de esta revisión: `npm test` desde la raíz pasó 28/28 pruebas ordinarias. Una invocación directa de `node --test` desde la raíz puede fallar en el test del modelo porque `dotenv` resuelve `.env` desde el directorio de trabajo y la inicialización de Sequelize necesita `DATABASE_URL`. El script de npm delega en el paquete `backend`. Los 17 resultados de integración son históricos. El `db:status` final y el recuento global posterior a los últimos tests siguen pendientes de evidencia.
+- Última revisión documental: 11/12/2026. Base de TF-054 verificada en Git: `develop` y la referencia local `origin/develop` apuntaban a `92b2e28`, con el directorio limpio antes de crear la rama de trabajo.
+- TF-036: cierre técnico confirmado en `develop`, commit `164c08f`, merge `30655a3` y PR #22. Entregables: modelo y migración de `users` (12 columnas, 17 restricciones y 4 índices), exportación sin relaciones y pruebas descritas en la sección 11. El 11/12/2026 se verificó la [tarjeta TF-036](https://trello.com/c/QfP2VcyD/36-tf-036-modelo-y-migraci%C3%B3n-de-usuarios) en la lista Completado.
+- Mantenimiento documental: PR #23 integrada en `develop` mediante el merge `e7b474d` (commit documental `b7d59f7`). La consolidación de README y SDD se integró mediante la PR #24 (merge `92b2e28`).
+- Pruebas y base de datos: resultados locales de TF-054 en la sección 13. Una invocación directa de `node --test` desde la raíz puede fallar en el test del modelo porque `dotenv` resuelve `.env` desde el directorio de trabajo y la inicialización de Sequelize necesita `DATABASE_URL`. El script de npm delega en el paquete `backend`. Los 17 resultados de integración son históricos. El `db:status` final y el recuento global posterior a los últimos tests siguen pendientes de evidencia.
 - Producción: TF-036 no consta integrada en `main`. Erik confirmó el cambio de Render a `main` durante TF-053. Quedan pendientes reconfirmar la rama y el host de Neon configurados en Render y definir el procedimiento de migraciones de producción.
 - Se conserva `stash@{0}` de TF-036. Verificar el contenido recuperado antes de plantear su eliminación.
-- Siguiente tarjeta prevista: TF-054, configuración incremental de TypeScript en backend. La confirmación de su alcance en Trello y el inicio de la tarjeta quedan pendientes. TF-055 cubre la conversión gradual posterior.
+- Tarjeta activa: [TF-054](https://trello.com/c/gq4cpokt/61-tf-054-configurar-typescript), en desarrollo en Trello e implementada y revisada localmente en `feature/TF-054-typescript-backend`. Pendiente de integración: autorizar commit y push, abrir la PR a `develop` y verificar su integración antes del cierre. El siguiente bloque previsto es especificar registro y login (TF-037) dentro del núcleo multiusuario. TF-055 continúa como evolución gradual.
 
 ## 15. Protocolo para retomar con una IA
 
@@ -303,5 +319,6 @@ Si es necesario, `git fetch origin` y comparar ramas; no cambiar de rama ni hace
 | 10/12/2026 | TF-036: username ASCII y unicidad case-insensitive, perfil opcional, roles/suscripción, scopes, 45 tests funcionales y bloqueo producción |
 | 10/12/2026 | Adoptar SDD versionado; TypeScript incremental antes de autenticación |
 | 11/12/2026 | TF-036 integrada en develop mediante PR #22; mantenimiento de AGENTS y SDD integrado mediante PR #23; diseño de autenticación aún propuesto |
+| 11/12/2026 | Priorizar el núcleo multiusuario, adoptar TypeScript de forma incremental sin dependencia de TF-055 y usar OWASP como referencia de seguridad |
 
 **Mantenimiento:** al cerrar una tarjeta, actualizar alcance real, criterios satisfechos, resultados de tests, decisiones, pendientes y punto de recuperación. No almacenar secretos, datos personales de terceros ni transcripciones innecesarias. Este documento es una reconstrucción de decisiones conocidas, no una transcripción exhaustiva de todos los prompts históricos.
