@@ -101,7 +101,7 @@ node --input-type=module -e 'import "dotenv/config"; const u = new URL(process.e
 ```
 
 - Render frontend: https://trainflow-vs1r.onrender.com ; backend: https://trainflow-backend-piu9.onrender.com ; Swagger `/api-docs`; health `/api/health`. Backend `npm ci` / `npm start`; frontend `npm ci && npm run build`, directorio `dist`, rewrite SPA `/*` a `/index.html`.
-- TF-053: commit `4e2d607`, PR #20 a develop (`a6f6d6e`), PR #21 a main (`83882eb`). Ambos servicios Render cambiados a main según confirmación del usuario; funcionamiento visual confirmado. El README actualizado para reflejar el despliegue desde main.
+- TF-053: commit `4e2d607`, PR #20 a develop (`a6f6d6e`), PR #21 a main (`83882eb`). Ambos servicios Render cambiados a main según confirmación del usuario; funcionamiento visual confirmado. La configuración actual de ambos servicios en Render queda pendiente de reconfirmación.
 - Pendiente: verificar host de producción de Render sin mostrar credenciales; diseñar migraciones y seed controlados de producción con copia/recuperación, revisión y orden de despliegue. No aplicar TF-036 en producción por ahora. No ejecutar rollback de esquema con datos reales sin plan y autorización.
 
 ## 6. Modelo de datos
@@ -162,7 +162,8 @@ Reglas:
 
 ## 7. Reglas deportivas y producto
 
-- Generación de planes según gender (male/female), goal (strength/hybrid), days_per_cycle (3/4), session_duration (60/90). Ocho plantillas según objetivo, frecuencia y duración; sexo se registra como parámetro.
+- Generación de planes según gender (male/female), goal (strength/hybrid), days_per_cycle (3/4), session_minutes (60/90). Ocho plantillas según objetivo, frecuencia y duración; sexo se registra como parámetro.
+- `session_minutes` representa la duración planificada en minutos. OpenAPI lo declara en la solicitud de creación y en el esquema de respuesta del plan. El validador admite 60 o 90 y convierte el valor a entero. El generador lo usa para elegir la plantilla y persistir el atributo `TrainingPlan.session_minutes` en la columna del mismo nombre. `session_duration` era una denominación documental sin campo asociado. Por separado, `duration_seconds` registra el tiempo realizado en una serie cuando el tipo de seguimiento lo requiere.
 - Único plan activo global en demo actual; pausa/reanudación conservan progreso. Estados active/paused/completed/abandoned contemplados según README previo; comprobar validadores y UI antes de ampliar. TF-039 debe convertir unicidad global en unicidad por usuario, sin fugas de datos.
 - Orden por día y bloques warmup/power/main/accessory/conditioning; selección de ejercicios según plantilla y catálogo. Desbloqueo progresivo y avance por ciclos; recuperar sesiones pendientes y últimos registros.
 - Registro según tracking del ejercicio: peso, repeticiones, tiempo y/o distancia; RPE obligatorio 1–10. Historial agrupado por session_uuid, progreso calculado a partir de series.
@@ -267,14 +268,13 @@ TypeScript se introduce después de cerrar TF-036 en JS; configurar coexistencia
 
 ## 14. Punto de continuidad (actualizar por hito)
 
-- Última revisión: 11/12/2026. Evidencia: salida de Git facilitada por Erik tras PR #22.
-- TF-036: cierre técnico confirmado; commit `164c08f`, merge `30655a3`, PR #22. Rama `develop` local y `origin/develop` coincidían; directorio limpio en la última salida. Revalidar al comenzar una sesión nueva.
-- Entregables: `users` (12 columnas, 17 restricciones, 4 índices), modelo Sequelize y exportación en asociaciones sin relación todavía; 45 tests funcionales superados (28 ordinarios y 17 integración), bloqueo con URL ficticia de producción, rollback de migración y reaplicación funcional. README, AGENTS y SDD versionados en el merge.
-- Producción: no se promovió TF-036 a main; no ejecutar sus migraciones en producción. La demo pública sigue sin autenticación. Verificación del host de Render y procedimiento de migraciones de producción pendientes.
-- Trello: mover TF-036 a completadas si aún no se ha hecho; no se ha comprobado el tablero. Último COUNT global y db:status posteriores a los tests no se recibieron; comprobar si se necesita evidencia final. Stash de respaldo anterior: verificar `git stash list` y su contenido antes de eliminarlo; no es requisito descartarlo.
-- Tarea de continuidad actual: actualizar AGENTS y SDD con el protocolo de mantenimiento; revisar diff, versionar e integrar solo cambios documentales con autorización. No modificar código ni producción.
-- Siguiente tarjeta de desarrollo: TF-054, configuración incremental de TypeScript backend. Antes, configurar Codex en VS Code, abrir raíz del repositorio, ejecutar «Inicia el protocolo de desarrollo de TrainFlow», comprobar su lectura de la documentación y revisar Trello. TF-055 convertirá módulos necesarios; no reescribir todo el backend ni empezar auth sin especificación.
-- Bloqueos técnicos conocidos de TF-036: ninguno demostrado. Pendientes administrativos/documentales indicados arriba. No confundir propuesta de seguridad con autenticación implementada.
+- Última revisión documental: 11/12/2026. Base verificada en Git: `develop` y la referencia local `origin/develop` apuntaban a `e7b474d`, con el directorio limpio antes de crear `docs/documentation-consistency`.
+- TF-036: cierre técnico confirmado en `develop`, commit `164c08f`, merge `30655a3` y PR #22. Entregables: modelo y migración de `users` (12 columnas, 17 restricciones y 4 índices), exportación sin relaciones y pruebas descritas en la sección 11. El cierre en Trello queda pendiente de verificar.
+- Mantenimiento documental: PR #23 integrada en `develop` mediante el merge `e7b474d` (commit documental `b7d59f7`). La consolidación posterior de README y SDD queda pendiente de integración en la rama `docs/documentation-consistency`.
+- Validación de esta revisión: `npm test` desde la raíz pasó 28/28 pruebas ordinarias. Una invocación directa de `node --test` desde la raíz puede fallar en el test del modelo porque `dotenv` resuelve `.env` desde el directorio de trabajo y la inicialización de Sequelize necesita `DATABASE_URL`. El script de npm delega en el paquete `backend`. Los 17 resultados de integración son históricos. El `db:status` final y el recuento global posterior a los últimos tests siguen pendientes de evidencia.
+- Producción: TF-036 no consta integrada en `main`. Erik confirmó el cambio de Render a `main` durante TF-053. Quedan pendientes reconfirmar la rama y el host de Neon configurados en Render y definir el procedimiento de migraciones de producción.
+- Se conserva `stash@{0}` de TF-036. Verificar el contenido recuperado antes de plantear su eliminación.
+- Siguiente tarjeta prevista: TF-054, configuración incremental de TypeScript en backend. La confirmación de su alcance en Trello y el inicio de la tarjeta quedan pendientes. TF-055 cubre la conversión gradual posterior.
 
 ## 15. Protocolo para retomar con una IA
 
@@ -302,6 +302,6 @@ Si es necesario, `git fetch origin` y comparar ramas; no cambiar de rama ni hace
 | 10/12/2026 | Separar Neon development/production; main estable; CLI protegida; imágenes corregidas |
 | 10/12/2026 | TF-036: username ASCII y unicidad case-insensitive, perfil opcional, roles/suscripción, scopes, 45 tests funcionales y bloqueo producción |
 | 10/12/2026 | Adoptar SDD versionado; TypeScript incremental antes de autenticación |
-| 11/12/2026 | TF-036 integrada en develop, PR #22; actualización documental de continuidad y protocolo de cierre; diseño de autenticación aún propuesto |
+| 11/12/2026 | TF-036 integrada en develop mediante PR #22; mantenimiento de AGENTS y SDD integrado mediante PR #23; diseño de autenticación aún propuesto |
 
 **Mantenimiento:** al cerrar una tarjeta, actualizar alcance real, criterios satisfechos, resultados de tests, decisiones, pendientes y punto de recuperación. No almacenar secretos, datos personales de terceros ni transcripciones innecesarias. Este documento es una reconstrucción de decisiones conocidas, no una transcripción exhaustiva de todos los prompts históricos.
