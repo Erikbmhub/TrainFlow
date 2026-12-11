@@ -20,12 +20,12 @@ Demo compartida, sin autenticación: los cambios afectan a los datos comunes. No
 
 ## Estado del proyecto
 
-La versión pública corresponde al MVP monousuario. TF-036 se integró en `develop` mediante la [PR #22](https://github.com/Erikbmhub/TrainFlow/pull/22) (`30655a3`), con el modelo de usuarios, su migración y pruebas de integridad en Neon development. La [PR #23](https://github.com/Erikbmhub/TrainFlow/pull/23) (`e7b474d`) integró el mantenimiento de AGENTS y SDD. TF-036 figura en Completado en Trello y sigue pendiente de publicación. Registro, login y aislamiento por usuario quedan para tarjetas posteriores.
+La versión pública corresponde al MVP monousuario. TF-036, TF-037 y TF-054 están integradas en `develop`. TF-038 implementa sesiones revocables, refresh token rotatorio y protección CSRF en development. La interfaz todavía no consume autenticación y el aislamiento por usuario queda pendiente.
 
 | Entorno | Alcance |
 | --- | --- |
 | Producción (main) | Demo deportiva compartida, sin autenticación. |
-| Desarrollo (`develop`) | MVP + estructura de usuarios y pruebas automatizadas (45 superadas). |
+| Desarrollo (`develop`) | MVP + autenticación backend TF-037/TF-038 y pruebas automatizadas. |
 
 ## Documentación del proyecto
 
@@ -429,7 +429,22 @@ Se han comprobado 17 restricciones (9 NOT NULL, 5 CHECK, 2 UNIQUE y 1 PRIMARY KE
 
 Estas medidas reducen exposiciones accidentales, pero no sustituyen la autenticación, autorización, selección explícita de campos de respuesta ni revisión de consultas raw o sin scope. No se deben devolver hashes en respuestas HTTP ni registrarlos en logs.
 
-Límite de alcance: la TF-036 prepara el esquema y el modelo. El registro, login, Argon2id, JWT, Google OAuth, permisos, gestión de suscripciones y aislamiento de planes e historiales quedan pendientes. Los campos de rol y suscripción no conceden por sí mismos ningún permiso. La regla de un único plan activo sigue siendo global en la demo hasta TF-039.
+Límite de alcance: TF-036 prepara el esquema y el modelo; TF-037 y TF-038 implementan la base de autenticación del backend. Google OAuth, verificación de email, recuperación, permisos y aislamiento de planes e historiales quedan pendientes. Los campos de rol y suscripción no conceden por sí mismos ningún permiso. La regla de un único plan activo sigue siendo global en la demo hasta TF-039.
+
+## Autenticación del backend
+
+TF-037 y TF-038 ya están implementadas en el backend. El registro y login usan Argon2id y JWT. La sesión utiliza un access token HttpOnly de 15 minutos, un refresh token opaco HttpOnly de 7 días y un token CSRF separado. Los refresh tokens solo se guardan como hash en `user_sessions`.
+
+Endpoints disponibles:
+
+| Recurso | Operación |
+| --- | --- |
+| `/api/auth/register` | POST: registra usuario y crea sesión. |
+| `/api/auth/login` | POST: inicia sesión y crea sesión. |
+| `/api/auth/refresh` | POST: rota el refresh token; requiere CSRF. |
+| `/api/auth/logout` | POST: revoca la sesión; requiere CSRF. |
+
+La interfaz React todavía no consume estos endpoints y las rutas de planes no están aisladas por usuario. Esas tareas corresponden a TF-039/TF-040.
 
 ## API REST
 
@@ -449,14 +464,14 @@ Límite de alcance: la TF-036 prepara el esquema y el modelo. El registro, login
 
 En `POST /api/plans`, `session_minutes` indica la duración planificada de una sesión y admite 60 o 90 minutos. Al registrar una serie, `duration_seconds` mide el tiempo realizado cuando el ejercicio lo requiere.
 
-Los 13 endpoints, parámetros y respuestas se detallan en:
+Los endpoints, parámetros y respuestas se detallan en:
 
 - [Swagger UI](https://trainflow-backend-piu9.onrender.com/api-docs)
 - [OpenAPI JSON](https://trainflow-backend-piu9.onrender.com/api-docs.json)
 
 La incorporación del detalle de ejercicios no requiere nuevos endpoints, ya que reutiliza los datos incluidos en la respuesta del entrenamiento.
 
-La TF-036 tampoco introduce endpoints nuevos: los contratos de autenticación y gestión de usuarios se definirán en tarjetas posteriores.
+Los contratos de autenticación se documentan también en OpenAPI. `JWT_SECRET` debe tener al menos 32 caracteres y no debe aparecer en respuestas, logs ni commits.
 
 ## Instalación local
 
@@ -553,7 +568,7 @@ npm run dev
 | `npm run dev` | Arrancar frontend y backend simultáneamente. |
 | `npm test` | Ejecutar las pruebas ordinarias del backend. |
 | `npm run --prefix backend typecheck` | Comprobar tipos del backend sin generar JavaScript. |
-| `npm run --prefix backend test` | Ejecutar los 28 tests ordinarios directamente. |
+| `npm run --prefix backend test` | Ejecutar los 40 tests ordinarios directamente. |
 | `npm run --prefix backend test:integration` | Ejecutar los 17 tests de integración en development. |
 | `npm run lint` | Ejecutar ESLint en el frontend. |
 | `npm run build` | Compilar el frontend. |
@@ -655,6 +670,8 @@ La base de datos de producción debe permanecer independiente de desarrollo. TF-
 Las futuras migraciones de producción deberán ejecutarse de forma controlada y coordinada con la publicación de nuevas versiones.
 
 ## Testing y validaciones
+
+Validación actual de autenticación y sesiones: 40 tests ordinarios superados, 17 tests de integración de usuarios superados y `npm run --prefix backend typecheck` correcto. La migración de `user_sessions` figura como aplicada en Neon development. Esta validación no implica todavía aislamiento de planes ni integración del frontend.
 
 ### Pruebas automatizadas
 

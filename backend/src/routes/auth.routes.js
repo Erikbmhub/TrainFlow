@@ -1,6 +1,7 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import * as authController from "../controllers/auth.controller.js";
+import { requireCsrf } from "../middlewares/csrf.middleware.js";
 import {
   validateLogin,
   validateRegister,
@@ -17,6 +18,16 @@ const authLimiter = rateLimit({
   message: { message: "Demasiados intentos. Inténtalo más tarde." },
 });
 
+router.post(
+  "/refresh",
+  requireCsrf,
+  authController.refresh,
+);
+router.post(
+  "/logout",
+  requireCsrf,
+  authController.logout,
+);
 router.post(
   "/register",
   validateRegister,

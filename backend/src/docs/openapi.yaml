@@ -3,17 +3,75 @@ info:
   title: TrainFlow API
   version: 1.0.0
   description: API REST para generación de planes de fuerza e híbridos, registro de series y seguimiento deportivo.
-    MVP sin autenticación en las rutas revisadas. Las operaciones POST y PATCH modifican datos reales.
+    MVP con autenticación inicial en el backend. Las operaciones POST y PATCH modifican datos reales.
 servers:
 - url: /
   description: Servidor actual (local o producción)
 tags:
 - name: Health
+- name: Auth
 - name: Plans
 - name: Workouts
 - name: Workout Exercises
 - name: Exercises
 paths:
+  /api/auth/register:
+    post:
+      tags:
+      - Auth
+      summary: Registrar usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password]
+              properties:
+                username: { type: string, minLength: 3, maxLength: 12 }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8, maxLength: 20, format: password }
+      responses:
+        '201': { description: Usuario registrado y sesión creada. }
+        '400': { description: Datos inválidos. }
+        '409': { description: Usuario o email duplicado. }
+  /api/auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Iniciar sesión
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+      responses:
+        '200': { description: Sesión creada mediante cookies HttpOnly. }
+        '401': { description: Credenciales inválidas. }
+  /api/auth/refresh:
+    post:
+      tags:
+      - Auth
+      summary: Rotar sesión
+      description: Requiere la cookie CSRF y la cabecera X-CSRF-Token coincidentes.
+      responses:
+        '200': { description: Sesión renovada y refresh token rotado. }
+        '401': { description: Sesión inválida o expirada. }
+        '403': { description: Token CSRF inválido. }
+  /api/auth/logout:
+    post:
+      tags:
+      - Auth
+      summary: Cerrar sesión
+      description: Revoca el refresh token y limpia las cookies. Requiere CSRF.
+      responses:
+        '204': { description: Sesión revocada. }
+        '403': { description: Token CSRF inválido. }
   /api/health:
     get:
       tags:
