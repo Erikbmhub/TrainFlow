@@ -218,6 +218,15 @@ Verificación de correo y recuperación segura de contraseñas corresponden a TF
 - TF-039: autorización en servidor por propietario del recurso, roles y suscripción, un plan activo por usuario; pruebas cruzadas de acceso a datos ajenos. No publicar un login que deje rutas privadas sin proteger.
 - TF-045 Google OAuth/OIDC; TF-051 verificación y recuperación por email; TF-052 MFA/passkeys. Revisar requisitos mínimos de lanzamiento antes de publicar usuarios reales. No instalar paquetes todavía.
 
+### TF-037 · Registro y login
+
+- Decisión aprobada: el registro solicita `username`, `email` y `password`. La contraseña admite de 8 a 20 caracteres sin espacios en blanco. El username conserva mayúsculas, cumple las reglas ASCII y el email se normaliza a minúsculas.
+- Implementado en `feature/TF-037-auth`: `POST /api/auth/register` y `POST /api/auth/login`, validación HTTP, persistencia mediante `User`, hash Argon2id, verificación de credenciales, JWT HS256 de 15 minutos en cookie HttpOnly y limitación de intentos de login.
+- Las respuestas públicas no incluyen `password_hash` ni `google_id`. El login devuelve un error genérico ante credenciales incorrectas. Los roles y suscripciones no se aceptan desde el cliente.
+- Dependencias incorporadas: `argon2`, `jsonwebtoken`, `express-rate-limit` y `@types/express`. `JWT_SECRET` se documenta en `backend/.env.example` y debe tener al menos 32 caracteres.
+- Validación real local: `npm test` pasó 37/37 con una `DATABASE_URL` ficticia, sin conexión a PostgreSQL; `npm run typecheck` pasó. No se ejecutó todavía la migración ni el test de integración contra Neon development.
+- Pendiente: conectar el frontend, ejecutar la migración en development autorizado y completar sesiones revocables/CSRF según TF-038. Google OAuth corresponde a TF-045; verificación de email y recuperación corresponden a TF-051.
+
 ## 11. Testing y criterios de aceptación
 
 Desde backend:
@@ -248,9 +257,9 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | ID | Objetivo | Estado al corte |
 |---|---|---|
 | TF-036 | Modelo users, migración y testing | Integrado en develop (PR #22); Completado en Trello |
-| TF-054 | Infraestructura mínima de TypeScript en backend | Implementada y revisada localmente; pendiente de integración |
+| TF-054 | Infraestructura mínima de TypeScript en backend | Integrada en develop (PR #25); Completado en Trello |
 | TF-055 | Conversión gradual backend | Evolución incremental; fuera de la ruta crítica del núcleo multiusuario |
-| TF-037 | Registro/login, Argon2id, JWT | Pendiente |
+| TF-037 | Registro/login, Argon2id, JWT | En desarrollo; validador de registro probado localmente |
 | TF-038 | Autorización, cookies y CSRF | Pendiente |
 | TF-039 | Usuarios→planes, aislamiento y plan activo por usuario | Pendiente |
 | TF-040 | Login y perfil React | Pendiente |
@@ -290,7 +299,8 @@ El roadmap no supone que todas las tarjetas estén creadas o aprobadas en Trello
 - Pruebas y base de datos: resultados locales de TF-054 en la sección 13. Una invocación directa de `node --test` desde la raíz puede fallar en el test del modelo porque `dotenv` resuelve `.env` desde el directorio de trabajo y la inicialización de Sequelize necesita `DATABASE_URL`. El script de npm delega en el paquete `backend`. Los 17 resultados de integración son históricos. El `db:status` final y el recuento global posterior a los últimos tests siguen pendientes de evidencia.
 - Producción: TF-036 no consta integrada en `main`. Erik confirmó el cambio de Render a `main` durante TF-053. Quedan pendientes reconfirmar la rama y el host de Neon configurados en Render y definir el procedimiento de migraciones de producción.
 - Se conserva `stash@{0}` de TF-036. Verificar el contenido recuperado antes de plantear su eliminación.
-- Tarjeta activa: [TF-054](https://trello.com/c/gq4cpokt/61-tf-054-configurar-typescript), en desarrollo en Trello e implementada y revisada localmente en `feature/TF-054-typescript-backend`. Pendiente de integración: autorizar commit y push, abrir la PR a `develop` y verificar su integración antes del cierre. El siguiente bloque previsto es especificar registro y login (TF-037) dentro del núcleo multiusuario. TF-055 continúa como evolución gradual.
+- TF-054 se integró en `develop` mediante la PR #25 (merge `4639cfa`) y figura en Completado en Trello.
+- Tarjeta activa: [TF-037](https://trello.com/c/QiZmEz4r). El validador de registro está en `feature/TF-037-auth`, en un directorio de trabajo aislado de los cambios de catálogo. Los resultados y pendientes están en la sección 10. TF-055 continúa como evolución gradual.
 
 ## 15. Protocolo para retomar con una IA
 
