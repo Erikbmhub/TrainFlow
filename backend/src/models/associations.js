@@ -5,6 +5,7 @@ import Workout from "./workout.model.js";
 import WorkoutExercise from "./workoutExercise.model.js";
 import ExerciseHistory from "./exercise-history.model.js";
 import User from "./user.model.js";
+import UserSession from "./user-session.model.js";
 
 // RELACIÓN 1: TrainingPlan - Workout.
 
@@ -79,6 +80,20 @@ ExerciseHistory.belongsTo(WorkoutExercise, {
 });
 
 // Exportamos todos los modelos.
+User.hasMany(UserSession, {
+  foreignKey: "user_id",
+  as: "sessions",
+  onUpdate: "CASCADE",
+  onDelete: "CASCADE",
+});
+
+UserSession.belongsTo(User, {
+  foreignKey: "user_id",
+  as: "user",
+  onUpdate: "CASCADE",
+  onDelete: "CASCADE",
+});
+
 export {
   TrainingPlan,
   Exercise,
@@ -86,4 +101,5 @@ export {
   WorkoutExercise,
   ExerciseHistory,
   User,
+  UserSession,
 };

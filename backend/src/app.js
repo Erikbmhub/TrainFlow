@@ -12,6 +12,7 @@ import healthRoutes from "./routes/health.routes.js";
 import planRoutes from "./routes/plan.routes.js";
 import workoutRoutes from "./routes/workout.routes.js";
 import authRoutes from "./routes/auth.routes.js";
+import { parseCookies } from "./utils/cookies.js";
 
 // Creamos la aplicación Express.
 const app = express();
@@ -27,6 +28,7 @@ app.use(helmet());
 app.use(
   cors({
     origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    credentials: true,
   }),
 );
 
@@ -35,6 +37,10 @@ app.use(morgan("dev"));
 
 // Permitimos recibir datos en formato JSON.
 app.use(express.json());
+app.use((req, _res, next) => {
+  req.cookies = parseCookies(req.headers.cookie);
+  next();
+});
 
 // Permitimos recibir datos de formularios.
 app.use(express.urlencoded({ extended: true }));

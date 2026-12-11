@@ -173,7 +173,7 @@ Reglas:
 
 ## 8. API y contratos
 
-README previo documenta 13 endpoints/operaciones, entre ellos:
+README previo documenta los endpoints/operaciones del MVP; la autenticación añade cuatro rutas nuevas.
 
 | Ruta | Método / propósito |
 |---|---|
@@ -190,7 +190,7 @@ README previo documenta 13 endpoints/operaciones, entre ellos:
 | /api/workout-exercises/:id/history | GET historial programado |
 | /api/exercises/:id/history | GET historial global |
 
-Fuente de contrato real: rutas, validadores y OpenAPI (`/api-docs`, `/api-docs.json`). No inventar endpoints a partir de diseños antiguos. TF-036 no añade rutas. Futuras APIs de autenticación requieren especificación, validación, autorización, códigos HTTP, manejo de errores y tests.
+Fuente de contrato real: rutas, validadores y OpenAPI (`/api-docs`, `/api-docs.json`). TF-037/TF-038 añaden las rutas de autenticación descritas en README; TF-039/TF-040 añadirán autorización de recursos e integración frontend.
 
 ## 9. Catálogo, visuales y diseño
 
@@ -205,18 +205,18 @@ Fuente de contrato real: rutas, validadores y OpenAPI (`/api-docs`, `/api-docs.j
 
 Implementado: validación backend, Helmet/CORS, separación de entornos, protección CLI y tests de integración, TLS local, restricciones SQL, serialización de users. No implica aplicación autenticada ni lista para uso comercial.
 
-La referencia técnica para diseño y verificación es [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/). La directriz aprobada incluye Argon2id para hashes de contraseña, JWT como mecanismo previsto y cookies HttpOnly y Secure con SameSite adecuado al despliegue. La especificación de sesiones evaluará access tokens, refresh tokens, rotación, expiración y revocación. Las dependencias y la arquitectura definitiva requieren aprobación antes de implementarse.
+La referencia técnica para diseño y verificación es [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/). La directriz aprobada incluye Argon2id para hashes de contraseña, JWT de acceso y cookies HttpOnly y Secure con SameSite adecuado al despliegue. TF-038 concreta access tokens de 15 minutos, refresh tokens opacos rotatorios de 7 días, expiración, revocación y CSRF.
 
 Los controles requeridos incluyen protección frente a CSRF, XSS, inyección SQL y fuerza bruta, rate limiting en rutas sensibles, validación de servidor, Helmet, CORS y HTTPS/TLS. La autorización del servidor aplica roles y propiedad del recurso, con aislamiento completo de planes, entrenamientos e historial. Verificar los controles con pruebas automatizadas positivas y negativas, incluidas operaciones sobre recursos propios y ajenos. El cliente no puede conceder roles, suscripción ni propiedad.
 
 Verificación de correo y recuperación segura de contraseñas corresponden a TF-051. Google OAuth (TF-045) y MFA/passkeys (TF-052) son ampliaciones previstas. Almacenar los verificadores de contraseña como hashes Argon2id y mantener fuera del almacenamiento las contraseñas en claro o cifradas de forma reversible. Mantener los tokens fuera de localStorage y las contraseñas, hashes y secretos fuera de respuestas y logs. Definir asimismo auditoría y protección de datos, y revisar CORS, HTTPS, cookies y licencias en el despliegue real.
 
-### Diseño preliminar de autenticación (pendiente de especificación y aprobación)
+### Diseño de autenticación aprobado e implementado parcialmente
 
 - TF-037: registro/login, Argon2id y verificación de contraseña, validación de entradas, errores genéricos ante credenciales incorrectas, protección de fuerza bruta y enumeración. JWT previsto; seleccionar dependencias y parámetros antes de implementar. No guardar contraseñas originales ni hashes ficticios en cuentas reales.
-- TF-038: cookies HttpOnly, Secure en producción, SameSite según despliegue; CSRF, CORS estricto, sesiones revocables y rotación de refresh token si se elige ese diseño. Propuesta inicial: access token 15 min, refresh 7 días, tabla user_sessions o refresh_tokens; no decisión definitiva. Evaluar sesión opaca frente a JWT, almacenamiento de hashes de refresh y diseño de dominios para evitar dependencia de cookies de terceros. No tokens en localStorage. Revisar OWASP y documentación oficial al especificar.
+- TF-038: access JWT de 15 minutos en cookie HttpOnly y refresh token opaco rotatorio de 7 días, almacenado únicamente como hash en `user_sessions`. `POST /api/auth/refresh` rota la sesión y `POST /api/auth/logout` la revoca. Ambas operaciones exigen un token CSRF en cookie y cabecera. `Secure` se activa en producción y CORS admite credenciales solo desde `FRONTEND_URL`.
 - TF-039: autorización en servidor por propietario del recurso, roles y suscripción, un plan activo por usuario; pruebas cruzadas de acceso a datos ajenos. No publicar un login que deje rutas privadas sin proteger.
-- TF-045 Google OAuth/OIDC; TF-051 verificación y recuperación por email; TF-052 MFA/passkeys. Revisar requisitos mínimos de lanzamiento antes de publicar usuarios reales. No instalar paquetes todavía.
+- TF-045 Google OAuth/OIDC; TF-051 verificación y recuperación por email; TF-052 MFA/passkeys. Revisar requisitos mínimos de lanzamiento antes de publicar usuarios reales.
 
 ### TF-037 · Registro y login
 
@@ -224,8 +224,8 @@ Verificación de correo y recuperación segura de contraseñas corresponden a TF
 - Implementado en `feature/TF-037-auth`: `POST /api/auth/register` y `POST /api/auth/login`, validación HTTP, persistencia mediante `User`, hash Argon2id, verificación de credenciales, JWT HS256 de 15 minutos en cookie HttpOnly y limitación de intentos de login.
 - Las respuestas públicas no incluyen `password_hash` ni `google_id`. El login devuelve un error genérico ante credenciales incorrectas. Los roles y suscripciones no se aceptan desde el cliente.
 - Dependencias incorporadas: `argon2`, `jsonwebtoken`, `express-rate-limit` y `@types/express`. `JWT_SECRET` se documenta en `backend/.env.example` y debe tener al menos 32 caracteres.
-- Validación real local: `npm test` pasó 37/37 con una `DATABASE_URL` ficticia, sin conexión a PostgreSQL; `npm run typecheck` pasó. No se ejecutó todavía la migración ni el test de integración contra Neon development.
-- Pendiente: conectar el frontend, ejecutar la migración en development autorizado y completar sesiones revocables/CSRF según TF-038. Google OAuth corresponde a TF-045; verificación de email y recuperación corresponden a TF-051.
+- Validación real local: `npm test` pasó 37/37 para TF-037 y 40/40 tras TF-038; `npm run typecheck` pasó. La migración de sesiones y los 17 tests de integración de usuarios se validaron en Neon development.
+- Pendiente: conectar el frontend y proteger las rutas de negocio en TF-039/TF-040. Google OAuth corresponde a TF-045; verificación de email y recuperación corresponden a TF-051.
 
 ## 11. Testing y criterios de aceptación
 
@@ -243,7 +243,7 @@ npm run db:status
 - `tests/user.model.test.js`: 24 unitarios en memoria (14 username, 2 email, 1 defaults, 2 role/subscription, 3 foto, 2 serialización).
 - `tests/integration/user.integration.js`: 17 pruebas reales (conexión, creación, cuatro unicidades, siete CHECK, tres scopes/serialización, rollback). Cada inserción usa una transacción con rollback; datos ficticios aleatorios y hash de prueba; `validate:false` intencionado para comprobar SQL, consulta parametrizada para omitir setter de email. Se comprueba SQLSTATE 23505/23514 y nombre de restricción.
 - Protección integration: host exacto de development; prueba con URL ficticia de producción produjo el error de bloqueo previsto antes de ejecutar los tests. Esta prueba negativa no se suma a los 45 tests funcionales. No usar credenciales reales.
-- Migración: down ejecutado correctamente (0,129 s); reaplicación funcional inferida de los 17 tests posteriores. Los tests finales confirman reaplicación funcional y rollback del usuario de prueba. No se recibió la salida final de `db:status` ni el COUNT global tras los últimos tests; no presentar esas comprobaciones como verificadas.
+- Migraciones: `20261211120000-create-user-sessions.cjs` aplicada en Neon development y `db:status` devuelve todas las migraciones como `up`. Los 17 tests de integración de usuarios pasan; no se ejecutaron cambios contra producción.
 - Criterios futuros: pruebas positivas y negativas, aislamiento y autorización por recurso, regresiones, documentación, migraciones reproducibles y revisión de secretos. No ejecutar tests de escritura en producción.
 
 ## 12. Comandos de referencia
@@ -259,8 +259,8 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | TF-036 | Modelo users, migración y testing | Integrado en develop (PR #22); Completado en Trello |
 | TF-054 | Infraestructura mínima de TypeScript en backend | Integrada en develop (PR #25); Completado en Trello |
 | TF-055 | Conversión gradual backend | Evolución incremental; fuera de la ruta crítica del núcleo multiusuario |
-| TF-037 | Registro/login, Argon2id, JWT | En desarrollo; validador de registro probado localmente |
-| TF-038 | Autorización, cookies y CSRF | Pendiente |
+| TF-037 | Registro/login, Argon2id, JWT | Integrada en develop; 37 tests validados |
+| TF-038 | Autorización, cookies y CSRF | Implementada en rama de trabajo; migración aplicada en development |
 | TF-039 | Usuarios→planes, aislamiento y plan activo por usuario | Pendiente |
 | TF-040 | Login y perfil React | Pendiente |
 | TF-041 | Modo demo | Pendiente |
@@ -300,7 +300,17 @@ El roadmap no supone que todas las tarjetas estén creadas o aprobadas en Trello
 - Producción: TF-036 no consta integrada en `main`. Erik confirmó el cambio de Render a `main` durante TF-053. Quedan pendientes reconfirmar la rama y el host de Neon configurados en Render y definir el procedimiento de migraciones de producción.
 - Se conserva `stash@{0}` de TF-036. Verificar el contenido recuperado antes de plantear su eliminación.
 - TF-054 se integró en `develop` mediante la PR #25 (merge `4639cfa`) y figura en Completado en Trello.
-- Tarjeta activa: [TF-037](https://trello.com/c/QiZmEz4r). El validador de registro está en `feature/TF-037-auth`, en un directorio de trabajo aislado de los cambios de catálogo. Los resultados y pendientes están en la sección 10. TF-055 continúa como evolución gradual.
+- Tarjeta activa: TF-038 en `feature/TF-036-users-actualizada`. TF-037 está integrada en `develop`; TF-038 queda pendiente de revisión final, commit/PR y posterior conexión del frontend y autorización de recursos.
+
+### Actualización TF-038 · 11/12/2026
+
+- Decisión aprobada: access JWT de 15 minutos en cookie HttpOnly y refresh token opaco rotatorio de 7 días, almacenado únicamente como hash en `user_sessions`.
+- Implementado en `feature/TF-036-users-actualizada`: sesiones, logout, refresh, cookies separadas y middleware CSRF.
+- La migración `20261211120000-create-user-sessions.cjs` está aplicada (`up`) en Neon `development`. Producción no se ha modificado.
+- Validación real: 40 tests ordinarios, 17 tests de integración de usuarios, typecheck y `git diff --check`, sin fallos.
+- Pendiente: revisión final, commit/PR, integración del frontend y autorización de planes por usuario en TF-039/TF-040.
+
+El estado anterior que describía TF-037 como “en desarrollo” queda superado por la integración de `develop`; TF-037 está implementada y validada.
 
 ## 15. Protocolo para retomar con una IA
 
