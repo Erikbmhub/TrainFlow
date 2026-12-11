@@ -587,7 +587,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/flexion-lateral-mancuerna.webp",
     "video_url": "https://www.youtube.com/watch?v=BDXhn8ta3Vo",
     "source": "kinetic",
     "external_id": "06d09a31-0821-407c-8031-47736fe94cf0"
@@ -606,7 +606,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/curl-scott-un-brazo-mancuerna.webp",
     "video_url": "https://www.youtube.com/watch?v=WK5yZMlgMb4",
     "source": "kinetic",
     "external_id": "06fed747-0a3e-45f1-8ce5-db862e8c7575"
@@ -624,7 +624,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/extension-triceps-inclinado-dos-brazos.webp",
     "video_url": "https://www.youtube.com/watch?v=rqefaPkIPqc",
     "source": "kinetic",
     "external_id": "07068e9c-ab0b-43d9-8e53-1ea648ef6166"
@@ -645,7 +645,7 @@
     "movement_type": "hinge",
     "tracking_type": "reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/buenos-dias-banda.webp",
     "video_url": "https://www.youtube.com/watch?v=CTRaCzE8pWU",
     "source": "kinetic",
     "external_id": "076d57b1-60d2-4c03-bc8f-da0be6ce0ccb"
@@ -666,7 +666,7 @@
     "movement_type": null,
     "tracking_type": "reps",
     "difficulty": "intermediate",
-    "image_url": null,
+    "image_url": "/images/exercises/hiperextensiones-sin-banco.webp",
     "video_url": "https://www.youtube.com/watch?v=jebYweZO9wU",
     "source": "kinetic",
     "external_id": "07be9be1-afb2-4fdc-b7d2-daa6a0a99855"
@@ -686,7 +686,7 @@
     "movement_type": "isolation",
     "tracking_type": "reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/retraccion-escapulas.webp",
     "video_url": "https://www.youtube.com/watch?v=QN1oZVMMRjE",
     "source": "kinetic",
     "external_id": "07fc9389-1323-4453-9a8d-0a1335e025b7"
@@ -704,7 +704,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": "intermediate",
-    "image_url": null,
+    "image_url": "/images/exercises/curl-concentracion-barra-agarre-cerrado.webp",
     "video_url": "https://www.youtube.com/watch?v=Jqb9sLZoONs",
     "source": "kinetic",
     "external_id": "080cfc04-dd1e-41da-b6ca-19f74aae9c0f"
@@ -725,7 +725,7 @@
     "movement_type": null,
     "tracking_type": "reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/tecnica-salida-lineal-3-partes.webp",
     "video_url": "https://www.youtube.com/watch?v=SE0SEbGSA-M",
     "source": "kinetic",
     "external_id": "08d842ac-3840-4851-b8cf-f4a2a1666744"
@@ -745,7 +745,7 @@
     "movement_type": null,
     "tracking_type": "weight_reps",
     "difficulty": "intermediate",
-    "image_url": null,
+    "image_url": "/images/exercises/tiron-facial.webp",
     "video_url": "https://www.youtube.com/watch?v=Q_bf9TtWxTU",
     "source": "kinetic",
     "external_id": "08f3b9ff-74e1-4b52-ab08-a3f2ea84bb53"
@@ -767,7 +767,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": "intermediate",
-    "image_url": null,
+    "image_url": "/images/exercises/extension-triceps-acostado-mancuerna.webp",
     "video_url": "https://www.youtube.com/watch?v=Mq9eoGIiCSU",
     "source": "kinetic",
     "external_id": "09dcbf5c-97d1-4512-aa6c-84188f2faf47"
@@ -785,7 +785,7 @@
     "movement_type": null,
     "tracking_type": "reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/v-up.webp",
     "video_url": "https://www.youtube.com/watch?v=GEZ8NLbtc8Q",
     "source": "kinetic",
     "external_id": "0a29fd0f-7d93-4507-a170-f77e3f52e8d4"
@@ -805,7 +805,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": "intermediate",
-    "image_url": null,
+    "image_url": "/images/exercises/extension-cadera-polea.webp",
     "video_url": "https://www.youtube.com/watch?v=sFQtAuiVwyo",
     "source": "kinetic",
     "external_id": "0a555daf-c442-4387-b7eb-30ba28ecd0d7"
@@ -823,7 +823,7 @@
     "movement_type": "throw",
     "tracking_type": "weight_reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/lanzamiento-balon-medicinal-atras.webp",
     "video_url": "https://www.youtube.com/watch?v=fU1O_5bfFXY",
     "source": "kinetic",
     "external_id": "0a677207-8da5-4f44-916e-c26fe99b31d5"
@@ -845,7 +845,7 @@
     "movement_type": null,
     "tracking_type": "reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/sprint-en-banco.webp",
     "video_url": "https://www.youtube.com/watch?v=wFc-ZrkiSsI",
     "source": "kinetic",
     "external_id": "0a7a9191-3ca7-49b5-8b27-32cbfdfa5e38"
@@ -866,7 +866,7 @@
     "movement_type": null,
     "tracking_type": "weight_reps",
     "difficulty": "intermediate",
-    "image_url": null,
+    "image_url": "/images/exercises/press-con-cadena.webp",
     "video_url": "https://www.youtube.com/watch?v=6gazJ4RTyAo",
     "source": "kinetic",
     "external_id": "0a953385-0e06-4d53-aae4-aca2f10992de"
@@ -886,7 +886,7 @@
     "movement_type": null,
     "tracking_type": "reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/extension-cadera-bandas.webp",
     "video_url": "https://www.youtube.com/watch?v=UHQt49fxraQ",
     "source": "kinetic",
     "external_id": "0ac91260-dbac-40b7-8e68-d82faaefd7cd"
@@ -907,7 +907,7 @@
     "movement_type": "horizontal_push",
     "tracking_type": "reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/flexiones-pies-elevados.webp",
     "video_url": "https://www.youtube.com/watch?v=yvBlNJCvTOI",
     "source": "kinetic",
     "external_id": "0ad0ef1e-d268-4612-96b6-63e926336617"
@@ -931,7 +931,7 @@
     "movement_type": "hinge",
     "tracking_type": "weight_reps",
     "difficulty": "intermediate",
-    "image_url": null,
+    "image_url": "/images/exercises/peso-muerto-rickshaw.webp",
     "video_url": "https://www.youtube.com/watch?v=2d2wXoOsq4k",
     "source": "kinetic",
     "external_id": "0ad154b9-e2d4-4d02-840d-536d9202cc81"
@@ -951,7 +951,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/elevacion-deltoides-polea-baja.webp",
     "video_url": "https://www.youtube.com/watch?v=18PadBGR9qo",
     "source": "kinetic",
     "external_id": "0adf5bef-1ca1-4954-ac19-841c25bdfdad"
@@ -970,7 +970,7 @@
     "movement_type": "isolation",
     "tracking_type": "weight_reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/curl-interno-biceps-inclinado.webp",
     "video_url": "https://www.youtube.com/watch?v=L9nnbFzdl3Y",
     "source": "kinetic",
     "external_id": "0b4c8108-e1dc-4b22-993d-eb3d68eccf9d"
@@ -994,7 +994,7 @@
     "movement_type": null,
     "tracking_type": "weight_reps",
     "difficulty": "intermediate",
-    "image_url": null,
+    "image_url": "/images/exercises/clean-muerto-pesa-rusa.webp",
     "video_url": "https://www.youtube.com/watch?v=VJ_3XuYlrKY",
     "source": "kinetic",
     "external_id": "0b651522-45bd-42e3-b364-b81089fca5ab"
@@ -1014,7 +1014,7 @@
     "movement_type": null,
     "tracking_type": "weight_reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/remo-vertical-barra.webp",
     "video_url": "https://www.youtube.com/watch?v=U-KG4oahSLA",
     "source": "kinetic",
     "external_id": "0b6ec147-bc98-493e-b1e9-f926f0610e7c"
@@ -1034,7 +1034,7 @@
     "movement_type": null,
     "tracking_type": "reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/ejercicio-brazos-rodillas.webp",
     "video_url": "https://www.youtube.com/watch?v=4aWY_Qji8qk",
     "source": "kinetic",
     "external_id": "0bb1e661-b620-4ef2-8492-d77475d4a023"
@@ -1056,7 +1056,7 @@
     "movement_type": "vertical_pull",
     "tracking_type": "reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/dominada-barra-v.webp",
     "video_url": "https://www.youtube.com/watch?v=feWrZs4IVx8",
     "source": "kinetic",
     "external_id": "0beeaf62-309c-4b2c-99d2-7e5c81104e11"
@@ -1081,7 +1081,7 @@
     "movement_type": "horizontal_push",
     "tracking_type": "weight_reps",
     "difficulty": "intermediate",
-    "image_url": null,
+    "image_url": "/images/exercises/press-banca-powerlifting.webp",
     "video_url": "https://www.youtube.com/watch?v=axuknfBPFwA",
     "source": "kinetic",
     "external_id": "0c329eab-78eb-444c-8f75-3ee98e2baf4a"
@@ -1140,7 +1140,7 @@
     "movement_type": null,
     "tracking_type": "weight_reps",
     "difficulty": "beginner",
-    "image_url": null,
+    "image_url": "/images/exercises/press-pallof-rotacion.webp",
     "video_url": "https://www.youtube.com/watch?v=ywBp8G9jI_8",
     "source": "kinetic",
     "external_id": "0deaf6bf-ce84-4f93-b476-35cf5070816a"
