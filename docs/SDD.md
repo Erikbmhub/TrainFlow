@@ -1,8 +1,11 @@
-TrainFlow — Especificación maestra de desarrollo (SDD)
-Versión: 1.0.0 · Fecha de corte: 10/12/2026 · Responsable: Erik Buitrago Martín
-Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar, comprobar mediante criterios de aceptación y mantener las decisiones versionadas. El código, las migraciones, los tests y el estado real de Git prevalecen sobre cualquier descripción desactualizada. Este documento no contiene credenciales.
+# TrainFlow — Especificación maestra de desarrollo (SDD)
 
-1. Identidad, propósito y alcance
+**Versión:** 1.1.0 · **Fecha de corte:** 11/12/2026 · **Responsable:** Erik Buitrago Martín
+
+> Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar, comprobar mediante criterios de aceptación y mantener las decisiones versionadas. El código, las migraciones, los tests y el estado real de Git prevalecen sobre cualquier descripción desactualizada. Este documento no contiene credenciales.
+
+## 1. Identidad, propósito y alcance
+
 - Repositorio: https://github.com/Erikbmhub/TrainFlow
 - Origen: prueba técnica individual Full Stack de The Bridge (25/11–09/12/2026). Evolución: proyecto personal con posible explotación comercial.
 - Producto: planificación de fuerza y entrenamiento híbrido (fuerza y carrera), seguimiento del rendimiento, potencia, agilidad y evolución deportiva.
@@ -10,7 +13,9 @@ Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar,
 - Rebranding propuesto: Evorix, Beyond Your Limits; posicionamiento exclusivo, moderno y centrado en la evolución personal. No aprobado como marca disponible: revisar registros, dominios y licencias antes de cambiar nombre, repositorio o despliegues (TF-050).
 - MVP original: demo monousuario compartida, sin registro; 3/4 días por ciclo, sesiones de 60/90 minutos, fuerza/híbrido, selección male/female. Prioridad inicial: registrar series y RPE, luego usuarios e historial.
 - Objetivo posterior: perfiles individuales, aislamiento de datos, demo sin cuenta, suscripciones free/premium, catálogo ampliado, estadísticas y potencial distribución móvil. No equivale a funcionalidades ya disponibles.
-2. Contrato de colaboración y aprendizaje
+
+## 2. Contrato de colaboración y aprendizaje
+
 1. Trabajar en español, de forma secuencial. Una instrucción o bloque coherente cada vez; esperar la salida de terminal o confirmación antes de dar por superada una comprobación.
 2. Explicar qué se va a hacer, por qué, dónde, cómo funciona y cómo verificarlo. Explicar comandos, opciones, sintaxis, funciones, librerías y términos nuevos, especialmente JavaScript, asincronía, SQL, ORM y TypeScript.
 3. Priorizar la autonomía de Erik: no sustituir la comprensión por copiar y pegar. Mostrar ejemplos pequeños cuando ayuden; entregar archivos completos con ruta exacta si una modificación parcial puede generar confusión.
@@ -21,9 +26,13 @@ Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar,
 8. No introducir dependencias innecesarias. Explicar alternativas, impacto y riesgos antes de adoptar nuevas herramientas. TypeScript será incremental, no una reescritura total.
 9. Preservar datos y trabajo existente; evitar comandos destructivos, force push, reset --hard o eliminación de stash sin comprobación y autorización. No pedir contraseñas, tokens ni URLs de conexión completas.
 10. Actualizar README cuando cambie la instalación, uso, arquitectura o funcionalidades; actualizar este SDD al cerrar cada tarjeta y cuando cambie una decisión importante.
-3. Flujo de trabajo SDD, Trello y Git
+
+## 3. Flujo de trabajo SDD, Trello y Git
+
 Tablero histórico: Would Love to Do – Manifest. Identificadores TF-xxx. Una tarjeta y una rama por objetivo; separar mejoras independientes. Consultar el tablero real antes de cambiar estados o crear números nuevos.
-Plantilla de especificación por tarjeta
+
+### Plantilla de especificación por tarjeta
+
 - ID y título; problema y objetivo observable.
 - Alcance incluido y excluido; dependencias y reglas de negocio.
 - Contrato de datos/API/UI y archivos afectados.
@@ -31,20 +40,33 @@ Plantilla de especificación por tarjeta
 - Criterios de aceptación verificables y pruebas negativas.
 - Checklist de implementación, comandos y resultados reales.
 - Documentación, commit, PR, estado de integración y pendientes.
-Procedimiento Git
+
+### Procedimiento Git
+
+```bash
 git status
 git fetch origin
 git switch develop
 git pull --ff-only origin develop
 git switch -c feature/TF-XXX-descripcion
-Antes de cambiar de rama, comprobar cambios sin guardar; no descartar ni arrastrar trabajo ajeno. Si la rama ya existe, usar git switch sin -c y comprobar divergencias. Si existe un stash, identificarlo antes de aplicarlo y conservarlo hasta verificar que su contenido está recuperado y versionado.
-- main: versión estable publicada; develop: integración; feature/TF-XXX-*: trabajo aislado.
-- Commits en español, Conventional Commits con ID: feat(TF-036): implementar modelo de usuarios, migración y pruebas de integración.
-- Antes del commit: git status --short, git diff, pruebas, añadir solo archivos previstos; después git diff --cached --stat y git diff --cached --check. Los archivos no rastreados no aparecen en git diff hasta añadirlos.
+```
+
+Antes de cambiar de rama, comprobar cambios sin guardar; no descartar ni arrastrar trabajo ajeno. Si la rama ya existe, usar `git switch` sin `-c` y comprobar divergencias. Si existe un stash, identificarlo antes de aplicarlo y conservarlo hasta verificar que su contenido está recuperado y versionado.
+
+- `main`: versión estable publicada; `develop`: integración; `feature/TF-XXX-*`: trabajo aislado.
+- Commits en español, Conventional Commits con ID: `feat(TF-036): implementar modelo de usuarios, migración y pruebas de integración`.
+- Antes del commit: `git status --short`, `git diff`, pruebas, añadir solo archivos previstos; después `git diff --cached --stat` y `git diff --cached --check`. Los archivos no rastreados no aparecen en `git diff` hasta añadirlos.
 - Push de rama, PR a develop, revisión y merge. Actualizar develop local mediante pull fast-forward. Promover develop a main mediante PR cuando exista una versión lista para producción. No publicar cambios incompletos.
 - Comprobar diferencias, estado de despliegue y funcionamiento de frontend/backend tras promover una versión. Cerrar Trello cuando se cumplan los criterios, no solo al escribir código.
-4. Arquitectura y tecnologías
+
+### Mantenimiento documental y cierre de tarjeta
+
+Aplicar la Definition of Done documental de `AGENTS.md`: actualizar SDD antes de PR, revisar README, AGENTS, OpenAPI y diagramas según impacto; tras integración, registrar evidencia real y siguiente tarea. Mantener un único punto de continuidad y evitar duplicar estados en AGENTS. No crear un ciclo de commits únicamente para registrar el hash de cada actualización documental. Para una tarea puramente documental, validar diff y coherencia; no repetir todos los tests si no cambió código ni configuración. Trello se actualiza al verificar el cierre; si no hay acceso, dejarlo indicado.
+
+## 4. Arquitectura y tecnologías
+
 Entorno de trabajo: Windows 11, VS Code, Git Bash; Node 24.21.0, npm 11.19.0 (versiones observadas, no requisitos permanentes). Backend Express 5, Sequelize 6.37.8, CLI 6.6.5, pg, PostgreSQL Neon, dotenv, Helmet, CORS, morgan, express-validator. Frontend React 19, Vite, Axios, React Router, Lucide React, CSS. Testing node:test, node:assert/strict y Supertest. API OpenAPI/Swagger. Render para frontend y backend.
+
 ```mermaid
 flowchart LR
   A[React y componentes] --> B[Servicios Axios]
@@ -54,36 +76,46 @@ flowchart LR
   E --> F[Modelos Sequelize]
   F --> G[(PostgreSQL)]
 ```
-- backend/src/app.js: configura middleware y rutas; server.js: arranque y conexión.
-- config/: conexión y configuración CLI/Swagger; routes/: contratos HTTP; validators/: entradas; controllers/: orquestación HTTP; services/: negocio; models/: persistencia y asociaciones.
-- backend/migrations/: esquema versionado; seeders/: datos de catálogo; src/data/templates/: plantillas; src/data/catalog/: datos normalizados; src/data/raw/: origen; src/scripts/: transformación; src/docs/: OpenAPI; tests/: pruebas.
+
+- `backend/src/app.js`: configura middleware y rutas; `server.js`: arranque y conexión.
+- `config/`: conexión y configuración CLI/Swagger; `routes/`: contratos HTTP; `validators/`: entradas; `controllers/`: orquestación HTTP; `services/`: negocio; `models/`: persistencia y asociaciones.
+- `backend/migrations/`: esquema versionado; `seeders/`: datos de catálogo; `src/data/templates/`: plantillas; `src/data/catalog/`: datos normalizados; `src/data/raw/`: origen; `src/scripts/`: transformación; `src/docs/`: OpenAPI; `tests/`: pruebas.
 - Frontend: Header/Main/Footer, Home/PlanForm, plan activo, Workout/ExerciseCard/SetForm, ExerciseDetail, History, NotFound; servicios HTTP y diccionario de etiquetas. Verificar nombres y ubicación exactos en el árbol actual.
 - Frontend nunca conecta directamente con PostgreSQL. Reutilizar información ya recibida para el detalle de ejercicios, evitando peticiones redundantes.
-5. Entornos y despliegue (TF-053)
-Entorno	Código	Datos	Configuración
-Local	rama de trabajo	Neon development	backend/.env y frontend/.env
-Integración	develop	Neon development	pruebas controladas
-Producción	main	Neon production (objetivo, host de Render pendiente de reconfirmar)	variables de Render
 
+## 5. Entornos y despliegue (TF-053)
+
+| Entorno | Código | Datos | Configuración |
+|---|---|---|---|
+| Local | rama de trabajo | Neon development | backend/.env y frontend/.env |
+| Integración | develop | Neon development | pruebas controladas |
+| Producción | main | Neon production (objetivo, host de Render pendiente de reconfirmar) | variables de Render |
 
 - Git y Neon son independientes. Cambiar de rama Git no cambia DATABASE_URL. No fusionar datos de desarrollo con producción.
-- backend/src/config/sequelize-cli.cjs: solo entorno development y host autorizado; bloquea otras conexiones. Scripts db:status, db:migrate, db:rollback y seed usan esta configuración. Prueba negativa CLI realizada en TF-053.
-- DATABASE_URL local: TLS explícito sslmode=verify-full, comprobado con CLI y sequelize.authenticate(). .env ignorado por Git; ejemplos sin secretos. PORT=3001, NODE_ENV=development, FRONTEND_URL=http://localhost:5173, VITE_API_URL=http://localhost:3001/api (frontend).
+- `backend/src/config/sequelize-cli.cjs`: solo entorno development y host autorizado; bloquea otras conexiones. Scripts `db:status`, `db:migrate`, `db:rollback` y seed usan esta configuración. Prueba negativa CLI realizada en TF-053.
+- `DATABASE_URL` local: TLS explícito `sslmode=verify-full`, comprobado con CLI y `sequelize.authenticate()`. `.env` ignorado por Git; ejemplos sin secretos. `PORT=3001`, `NODE_ENV=development`, `FRONTEND_URL=http://localhost:5173`, `VITE_API_URL=http://localhost:3001/api` (frontend).
 - Verificación segura del host/SSL (desde backend):
-node --input-type=module -e 'import "dotenv/config"; const u = new URL(process.env.DATABASE_URL); console.log(u.hostname, u.searchParams.get("sslmode"));'
-- Render frontend: https://trainflow-vs1r.onrender.com ; backend: https://trainflow-backend-piu9.onrender.com ; Swagger /api-docs; health /api/health. Backend npm ci / npm start; frontend npm ci && npm run build, directorio dist, rewrite SPA /* a /index.html.
-- TF-053: commit 4e2d607, PR #20 a develop (a6f6d6e), PR #21 a main (83882eb). Ambos servicios Render cambiados a main según confirmación del usuario; funcionamiento visual confirmado. El README previo aún dice develop: corregirlo.
-- Pendiente: verificar host de producción de Render sin mostrar credenciales; diseñar migraciones y seed controlados de producción con copia/recuperación, revisión y orden de despliegue. No aplicar TF-036 en producción por ahora. No ejecutar rollback de esquema con datos reales sin plan y autorización.
-6. Modelo de datos
-MVP inicial reducido a cinco tablas; modelos históricos de 13 y 23 tablas son propuestas, no esquema real. TF-036 añade sexta tabla en development.
-Tabla	Responsabilidad / relación
-training_plans	UUID; género, objetivo, días, duración, estado, fechas
-workouts	UUID; plan_id FK; orden y día
-exercises	UUID; catálogo, músculos, equipo, dificultad, tracking, recursos y origen
-workout_exercises	UUID; workout_id y exercise_id FK; objetivos, bloques, orden, series, descanso, tempo
-exercise_history	UUID; workout_exercise_id FK; session_uuid agrupa ejecución (no FK), serie, peso, reps, tiempo, distancia, RPE, fecha
-users	UUID; identidad, autenticación futura, perfil, rol y suscripción; sin FK hasta TF-039
 
+```bash
+node --input-type=module -e 'import "dotenv/config"; const u = new URL(process.env.DATABASE_URL); console.log(u.hostname, u.searchParams.get("sslmode"));'
+```
+
+- Render frontend: https://trainflow-vs1r.onrender.com ; backend: https://trainflow-backend-piu9.onrender.com ; Swagger `/api-docs`; health `/api/health`. Backend `npm ci` / `npm start`; frontend `npm ci && npm run build`, directorio `dist`, rewrite SPA `/*` a `/index.html`.
+- TF-053: commit `4e2d607`, PR #20 a develop (`a6f6d6e`), PR #21 a main (`83882eb`). Ambos servicios Render cambiados a main según confirmación del usuario; funcionamiento visual confirmado. El README actualizado para reflejar el despliegue desde main.
+- Pendiente: verificar host de producción de Render sin mostrar credenciales; diseñar migraciones y seed controlados de producción con copia/recuperación, revisión y orden de despliegue. No aplicar TF-036 en producción por ahora. No ejecutar rollback de esquema con datos reales sin plan y autorización.
+
+## 6. Modelo de datos
+
+MVP inicial reducido a cinco tablas; modelos históricos de 13 y 23 tablas son propuestas, no esquema real. TF-036 añade sexta tabla en development.
+
+| Tabla | Responsabilidad / relación |
+|---|---|
+| training_plans | UUID; género, objetivo, días, duración, estado, fechas |
+| workouts | UUID; plan_id FK; orden y día |
+| exercises | UUID; catálogo, músculos, equipo, dificultad, tracking, recursos y origen |
+| workout_exercises | UUID; workout_id y exercise_id FK; objetivos, bloques, orden, series, descanso, tempo |
+| exercise_history | UUID; workout_exercise_id FK; session_uuid agrupa ejecución (no FK), serie, peso, reps, tiempo, distancia, RPE, fecha |
+| users | UUID; identidad, autenticación futura, perfil, rol y suscripción; sin FK hasta TF-039 |
 
 ```mermaid
 erDiagram
@@ -97,133 +129,179 @@ erDiagram
         varchar email
     }
 ```
-Cuatro relaciones 1:N; workout_exercises resuelve N:M entre workouts y exercises. Asociaciones existentes: ON UPDATE CASCADE, ON DELETE RESTRICT según README. No añadir users→plans hasta diseñar migración de datos existentes y aislamiento. SequelizeMeta registra migraciones; no es tabla de negocio.
-TF-036: contrato de users
-Campo	Tipo PostgreSQL	Nulabilidad / defecto
-id	UUID	PK, NOT NULL, gen_random_uuid()
-username	VARCHAR(12)	NOT NULL
-email	VARCHAR(255)	NOT NULL, UNIQUE
-password_hash	VARCHAR(255)	NULL permitido
-google_id	VARCHAR(255)	NULL permitido, UNIQUE
-profile_image_url	VARCHAR(2048)	NULL por defecto
-role	VARCHAR(20)	NOT NULL, user
-subscription_type	VARCHAR(20)	NOT NULL, free
-is_active	BOOLEAN	NOT NULL, true
-email_verified	BOOLEAN	NOT NULL, false
-created_at	TIMESTAMPTZ	NOT NULL, CURRENT_TIMESTAMP
-updated_at	TIMESTAMPTZ	NOT NULL, CURRENT_TIMESTAMP
 
+Cuatro relaciones 1:N; `workout_exercises` resuelve N:M entre workouts y exercises. Asociaciones existentes: ON UPDATE CASCADE, ON DELETE RESTRICT según README. No añadir users→plans hasta diseñar migración de datos existentes y aislamiento. `SequelizeMeta` registra migraciones; no es tabla de negocio.
+
+### TF-036: contrato de users
+
+| Campo | Tipo PostgreSQL | Nulabilidad / defecto |
+|---|---|---|
+| id | UUID | PK, NOT NULL, gen_random_uuid() |
+| username | VARCHAR(12) | NOT NULL |
+| email | VARCHAR(255) | NOT NULL, UNIQUE |
+| password_hash | VARCHAR(255) | NULL permitido |
+| google_id | VARCHAR(255) | NULL permitido, UNIQUE |
+| profile_image_url | VARCHAR(2048) | NULL por defecto |
+| role | VARCHAR(20) | NOT NULL, user |
+| subscription_type | VARCHAR(20) | NOT NULL, free |
+| is_active | BOOLEAN | NOT NULL, true |
+| email_verified | BOOLEAN | NOT NULL, false |
+| created_at | TIMESTAMPTZ | NOT NULL, CURRENT_TIMESTAMP |
+| updated_at | TIMESTAMPTZ | NOT NULL, CURRENT_TIMESTAMP |
 
 Reglas:
-- Username ASCII, 3–12 caracteres totales, mínimo tres letras; admite mayúsculas, minúsculas, números, guion y guion bajo. Conserva capitalización. Regex JS/SQL: ^[A-Za-z0-9_-]{3,12}$ y [A-Za-z].*[A-Za-z].*[A-Za-z]. Unicidad sin distinguir mayúsculas mediante índice funcional LOWER(username).
+- Username ASCII, 3–12 caracteres totales, mínimo tres letras; admite mayúsculas, minúsculas, números, guion y guion bajo. Conserva capitalización. Regex JS/SQL: `^[A-Za-z0-9_-]{3,12}$` y `[A-Za-z].*[A-Za-z].*[A-Za-z]`. Unicidad sin distinguir mayúsculas mediante índice funcional `LOWER(username)`.
 - Email: trim y lowercase en setter; Sequelize comprueba formato; SQL exige normalización y no vacío; no confundir con verificación de propiedad del correo.
 - Al menos un método de autenticación no nulo; password_hash y google_id, si presentes, no pueden ser vacíos ni contener solo espacios convencionales. SQL no comprueba hash criptográfico ni identidad Google. Argon2id y OAuth se implementarán después.
 - Roles: user/admin. Suscripciones: free/premium. Las entradas públicas no podrán concederse privilegios ni premium por sí mismas (requisito futuro de servicio/API).
 - Foto opcional mediante URL. No se implementa todavía subida de imágenes, almacenamiento ni política definitiva de formatos.
-- Sequelize defaultScope excluye password_hash/google_id; withPassword incluye hash y excluye google_id; toJSON() elimina ambos. No son una frontera de autorización: consultas raw, objetos directos o unscoped requieren revisión. No devolver hashes en respuestas ni logs.
-- updated_at lo gestiona Sequelize en actualizaciones ORM; no se ha creado trigger SQL para actualizaciones directas.
-- 17 restricciones observadas: 9 NOT NULL, 5 CHECK, 2 UNIQUE, 1 PK. Cuatro índices únicos btree: users_pkey, users_email_key, users_google_id_key, users_username_lower_unique_idx.
-- Migración 20261210164026-create-users.cjs: up transaccional, down elimina users. Modelo src/models/user.model.js; exportado en associations.js, aún sin relaciones.
-7. Reglas deportivas y producto
+- Sequelize `defaultScope` excluye password_hash/google_id; `withPassword` incluye hash y excluye google_id; `toJSON()` elimina ambos. No son una frontera de autorización: consultas raw, objetos directos o unscoped requieren revisión. No devolver hashes en respuestas ni logs.
+- `updated_at` lo gestiona Sequelize en actualizaciones ORM; no se ha creado trigger SQL para actualizaciones directas.
+- 17 restricciones observadas: 9 NOT NULL, 5 CHECK, 2 UNIQUE, 1 PK. Cuatro índices únicos btree: `users_pkey`, `users_email_key`, `users_google_id_key`, `users_username_lower_unique_idx`.
+- Migración `20261210164026-create-users.cjs`: up transaccional, down elimina users. Modelo `src/models/user.model.js`; exportado en `associations.js`, aún sin relaciones.
+
+## 7. Reglas deportivas y producto
+
 - Generación de planes según gender (male/female), goal (strength/hybrid), days_per_cycle (3/4), session_duration (60/90). Ocho plantillas según objetivo, frecuencia y duración; sexo se registra como parámetro.
 - Único plan activo global en demo actual; pausa/reanudación conservan progreso. Estados active/paused/completed/abandoned contemplados según README previo; comprobar validadores y UI antes de ampliar. TF-039 debe convertir unicidad global en unicidad por usuario, sin fugas de datos.
 - Orden por día y bloques warmup/power/main/accessory/conditioning; selección de ejercicios según plantilla y catálogo. Desbloqueo progresivo y avance por ciclos; recuperar sesiones pendientes y últimos registros.
 - Registro según tracking del ejercicio: peso, repeticiones, tiempo y/o distancia; RPE obligatorio 1–10. Historial agrupado por session_uuid, progreso calculado a partir de series.
 - Objetivo futuro: demo sin registro, free/premium con cuenta, permisos de administrador independientes de suscripción. Límites concretos y monetización aún por especificar.
-8. API y contratos
+
+## 8. API y contratos
+
 README previo documenta 13 endpoints/operaciones, entre ellos:
-Ruta	Método / propósito
-/api/health	GET estado
-/api/plans	GET listar, POST generar
-/api/plans/active	GET activo
-/api/plans/:id	GET detalle
-/api/plans/:id/progress	GET progreso
-/api/plans/:id/status	PATCH estado
-/api/workouts/:id	GET entrenamiento
-/api/workouts/:id/progress	GET progreso
-/api/workout-exercises/:id	GET ejercicio programado
-/api/workout-exercises/:id/sets	POST serie
-/api/workout-exercises/:id/history	GET historial programado
-/api/exercises/:id/history	GET historial global
 
+| Ruta | Método / propósito |
+|---|---|
+| /api/health | GET estado |
+| /api/plans | GET listar, POST generar |
+| /api/plans/active | GET activo |
+| /api/plans/:id | GET detalle |
+| /api/plans/:id/progress | GET progreso |
+| /api/plans/:id/status | PATCH estado |
+| /api/workouts/:id | GET entrenamiento |
+| /api/workouts/:id/progress | GET progreso |
+| /api/workout-exercises/:id | GET ejercicio programado |
+| /api/workout-exercises/:id/sets | POST serie |
+| /api/workout-exercises/:id/history | GET historial programado |
+| /api/exercises/:id/history | GET historial global |
 
-Fuente de contrato real: rutas, validadores y OpenAPI (/api-docs, /api-docs.json). No inventar endpoints a partir de diseños antiguos. TF-036 no añade rutas. Futuras APIs de autenticación requieren especificación, validación, autorización, códigos HTTP, manejo de errores y tests.
-9. Catálogo, visuales y diseño
+Fuente de contrato real: rutas, validadores y OpenAPI (`/api-docs`, `/api-docs.json`). No inventar endpoints a partir de diseños antiguos. TF-036 no añade rutas. Futuras APIs de autenticación requieren especificación, validación, autorización, códigos HTTP, manejo de errores y tests.
+
+## 9. Catálogo, visuales y diseño
+
 - Kinetic (https://kinetic.place/, https://api.kinetic.place/v1/exercises), origen principal; Free Exercise DB como alternativa explorada. No asumir licencia comercial. Revisar condiciones y atribución.
 - Pipeline: origen bruto → selección/normalización → validaciones → JSON local → seeder PostgreSQL (UPSERT, conserva UUID existentes). No depender de fetch directo del proveedor para cada sesión.
 - Campos: nombre ES, descripción/instrucciones, categoría, músculos principales/secundarios, equipamiento, dificultad, movimiento, tracking, vídeo, imagen, source y external_id. Revisar casos Yoke Walk, Split Squat, Bradford/Rocky Press.
-- Catálogo conocido: 61 ejercicios; 61 vídeos y 61 imágenes WebP tras TF-034 según README. Recursos en frontend/public/images/exercises/, mapeo exercise-images.json; rutas almacenadas en image_url. TF-035 corrigió recorte de imágenes. Revisión anatómica/técnica y licencias pendiente.
+- Catálogo conocido: 61 ejercicios; 61 vídeos y 61 imágenes WebP tras TF-034 según README. Recursos en `frontend/public/images/exercises/`, mapeo `exercise-images.json`; rutas almacenadas en image_url. TF-035 corrigió recorte de imágenes. Revisión anatómica/técnica y licencias pendiente.
 - Preferencia: modelos anatómicos 3D grises, músculos activos naranja/rojo; animados si viable, estáticos aceptables; evitar fotografías de personas. Referencias MoveKit, GymVisual, RepDB; alternativas exploratorias Weger, OpenGym 3D, ExerciseDB. No proveedores contratados ni licencias confirmadas.
 - Tema claro: #f3f5f8, #517b12, #c5f52e, texto #111b39. Oscuro: #111b39, #1e2b4c, #c5f52e, texto blanco. Variables CSS en index.css, estilos globales App.css y componentes BEM; mantener tema y accesibilidad. Iconografía Lucide React. Confirmar valores actuales en código.
-10. Seguridad: requisitos y decisiones pendientes
+
+## 10. Seguridad: requisitos y decisiones pendientes
+
 Implementado: validación backend, Helmet/CORS, separación de entornos, protección CLI y tests de integración, TLS local, restricciones SQL, serialización de users. No implica aplicación autenticada ni lista para uso comercial.
 
 Roadmap de seguridad: Argon2id para hashes (nunca cifrado reversible ni contraseñas planas), JWT y estrategia de cookies/autorización/CSRF según diseño TF-037/038, aislamiento por usuario TF-039, Google OAuth TF-045, recuperación y verificación TF-051, MFA/passkeys TF-052. Definir expiración, revocación, protección ante fuerza bruta, validaciones, secretos, permisos, auditoría y protección de datos antes del lanzamiento. No confiar en datos del cliente para role, subscription_type o propiedad de recursos. Revisar CORS, HTTPS, cookies y licencias en despliegue real.
-11. Testing y criterios de aceptación
+
+### Diseño preliminar de autenticación (pendiente de especificación y aprobación)
+
+- TF-037: registro/login, Argon2id y verificación de contraseña, validación de entradas, errores genéricos ante credenciales incorrectas, protección de fuerza bruta y enumeración. JWT previsto; seleccionar dependencias y parámetros antes de implementar. No guardar contraseñas originales ni hashes ficticios en cuentas reales.
+- TF-038: cookies HttpOnly, Secure en producción, SameSite según despliegue; CSRF, CORS estricto, sesiones revocables y rotación de refresh token si se elige ese diseño. Propuesta inicial: access token 15 min, refresh 7 días, tabla user_sessions o refresh_tokens; no decisión definitiva. Evaluar sesión opaca frente a JWT, almacenamiento de hashes de refresh y diseño de dominios para evitar dependencia de cookies de terceros. No tokens en localStorage. Revisar OWASP y documentación oficial al especificar.
+- TF-039: autorización en servidor por propietario del recurso, roles y suscripción, un plan activo por usuario; pruebas cruzadas de acceso a datos ajenos. No publicar un login que deje rutas privadas sin proteger.
+- TF-045 Google OAuth/OIDC; TF-051 verificación y recuperación por email; TF-052 MFA/passkeys. Revisar requisitos mínimos de lanzamiento antes de publicar usuarios reales. No instalar paquetes todavía.
+
+## 11. Testing y criterios de aceptación
+
 Desde backend:
+
+```bash
 npm test                    # node --test tests/*.test.js
 npm run test:integration    # node --test tests/integration/user.integration.js
 npm run db:status
-45 tests funcionales superados el 10/12/2026 (28 + 17, 0 fallos; ~3,95 s combinados). No equivalen a cobertura exhaustiva.
-- tests/app.test.js: 4 pruebas (health 200, UUID inválido 400, plan inválido 400, RPE inválido 400).
-- tests/user.model.test.js: 24 unitarios en memoria (14 username, 2 email, 1 defaults, 2 role/subscription, 3 foto, 2 serialización).
-- tests/integration/user.integration.js: 17 pruebas reales (conexión, creación, cuatro unicidades, siete CHECK, tres scopes/serialización, rollback). Cada inserción usa una transacción con rollback; datos ficticios aleatorios y hash de prueba; validate:false intencionado para comprobar SQL, consulta parametrizada para omitir setter de email. Se comprueba SQLSTATE 23505/23514 y nombre de restricción.
-- Protección integration: host exacto de development; prueba con URL ficticia de producción produjo el error de bloqueo previsto antes de ejecutar los tests. Esta prueba negativa no se suma a los 45 tests funcionales. No usar credenciales reales.
-- Migración: down ejecutado correctamente (0,129 s); reaplicación funcional inferida de los 17 tests posteriores. Confirmar db:status final y tabla vacía mediante COUNT antes del cierre; última comprobación explícita de cero filas fue anterior a los tests finales.
-- Criterios futuros: pruebas positivas y negativas, aislamiento y autorización por recurso, regresiones, documentación, migraciones reproducibles y revisión de secretos. No ejecutar tests de escritura en producción.
-12. Comandos de referencia
-Desde raíz: npm run install:all, npm run dev, npm test, npm run lint, npm run build (confirmar scripts raíz antes de usar). Desde backend: npm run db:status, npm run db:migrate, npm run db:rollback, npm run catalog:normalize, npm run catalog:seed, npm run catalog:sync, npm run test:integration. Rollback de datos de una transacción no equivale a rollback de esquema. El último puede eliminar tablas completas.
-13. Roadmap y decisiones de secuenciación
-Estado histórico según conversaciones y README disponible; contrastar Trello/Git. TF-008 backend, TF-009 frontend, TF-010 database, TF-011 models, TF-012 exercises, TF-013 import, TF-017 templates, TF-018 generator, TF-019 plan management, TF-028 testing, TF-029 Swagger, TF-030 deployment y TF-033 README: base implementada. TF-034 detalle, TF-035 ajuste visual y TF-053 entornos: integradas/desplegadas según confirmaciones anteriores. No se dispone aquí de todos los estados del tablero.
-ID	Objetivo	Estado al corte
-TF-036	Modelo users, migración y testing	Implementado y probado localmente; documentación/PR pendientes
-TF-054	Configuración TypeScript backend	Siguiente
-TF-055	Conversión gradual backend	Pendiente; priorizar módulos necesarios para autenticación
-TF-037	Registro/login, Argon2id, JWT	Pendiente
-TF-038	Autorización, cookies y CSRF	Pendiente
-TF-039	Usuarios→planes, aislamiento y plan activo por usuario	Pendiente
-TF-040	Login y perfil React	Pendiente
-TF-041	Modo demo	Pendiente
-TF-042	Free/premium	Pendiente
-TF-043	Administración	Pendiente
-TF-044	Pruebas y documentación de seguridad	Pendiente
-TF-045	Google OAuth	Pendiente
-TF-046	Suscripción y pagos	Pendiente
-TF-047	Ampliación catálogo	Pendiente
-TF-048	Estadísticas	Pendiente
-TF-049	Plantillas deportivas	Pendiente
-TF-050	Rebranding	Pendiente de verificación
-TF-051	Verificación de email y recuperación	Pendiente
-TF-052	MFA/passkeys	Pendiente
-TF-056	Configuración TypeScript frontend	Pendiente
-TF-057	Conversión gradual frontend	Pendiente
-TF-058	Contratos API	Pendiente
+```
 
+45 tests funcionales superados el 10/12/2026 (28 + 17, 0 fallos; ~3,95 s combinados). No equivalen a cobertura exhaustiva.
+
+- `tests/app.test.js`: 4 pruebas (health 200, UUID inválido 400, plan inválido 400, RPE inválido 400).
+- `tests/user.model.test.js`: 24 unitarios en memoria (14 username, 2 email, 1 defaults, 2 role/subscription, 3 foto, 2 serialización).
+- `tests/integration/user.integration.js`: 17 pruebas reales (conexión, creación, cuatro unicidades, siete CHECK, tres scopes/serialización, rollback). Cada inserción usa una transacción con rollback; datos ficticios aleatorios y hash de prueba; `validate:false` intencionado para comprobar SQL, consulta parametrizada para omitir setter de email. Se comprueba SQLSTATE 23505/23514 y nombre de restricción.
+- Protección integration: host exacto de development; prueba con URL ficticia de producción produjo el error de bloqueo previsto antes de ejecutar los tests. Esta prueba negativa no se suma a los 45 tests funcionales. No usar credenciales reales.
+- Migración: down ejecutado correctamente (0,129 s); reaplicación funcional inferida de los 17 tests posteriores. Los tests finales confirman reaplicación funcional y rollback del usuario de prueba. No se recibió la salida final de `db:status` ni el COUNT global tras los últimos tests; no presentar esas comprobaciones como verificadas.
+- Criterios futuros: pruebas positivas y negativas, aislamiento y autorización por recurso, regresiones, documentación, migraciones reproducibles y revisión de secretos. No ejecutar tests de escritura en producción.
+
+## 12. Comandos de referencia
+
+Desde raíz: `npm run install:all`, `npm run dev`, `npm test`, `npm run lint`, `npm run build` (confirmar scripts raíz antes de usar). Desde backend: `npm run db:status`, `npm run db:migrate`, `npm run db:rollback`, `npm run catalog:normalize`, `npm run catalog:seed`, `npm run catalog:sync`, `npm run test:integration`. Rollback de datos de una transacción no equivale a rollback de esquema. El último puede eliminar tablas completas.
+
+## 13. Roadmap y decisiones de secuenciación
+
+Estado histórico según conversaciones y README disponible; contrastar Trello/Git. TF-008 backend, TF-009 frontend, TF-010 database, TF-011 models, TF-012 exercises, TF-013 import, TF-017 templates, TF-018 generator, TF-019 plan management, TF-028 testing, TF-029 Swagger, TF-030 deployment y TF-033 README: base implementada. TF-034 detalle, TF-035 ajuste visual y TF-053 entornos: integradas/desplegadas según confirmaciones anteriores. No se dispone aquí de todos los estados del tablero.
+
+| ID | Objetivo | Estado al corte |
+|---|---|---|
+| TF-036 | Modelo users, migración y testing | Integrado en develop (PR #22); cierre Trello no verificado |
+| TF-054 | Configuración TypeScript backend | Siguiente |
+| TF-055 | Conversión gradual backend | Pendiente; priorizar módulos necesarios para autenticación |
+| TF-037 | Registro/login, Argon2id, JWT | Pendiente |
+| TF-038 | Autorización, cookies y CSRF | Pendiente |
+| TF-039 | Usuarios→planes, aislamiento y plan activo por usuario | Pendiente |
+| TF-040 | Login y perfil React | Pendiente |
+| TF-041 | Modo demo | Pendiente |
+| TF-042 | Free/premium | Pendiente |
+| TF-043 | Administración | Pendiente |
+| TF-044 | Pruebas y documentación de seguridad | Pendiente |
+| TF-045 | Google OAuth | Pendiente |
+| TF-046 | Suscripción y pagos | Pendiente |
+| TF-047 | Ampliación catálogo | Pendiente |
+| TF-048 | Estadísticas | Pendiente |
+| TF-049 | Plantillas deportivas | Pendiente |
+| TF-050 | Rebranding | Pendiente de verificación |
+| TF-051 | Verificación de email y recuperación | Pendiente |
+| TF-052 | MFA/passkeys | Pendiente |
+| TF-056 | Configuración TypeScript frontend | Pendiente |
+| TF-057 | Conversión gradual frontend | Pendiente |
+| TF-058 | Contratos API | Pendiente |
 
 TypeScript se introduce después de cerrar TF-036 en JS; configurar coexistencia, compilación y tipos sin romper ejecución ni migraciones CJS. Definir alcance concreto y compatibilidad en TF-054/055. El roadmap no supone que todas las tarjetas estén creadas o aprobadas en Trello.
-14. Punto de recuperación exacto
-- Rama actual observada: feature/TF-036-users. Última salida Git: modificados backend/package.json y backend/src/models/associations.js; nuevos backend/migrations/20261210164026-create-users.cjs, backend/src/models/user.model.js, backend/tests/integration/, backend/tests/user.model.test.js. El usuario acaba de crear docs/SDD.md; aún no se ha comprobado su estado en Git.
-- Se conservó stash@{0} como respaldo de cambios previos a la actualización de la rama; no eliminarlo hasta comprobar contenido recuperado y commit/PR.
-- Pendiente inmediato: guardar este SDD en docs/SDD.md, actualizar README (seis tablas en desarrollo, diagrama antiguo etiquetado, testing separado, main en Render, users aún sin login), comprobar que no haya archivo de integración duplicado, verificar db:status/COUNT final, revisar diff y staged, commit español, push, PR a develop, actualizar estado SDD/Trello según resultados.
-- No subir a main ni migrar producción automáticamente al cerrar TF-036. La demo pública permanece sin autenticación.
-- Siguiente tarjeta: TF-054 una vez cerrado TF-036.
-15. Protocolo para retomar con una IA
+
+## 14. Punto de continuidad (actualizar por hito)
+
+- Última revisión: 11/12/2026. Evidencia: salida de Git facilitada por Erik tras PR #22.
+- TF-036: cierre técnico confirmado; commit `164c08f`, merge `30655a3`, PR #22. Rama `develop` local y `origin/develop` coincidían; directorio limpio en la última salida. Revalidar al comenzar una sesión nueva.
+- Entregables: `users` (12 columnas, 17 restricciones, 4 índices), modelo Sequelize y exportación en asociaciones sin relación todavía; 45 tests funcionales superados (28 ordinarios y 17 integración), bloqueo con URL ficticia de producción, rollback de migración y reaplicación funcional. README, AGENTS y SDD versionados en el merge.
+- Producción: no se promovió TF-036 a main; no ejecutar sus migraciones en producción. La demo pública sigue sin autenticación. Verificación del host de Render y procedimiento de migraciones de producción pendientes.
+- Trello: mover TF-036 a completadas si aún no se ha hecho; no se ha comprobado el tablero. Último COUNT global y db:status posteriores a los tests no se recibieron; comprobar si se necesita evidencia final. Stash de respaldo anterior: verificar `git stash list` y su contenido antes de eliminarlo; no es requisito descartarlo.
+- Tarea de continuidad actual: actualizar AGENTS y SDD con el protocolo de mantenimiento; revisar diff, versionar e integrar solo cambios documentales con autorización. No modificar código ni producción.
+- Siguiente tarjeta de desarrollo: TF-054, configuración incremental de TypeScript backend. Antes, configurar Codex en VS Code, abrir raíz del repositorio, ejecutar «Inicia el protocolo de desarrollo de TrainFlow», comprobar su lectura de la documentación y revisar Trello. TF-055 convertirá módulos necesarios; no reescribir todo el backend ni empezar auth sin especificación.
+- Bloqueos técnicos conocidos de TF-036: ninguno demostrado. Pendientes administrativos/documentales indicados arriba. No confundir propuesta de seguridad con autenticación implementada.
+
+## 15. Protocolo para retomar con una IA
+
 Copiar o adjuntar este archivo y dar acceso al código pertinente. Prompt de recuperación:
-Estamos desarrollando TrainFlow. Lee docs/SDD.md completo, contrasta sus especificaciones con README, código, Git, tests y Trello cuando estén disponibles. No asumas estados no verificados. Respeta las reglas de colaboración, explica cada paso en español y espera mi validación antes de avanzar. Identifica la tarjeta activa y el siguiente paso seguro. No modifiques producción ni solicites secretos. Si hay discrepancias, indícalas y actualiza la documentación después de resolverlas.
+
+> Estamos desarrollando TrainFlow. Lee `docs/SDD.md` completo, contrasta sus especificaciones con README, código, Git, tests y Trello cuando estén disponibles. No asumas estados no verificados. Respeta las reglas de colaboración, explica cada paso en español y espera mi validación antes de avanzar. Identifica la tarjeta activa y el siguiente paso seguro. No modifiques producción ni solicites secretos. Si hay discrepancias, indícalas y actualiza la documentación después de resolverlas.
 
 Comprobación inicial recomendada desde raíz:
+
+```bash
 git status --short --branch
 git log -5 --oneline
 git branch -vv
 git stash list
-Si es necesario, git fetch origin y comparar ramas; no cambiar de rama ni hacer pull sin revisar modificaciones. Leer los archivos que afectan a la tarea. Comprobar el entorno antes de cualquier migración o test de integración.
-16. Historial de decisiones
-Fecha	Decisión
-30/11/2026	Reducir MVP tras feedback: 5 tablas, 2 modalidades, 2 frecuencias, 2 duraciones, RPE obligatorio
-09/12/2026	MVP presentado; evolución hacia proyecto comercial, rebranding por estudiar
-10/12/2026	Separar Neon development/production; main estable; CLI protegida; imágenes corregidas
-10/12/2026	TF-036: username ASCII y unicidad case-insensitive, perfil opcional, roles/suscripción, scopes, 45 tests funcionales y bloqueo producción
-10/12/2026	Adoptar SDD versionado; TypeScript incremental antes de autenticación
+```
 
+Si es necesario, `git fetch origin` y comparar ramas; no cambiar de rama ni hacer pull sin revisar modificaciones. Leer los archivos que afectan a la tarea. Comprobar el entorno antes de cualquier migración o test de integración.
 
-Mantenimiento: al cerrar una tarjeta, actualizar alcance real, criterios satisfechos, resultados de tests, decisiones, pendientes y punto de recuperación. No almacenar secretos, datos personales de terceros ni transcripciones innecesarias. Este documento es una reconstrucción de decisiones conocidas, no una transcripción exhaustiva de todos los prompts históricos.
+## 16. Historial de decisiones
+
+| Fecha | Decisión |
+|---|---|
+| 30/11/2026 | Reducir MVP tras feedback: 5 tablas, 2 modalidades, 2 frecuencias, 2 duraciones, RPE obligatorio |
+| 09/12/2026 | MVP presentado; evolución hacia proyecto comercial, rebranding por estudiar |
+| 10/12/2026 | Separar Neon development/production; main estable; CLI protegida; imágenes corregidas |
+| 10/12/2026 | TF-036: username ASCII y unicidad case-insensitive, perfil opcional, roles/suscripción, scopes, 45 tests funcionales y bloqueo producción |
+| 10/12/2026 | Adoptar SDD versionado; TypeScript incremental antes de autenticación |
+| 11/12/2026 | TF-036 integrada en develop, PR #22; actualización documental de continuidad y protocolo de cierre; diseño de autenticación aún propuesto |
+
+**Mantenimiento:** al cerrar una tarjeta, actualizar alcance real, criterios satisfechos, resultados de tests, decisiones, pendientes y punto de recuperación. No almacenar secretos, datos personales de terceros ni transcripciones innecesarias. Este documento es una reconstrucción de decisiones conocidas, no una transcripción exhaustiva de todos los prompts históricos.

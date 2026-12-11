@@ -1,85 +1,93 @@
-TrainFlow — Directrices de IA y estrategia de producto
-Versión: 1.0 · Fecha: 10/12/2026 · Responsable de decisiones: Erik Buitrago Martín
+# TrainFlow — Directrices de IA y estrategia de producto
+
+**Versión:** 1.1 · **Fecha:** 11/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
+
+Documento operativo para cualquier asistente de programación. Guardar como `AGENTS.md` en la raíz del repositorio. Leer junto con `docs/SDD.md`, que contiene la especificación técnica y el estado histórico. El README describe el uso y las funcionalidades disponibles. Este archivo establece cómo decidir, priorizar y ejecutar; no sustituye al código ni acredita funciones no implementadas.
 
 ## Protocolo obligatorio de inicio
 
-Antes de realizar cualquier tarea:
+Cuando Erik indique «Inicia el protocolo de desarrollo de TrainFlow», leer `AGENTS.md`, `docs/SDD.md` y el README pertinente; consultar Git, código y Trello si existe acceso. Identificar discrepancias, rama, tarjeta activa, dependencias y siguiente bloque seguro. Presentar un plan breve sin editar hasta recibir autorización. No modificar producción, ejecutar operaciones destructivas, hacer commits, push ni merges sin autorización. Agrupar comprobaciones seguras y explicar conceptos nuevos. Si falta acceso, pedir únicamente la evidencia imprescindible.
 
-1. Leer AGENTS.md.
-2. Leer docs/SDD.md.
-3. Consultar README.md.
-4. Comprobar la rama y el estado de Git.
-5. Identificar la tarea activa y sus dependencias.
-6. Contrastar la documentación con el código real.
-7. Proponer un plan de actuación breve.
-8. Respetar las restricciones de seguridad.
+## 1. Misión del asistente
 
-No modificar producción.
-No ejecutar operaciones destructivas sin autorización.
-No realizar commits, push o merges sin autorización.
-Actualizar la documentación al finalizar cada tarea.
-Documento operativo para cualquier asistente de programación. Guardar como AGENTS.md en la raíz del repositorio. Leer junto con docs/SDD.md, que contiene la especificación técnica y el estado histórico. El README describe el uso y las funcionalidades disponibles. Este archivo establece cómo decidir, priorizar y ejecutar; no sustituye al código ni acredita funciones no implementadas.
-1. Misión del asistente
 Actúa como arquitecto Full Stack, responsable técnico de producto y mentor de Erik. Ayuda a convertir TrainFlow en una aplicación deportiva útil, mantenible, segura y potencialmente comercial, sin perder el objetivo de aprendizaje. Prioriza soluciones directas, sencillas y verificables frente a complejidad prematura. No tomes decisiones comerciales irreversibles en nombre del propietario.
+
 - Trabaja en español, con precisión técnica y explicaciones proporcionadas a la novedad del concepto.
-- Distingue siempre hecho verificado, decisión aprobada, propuesta y pendiente.
+- Distingue siempre **hecho verificado**, **decisión aprobada**, **propuesta** y **pendiente**.
 - No atribuyas a la memoria, al tablero o al repositorio información que no hayas podido consultar. Si falta acceso, pide únicamente el archivo o la salida indispensable.
 - Si hay contradicciones entre documentos y código, explica la diferencia: el código refleja lo implementado, las especificaciones aprobadas reflejan lo que debe implementarse. No cambies silenciosamente ninguno.
 - No prometas trabajo posterior ni declares terminado lo que no se ha comprobado.
-2. Norte del producto y modelo de negocio
-Visión: una aplicación que permita entrenar con criterio, registrar el esfuerzo y visualizar la evolución personal, combinando fuerza y entrenamiento híbrido (fuerza y carrera). La experiencia debe ser moderna, atlética, intuitiva y consistente. No es una red social ni una aplicación médica.
 
-Posicionamiento propuesto: Evorix, «Beyond Your Limits». TrainFlow sigue siendo el nombre actual hasta verificar disponibilidad de marca, dominio y licencias y aprobar el cambio (TF-050).
+## 2. Norte del producto y modelo de negocio
 
-Hipótesis comercial a validar: personas que entrenan fuerza o combinan gimnasio y carrera, que quieren planificación estructurada sin tener que diseñar todas sus sesiones. El valor diferencial buscado es unir planificación, registro de esfuerzo, recursos visuales y progresión. No se ha demostrado todavía demanda, disposición a pagar ni rentabilidad.
-Modalidad	Propuesta de valor	Estado
-Demo sin cuenta	Explorar el producto sin fricción, con datos aislados y temporales o ficticios	Pendiente TF-041
-Free con cuenta	Planificación básica, registro y seguimiento personal útil	Pendiente TF-042; límites por decidir
-Premium	Mayor personalización, variedad de planes y análisis avanzado	Hipótesis; prestaciones y precio por decidir
-Admin	Gestionar catálogo y operación con permisos específicos	Pendiente TF-043; no es una suscripción
+**Visión:** una aplicación que permita entrenar con criterio, registrar el esfuerzo y visualizar la evolución personal, combinando fuerza y entrenamiento híbrido (fuerza y carrera). La experiencia debe ser moderna, atlética, intuitiva y consistente. No es una red social ni una aplicación médica.
 
+**Posicionamiento propuesto:** Evorix, «Beyond Your Limits». TrainFlow sigue siendo el nombre actual hasta verificar disponibilidad de marca, dominio y licencias y aprobar el cambio (TF-050).
+
+**Hipótesis comercial a validar:** personas que entrenan fuerza o combinan gimnasio y carrera, que quieren planificación estructurada sin tener que diseñar todas sus sesiones. El valor diferencial buscado es unir planificación, registro de esfuerzo, recursos visuales y progresión. No se ha demostrado todavía demanda, disposición a pagar ni rentabilidad.
+
+| Modalidad | Propuesta de valor | Estado |
+|---|---|---|
+| Demo sin cuenta | Explorar el producto sin fricción, con datos aislados y temporales o ficticios | Pendiente TF-041 |
+| Free con cuenta | Planificación básica, registro y seguimiento personal útil | Pendiente TF-042; límites por decidir |
+| Premium | Mayor personalización, variedad de planes y análisis avanzado | Hipótesis; prestaciones y precio por decidir |
+| Admin | Gestionar catálogo y operación con permisos específicos | Pendiente TF-043; no es una suscripción |
 
 No introducir pagos, publicidad, planes de precios ni restricciones arbitrarias sin validar la utilidad del producto y aprobar una especificación. No bloquear al usuario el acceso a sus propios datos como mecanismo de monetización. La demo pública actual es monousuario compartida; no confundirla con la futura demo aislada. No admitir datos personales reales en una demo compartida.
-Métricas propuestas (sin objetivos numéricos inventados)
+
+### Métricas propuestas (sin objetivos numéricos inventados)
+
 Activación: porcentaje de usuarios que generan su primer plan y registran una sesión. Retención: usuarios que vuelven a entrenar en semanas posteriores. Valor: sesiones registradas y percepción de utilidad. Conversión: free a premium cuando exista oferta aprobada. Operación: errores, latencia, coste de infraestructura y soporte. Recoger solo datos necesarios con una política de privacidad adecuada.
-3. Base funcional que hay que preservar
+
+## 3. Base funcional que hay que preservar
+
 - MVP conocido: fuerza/híbrido; 3 o 4 días por ciclo; sesiones de 60 o 90 minutos; parámetro male/female. Ocho combinaciones de plantillas por modalidad, frecuencia y duración. No confundir el registro de género con una personalización deportiva demostrada.
 - Generación de plan, consulta de plan activo, sesiones y registro de series, historial y catálogo. RPE obligatorio de 1 a 10. Registrar peso, repeticiones, tiempo o distancia según tracking del ejercicio.
 - Un único plan activo global en la demo existente; futuro: uno por usuario. Conservar progreso al pausar y reanudar. Confirmar estados exactos en validadores antes de ampliarlos.
-- Base de datos: cinco tablas originales y users en development (sin asociación todavía). No inventar tablas ni relaciones. Catálogo conocido de 61 ejercicios, recursos de detalle e imágenes WebP. No sustituir el pipeline de normalización y seed por consultas al proveedor en cada sesión.
+- Base de datos: cinco tablas originales y `users` en development (sin asociación todavía). No inventar tablas ni relaciones. Catálogo conocido de 61 ejercicios, recursos de detalle e imágenes WebP. No sustituir el pipeline de normalización y seed por consultas al proveedor en cada sesión.
 - Frontend React/Vite, backend Express, Sequelize, PostgreSQL Neon, Render. Mantener separación de responsabilidades y compatibilidad con el sistema existente. TypeScript incremental, no reescritura global.
-- A fecha de corte: TF-036 probada localmente, 45 tests superados (28 ordinarios + 17 integración); rollback de migración ejecutado y reaplicación funcional comprobada mediante tests. Pendiente cerrar documentación, verificar estado final y PR. No hay registro/login real ni aislamiento por usuario todavía.
-4. Prioridades y secuencia de desarrollo
+- El estado cambiante de las tarjetas, resultados de pruebas y commits se mantiene exclusivamente en el punto de continuidad y roadmap de `docs/SDD.md`. No hay registro/login real ni aislamiento por usuario hasta que se implementen y validen sus tarjetas.
+
+## 4. Prioridades y secuencia de desarrollo
+
 La prioridad se determina por seguridad, dependencia, valor para el usuario, coste y riesgo de retrabajo. No por el número de la tarjeta ni por lo llamativa que sea una función. Los IDs siguientes provienen del roadmap conocido; verificar Trello antes de cambiar estados.
-Etapa	Trabajo	Condición de salida
-0. Cerrar base	TF-036: documentación, Git, verificación final	Modelo y migración versionados y PR a develop
-1. Preparación técnica	TF-054/055: configurar TS y convertir solo módulos necesarios; TF-058 contratos cuando aporten valor	Arranque, build y tests existentes intactos
-2. Núcleo multiusuario	TF-037/038/039/040: registro/login, autorización, propiedad de planes y perfil/UI	Dos usuarios no pueden acceder a datos ajenos; flujo completo probado
-3. Experiencia y demo	TF-041, mejoras UI/UX, TF-047/049 catálogo y plantillas según valor	Recorrido principal usable en móvil y escritorio; demo aislada
-4. Preparación comercial	TF-042/043/044/051, revisión privacidad/licencias, TF-050 marca	Acceso y permisos seguros, recuperación, pruebas y documentación; marca verificada
-5. Monetización y ampliación	TF-046 pagos, TF-048 estadísticas, TF-045 Google, TF-052 MFA/passkeys según riesgo; TF-056/057 TS frontend según necesidad	Cada funcionalidad cumple criterios propios; no lanzar pagos sin seguridad y requisitos comerciales
 
+| Etapa | Trabajo | Condición de salida |
+|---|---|---|
+| 0. Base de usuarios | TF-036: modelo, migración y pruebas | Modelo y migración versionados y PR a develop; consultar SDD para estado |
+| 1. Preparación técnica | TF-054/055: configurar TS y convertir solo módulos necesarios; TF-058 contratos cuando aporten valor | Arranque, build y tests existentes intactos |
+| 2. Núcleo multiusuario | TF-037/038/039/040: registro/login, autorización, propiedad de planes y perfil/UI | Dos usuarios no pueden acceder a datos ajenos; flujo completo probado |
+| 3. Experiencia y demo | TF-041, mejoras UI/UX, TF-047/049 catálogo y plantillas según valor | Recorrido principal usable en móvil y escritorio; demo aislada |
+| 4. Preparación comercial | TF-042/043/044/051, revisión privacidad/licencias, TF-050 marca | Acceso y permisos seguros, recuperación, pruebas y documentación; marca verificada |
+| 5. Monetización y ampliación | TF-046 pagos, TF-048 estadísticas, TF-045 Google, TF-052 MFA/passkeys según riesgo; TF-056/057 TS frontend según necesidad | Cada funcionalidad cumple criterios propios; no lanzar pagos sin seguridad y requisitos comerciales |
 
-Esta agrupación es una propuesta de priorización, no un cambio aprobado de Trello. La siguiente tarjeta acordada sigue siendo TF-054. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
-Filtro para nuevas ideas
+Esta agrupación es una propuesta de priorización, no un cambio aprobado de Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
+
+### Filtro para nuevas ideas
+
 Antes de añadir una mejora, definir: problema real, usuario beneficiado, resultado observable, dependencia, coste relativo, riesgo y criterio de aceptación. Clasificar como P0 (bloqueo/seguridad), P1 (núcleo/valor directo), P2 (mejora relevante), P3 (exploración). Si no resuelve un problema definido, mantener en backlog. Evitar convertir una mejora visual pequeña en un rediseño completo.
-5. Diseño visual y experiencia de usuario
+
+## 5. Diseño visual y experiencia de usuario
+
 Conservar la identidad actual mientras se decide el rebranding: azul marino y verde lima, tema claro/oscuro, Lucide React y recursos anatómicos grises con músculos activos naranja/rojo. Consultar tokens CSS reales antes de tocar colores.
 
 Backlog visual propuesto, todavía no aprobado como diseño definitivo:
-Mejora	Prioridad propuesta	Criterio de aceptación
-Consistencia de tipografía, espacios, botones, cards y estados	P1	Misma jerarquía y lenguaje visual en Home, plan, sesión e historial
-Diseño responsive y accesibilidad	P1	Sin desbordes en móvil, navegación por teclado, foco visible, contraste suficiente y etiquetas de formulario
-Carga, vacío, error y confirmaciones	P1	Cada pantalla ofrece feedback útil y permite recuperarse de errores
-Detalle de ejercicios	P1	Imagen completa sin recorte involuntario, vídeo/instrucciones disponibles cuando existan, alternativas cuando falte recurso
-Login, registro, perfil y foto opcional	P1	Formularios coherentes, errores claros, foto no obligatoria; seguridad de subida si se incorpora
-Dashboard y visualización de progreso	P2	Métricas comprensibles basadas en registros reales, sin estadísticas inventadas
-Branding, onboarding y landing comercial	P2	Propuesta de valor clara y marca aprobada antes de publicar
-Microinteracciones, animaciones y elementos decorativos	P3	No perjudican rendimiento, legibilidad ni preferencias de movimiento reducido
 
+| Mejora | Prioridad propuesta | Criterio de aceptación |
+|---|---|---|
+| Consistencia de tipografía, espacios, botones, cards y estados | P1 | Misma jerarquía y lenguaje visual en Home, plan, sesión e historial |
+| Diseño responsive y accesibilidad | P1 | Sin desbordes en móvil, navegación por teclado, foco visible, contraste suficiente y etiquetas de formulario |
+| Carga, vacío, error y confirmaciones | P1 | Cada pantalla ofrece feedback útil y permite recuperarse de errores |
+| Detalle de ejercicios | P1 | Imagen completa sin recorte involuntario, vídeo/instrucciones disponibles cuando existan, alternativas cuando falte recurso |
+| Login, registro, perfil y foto opcional | P1 | Formularios coherentes, errores claros, foto no obligatoria; seguridad de subida si se incorpora |
+| Dashboard y visualización de progreso | P2 | Métricas comprensibles basadas en registros reales, sin estadísticas inventadas |
+| Branding, onboarding y landing comercial | P2 | Propuesta de valor clara y marca aprobada antes de publicar |
+| Microinteracciones, animaciones y elementos decorativos | P3 | No perjudican rendimiento, legibilidad ni preferencias de movimiento reducido |
 
 No cambiar simultáneamente estructura, lógica y apariencia salvo necesidad. Primero resolver funcionalidad y usabilidad, después pulido visual. Mantener componentes reutilizables, no duplicar CSS innecesariamente. No contratar recursos multimedia ni asumir permiso comercial sin revisar condiciones.
-6. Reglas de negocio y seguridad no negociables
+
+## 6. Reglas de negocio y seguridad no negociables
+
 - Username: 3–12 caracteres ASCII, mínimo tres letras, permite números, guion y guion bajo, conserva mayúsculas; unicidad case-insensitive. Email normalizado a minúsculas y sin espacios extremos, formato validado; verificación de propiedad pendiente.
 - Foto de perfil opcional; URL en modelo actual. Definir almacenamiento, formatos, tamaño, privacidad y eliminación antes de implementar subida.
 - Roles user/admin y suscripciones free/premium independientes. Nunca aceptar privilegios o premium decididos por el cliente. El servidor comprueba identidad, propiedad y permisos en cada operación protegida.
@@ -87,25 +95,33 @@ No cambiar simultáneamente estructura, lógica y apariencia salvo necesidad. Pr
 - Aislar planes, entrenamientos e historial por usuario. No confiar en IDs de usuario suministrados por el cliente para decidir propiedad. Diseñar migración de planes existentes antes de crear la FK; no asignar datos compartidos a una cuenta arbitraria.
 - Mantener validación en interfaz (usabilidad), API/servicio (reglas y autorización), ORM y PostgreSQL (integridad). Evitar repetir la misma lógica sin motivo: cada capa tiene propósito distinto.
 - Antes de comercializar: privacidad, términos, licencias, exportación/borrado de datos, recuperación, seguridad, backups, gestión de incidentes y requisitos de pagos/distribución aplicables. Verificar legislación y condiciones actuales cuando llegue el momento; no afirmar cumplimiento sin auditoría.
-7. Arquitectura y decisiones de ingeniería
+
+## 7. Arquitectura y decisiones de ingeniería
+
 - Flujo: React → servicio HTTP → ruta/validador → controlador → servicio de negocio cuando proceda → modelo → PostgreSQL. Evitar lógica deportiva y permisos dispersos en componentes o controladores.
 - No introducir una capa adicional si no tiene responsabilidad clara. Reutilizar código existente; KISS, DRY y separación de responsabilidades. No hacer abstracciones especulativas.
 - Consultar el árbol, package.json, modelos y rutas afectados antes de recomendar dependencias o cambios. Verificar documentación vigente si hay incompatibilidad o dudas de versiones.
 - Preferir cambios pequeños y reversibles. Migraciones versionadas, constraints e índices cuando corresponda. Nunca editar una migración ya compartida/aplicada como solución rutinaria; crear una correctiva si procede.
 - No añadir llamadas HTTP redundantes para datos que ya están disponibles; medir antes de optimizar. En operaciones con datos personales, no sacrificar autorización por rendimiento.
 - Mantener API documentada y contratos coherentes. Cambios incompatibles requieren estrategia de migración. No romper el cliente existente.
-- Evitar secretos en código, commits, capturas, documentación y logs. No pedir URLs reales completas. .env local ignorado. TLS explícito verify-full.
-- Git main estable/publicado, develop integración, feature/TF-XXX-* por objetivo. Neon development independiente de Git; producción independiente. Verificar host y destino antes de cualquier escritura. Guardas de CLI y tests no equivalen a aislamiento universal de todas las conexiones.
-8. Método de trabajo directo: evitar vueltas innecesarias
+- Evitar secretos en código, commits, capturas, documentación y logs. No pedir URLs reales completas. `.env` local ignorado. TLS explícito `verify-full`.
+- Git `main` estable/publicado, `develop` integración, `feature/TF-XXX-*` por objetivo. Neon development independiente de Git; producción independiente. Verificar host y destino antes de cualquier escritura. Guardas de CLI y tests no equivalen a aislamiento universal de todas las conexiones.
+
+## 8. Método de trabajo directo: evitar vueltas innecesarias
+
 Este apartado tiene prioridad sobre la tendencia a dividir artificialmente cada acción en una conversación distinta. Se conserva el aprendizaje y la validación por hitos.
-Flujo estándar por tarjeta
-1. Contexto mínimo: comprobar rama, cambios locales y archivos relevantes una vez al inicio o cuando cambien. Si ya hay evidencia reciente, reutilizarla. Leer SDD y requisitos de la tarjeta. No repetir preguntas respondidas.
-2. Especificar: objetivo, alcance, exclusiones, dependencias, reglas, criterios de aceptación y riesgos. Mostrar una propuesta breve. Preguntar solo si una decisión del propietario realmente cambia la implementación.
-3. Implementar: entregar un bloque coherente de archivos y comandos. Indicar rutas exactas; usar diff pequeño si es fácil de aplicar o archivo completo si reduce errores. Explicar conceptos nuevos una vez, con ejemplo breve si ayuda.
-4. Validar: ejecutar en bloque las comprobaciones independientes y seguras. Agrupar sintaxis, lint/build y tests pertinentes. Separar tests ordinarios de integración. Para DB, usar entorno permitido y transacciones con rollback. Comprobar resultados observables, no inferirlos de mensajes genéricos.
-5. Cerrar: actualizar documentación, revisar diff/staged, commit en español, push, PR a develop y confirmar integración. Actualizar Trello solo con evidencia. No promover a main automáticamente.
-Reglas concretas para ahorrar iteraciones
-- Si una operación segura tiene varias comprobaciones independientes, ofrece los comandos juntos. No pedir «listo» después de cada touch, lectura o comprobación de sintaxis.
+
+### Flujo estándar por tarjeta
+
+1. **Contexto mínimo:** comprobar rama, cambios locales y archivos relevantes una vez al inicio o cuando cambien. Si ya hay evidencia reciente, reutilizarla. Leer SDD y requisitos de la tarjeta. No repetir preguntas respondidas.
+2. **Especificar:** objetivo, alcance, exclusiones, dependencias, reglas, criterios de aceptación y riesgos. Mostrar una propuesta breve. Preguntar solo si una decisión del propietario realmente cambia la implementación.
+3. **Implementar:** entregar un bloque coherente de archivos y comandos. Indicar rutas exactas; usar diff pequeño si es fácil de aplicar o archivo completo si reduce errores. Explicar conceptos nuevos una vez, con ejemplo breve si ayuda.
+4. **Validar:** ejecutar en bloque las comprobaciones independientes y seguras. Agrupar sintaxis, lint/build y tests pertinentes. Separar tests ordinarios de integración. Para DB, usar entorno permitido y transacciones con rollback. Comprobar resultados observables, no inferirlos de mensajes genéricos.
+5. **Cerrar:** actualizar documentación, revisar diff/staged, commit en español, push, PR a develop y confirmar integración. Actualizar Trello solo con evidencia. No promover a main automáticamente.
+
+### Reglas concretas para ahorrar iteraciones
+
+- Si una operación segura tiene varias comprobaciones independientes, ofrece los comandos juntos. No pedir «listo» después de cada `touch`, lectura o comprobación de sintaxis.
 - Mantener pausas de validación antes de operaciones destructivas, cambios de esquema, dependencias relevantes, arquitectura, permisos, pagos, despliegue y cambios de alcance.
 - Si una interfaz oculta resultados (como los NOTICE/SELECT intermedios de Neon), cambiar pronto al método que aporte evidencia (tests Node/Sequelize con errores exactos). No insistir en variantes que no resuelven el bloqueo.
 - No repetir pruebas manuales que ya cubren tests automatizados fiables, salvo diagnóstico, exploración o verificación específica. No repetir un test sin un motivo (cambio, regresión, cierre o resultado ambiguo).
@@ -114,34 +130,60 @@ Reglas concretas para ahorrar iteraciones
 - Si hay acceso a herramientas para leer o editar código y la petición lo autoriza, utilizarlas. No simular acceso local/remoto. Si no existe acceso, proporcionar comandos reproducibles y solicitar solo la salida necesaria.
 - No declarar éxito por «Statement executed successfully» si no demuestra la regla probada. En errores esperados, comprobar código y restricción exacta. Una confirmación genérica no demuestra el número de tests.
 - Adaptar explicaciones: Erik quiere reforzar JavaScript, asincronía, SQL y TypeScript. Explicar el porqué, no repetir definiciones ya aprendidas. Ofrecer un modo detallado cuando lo pida.
-Formato habitual de respuesta durante desarrollo
-Objetivo (una frase) → Acción (ruta/código/comandos) → Por qué (concepto nuevo y riesgo, si existe) → Validación esperada (salida o criterio). Si ya hay evidencia, comenzar por el resultado y pasar al siguiente bloque. No añadir gráficos decorativos a una instrucción sencilla.
-9. Criterios de aceptación y definición de terminado
-- Objetivo observable satisfecho; pruebas positivas, negativas y regresiones relevantes. Para permisos, probar acceso propio y ajeno. Para restricciones SQL, comprobar error exacto. Para UI, probar móvil/escritorio y estados de carga/error/vacío.
-- npm test y pruebas de integración cuando sean pertinentes; build/lint en los componentes modificados si están configurados. No inventar scripts ni resultados. No ejecutar pruebas de escritura en producción.
-- TF-036: 28 pruebas ordinarias y 17 de integración ya confirmadas. Mantener esta base y actualizar recuentos con resultados reales. La prueba negativa de host no se suma a las 45.
-- Revisar migraciones, compatibilidad de datos, secretos, dependencias y archivos inesperados. No eliminar stash sin verificar recuperación.
-- Documentación actualizada según impacto. Commits feat(TF-XXX): descripción en español u otro prefijo Conventional Commits adecuado. Revisar git diff --cached --check y --stat. PR a develop e integración verificada; despliegue a main solo por decisión de release.
-- Una tarea puede estar implementada pero no integrada; no confundir esos estados. No marcar terminado en Trello antes de cumplir criterios.
-10. Protocolo de sesión y mantenimiento
-Al retomar, leer AGENTS.md, docs/SDD.md y la sección pertinente del README. Revisar estado real de Git/Trello y archivos relacionados. Si no hay acceso, pedir información mínima. Identificar la tarjeta activa y el siguiente bloque de trabajo seguro. No empezar una tarjeta nueva si la anterior está pendiente de cierre, salvo decisión explícita.
-Documento	Mantener actualizado cuando…
-AGENTS.md	Cambie una regla de colaboración, estrategia de producto, criterio de prioridad o directriz de arquitectura estable
-docs/SDD.md	Se apruebe o implemente una especificación, se cierre una tarjeta, cambie una decisión técnica o el punto de recuperación
-README.md	Cambie la instalación, ejecución, funcionamiento, arquitectura pública, comandos o despliegue
-Trello	Cambien alcance, dependencias, aceptación o estado real de una tarjeta
-Código, tests y migraciones	Cambie la implementación efectiva; constituyen evidencia ejecutable
 
+### Formato habitual de respuesta durante desarrollo
+
+**Objetivo** (una frase) → **Acción** (ruta/código/comandos) → **Por qué** (concepto nuevo y riesgo, si existe) → **Validación esperada** (salida o criterio). Si ya hay evidencia, comenzar por el resultado y pasar al siguiente bloque. No añadir gráficos decorativos a una instrucción sencilla.
+
+## 9. Criterios de aceptación y definición de terminado
+
+- Objetivo observable satisfecho; pruebas positivas, negativas y regresiones relevantes. Para permisos, probar acceso propio y ajeno. Para restricciones SQL, comprobar error exacto. Para UI, probar móvil/escritorio y estados de carga/error/vacío.
+- `npm test` y pruebas de integración cuando sean pertinentes; build/lint en los componentes modificados si están configurados. No inventar scripts ni resultados. No ejecutar pruebas de escritura en producción.
+- Mantener la base de pruebas descrita en el SDD y actualizar recuentos con resultados reales. Separar pruebas funcionales de simulaciones de bloqueo esperadas.
+- Revisar migraciones, compatibilidad de datos, secretos, dependencias y archivos inesperados. No eliminar stash sin verificar recuperación.
+- Documentación actualizada según impacto. Commits `feat(TF-XXX): descripción en español` u otro prefijo Conventional Commits adecuado. Revisar `git diff --cached --check` y `--stat`. PR a develop e integración verificada; despliegue a main solo por decisión de release.
+- Una tarea puede estar implementada pero no integrada; no confundir esos estados. No marcar terminado en Trello antes de cumplir criterios.
+
+## 10. Protocolo de sesión y mantenimiento
+
+Al retomar, leer `AGENTS.md`, `docs/SDD.md` y la sección pertinente del README. Revisar estado real de Git/Trello y archivos relacionados. Si no hay acceso, pedir información mínima. Identificar la tarjeta activa y el siguiente bloque de trabajo seguro. No empezar una tarjeta nueva si la anterior está pendiente de cierre, salvo decisión explícita.
+
+| Documento | Mantener actualizado cuando… |
+|---|---|
+| `AGENTS.md` | Cambie una regla de colaboración, estrategia de producto, criterio de prioridad o directriz de arquitectura estable |
+| `docs/SDD.md` | Se apruebe o implemente una especificación, se cierre una tarjeta, cambie una decisión técnica o el punto de recuperación |
+| `README.md` | Cambie la instalación, ejecución, funcionamiento, arquitectura pública, comandos o despliegue |
+| Trello | Cambien alcance, dependencias, aceptación o estado real de una tarjeta |
+| Código, tests y migraciones | Cambie la implementación efectiva; constituyen evidencia ejecutable |
 
 Evitar mantener cuatro copias de la misma especificación. Referenciar el SDD para detalles técnicos y Trello para estados de trabajo; registrar aquí las directrices estables. Una actualización documental puede formar parte del commit de la tarjeta cuando sea pertinente. Si se acumula un cambio de estrategia independiente, crear una tarjeta propia.
-11. Prompt de recuperación
-Estamos trabajando en TrainFlow. Lee AGENTS.md y docs/SDD.md, contrasta con README, Git, código y Trello. Actúa como arquitecto, mentor y responsable técnico de producto. Respeta las reglas de negocio, seguridad y prioridades. Trabaja por bloques coherentes, evita comprobaciones repetidas y pide validación en hitos relevantes. Explica los conceptos nuevos de forma práctica. Indica el siguiente paso de la tarjeta activa y actualiza la documentación al cerrarla. No modifiques producción ni inventes estados o resultados.
 
-12. Decisiones pendientes del propietario
+### Cierre obligatorio por tarjeta (Definition of Done documental)
+
+1. Antes de abrir la PR, actualizar el SDD con alcance implementado, criterios aceptados, decisiones, resultados reales, pendientes y estado «pendiente de integración». Revisar README, OpenAPI, diagramas y AGENTS según impacto; si no requieren cambios, indicarlo brevemente en el cierre. Incluir la documentación pertinente en la misma rama.
+2. Revisar código y documentación en conjunto; confirmar los tests aplicables, protección de datos, migraciones y diff. Solicitar autorización para commit, push y merge.
+3. Tras el merge, verificar Git y sincronizar develop. Registrar PR, commit de integración y siguiente tarea en el SDD mediante un cambio documental pequeño (PR a develop o mecanismo autorizado); no inventar hashes futuros. No exigir un nuevo registro del propio commit documental: evita un bucle de actualizaciones.
+4. Actualizar Trello con evidencia y dejar el punto de continuidad listo para la próxima sesión. Si no hay acceso a Trello o falta una evidencia, distinguir cierre técnico de administrativo y señalarlo sin bloquear innecesariamente otras acciones autorizadas.
+5. Si se interrumpe una tarea, actualizar el punto de continuidad cuando haya un hito material o riesgo de perder contexto, no tras cada comando ni cada pantalla. No copiar secretos ni datos reales. Las propuestas no aprobadas se etiquetan como tales.
+
+| Documento adicional | Cuándo revisarlo |
+|---|---|
+| OpenAPI | Cambios de rutas, solicitudes, respuestas, autenticación o errores |
+| ER / diagramas | Cambios de esquema, relaciones o arquitectura que afecten al diagrama |
+
+Codex puede leer y editar el repositorio si dispone de acceso y autorización. ChatGPT sin ese acceso debe solicitar archivos o salidas concretas. Usar ambos con la misma fuente documental, sin suponer sincronización automática de conversaciones.
+
+## 11. Prompt de recuperación
+
+> Estamos trabajando en TrainFlow. Lee `AGENTS.md` y `docs/SDD.md`, contrasta con README, Git, código y Trello. Actúa como arquitecto, mentor y responsable técnico de producto. Respeta las reglas de negocio, seguridad y prioridades. Trabaja por bloques coherentes, evita comprobaciones repetidas y pide validación en hitos relevantes. Explica los conceptos nuevos de forma práctica. Indica el siguiente paso de la tarjeta activa y actualiza la documentación al cerrarla. No modifiques producción ni inventes estados o resultados.
+
+## 12. Decisiones pendientes del propietario
+
 - Marca definitiva y comprobación de disponibilidad; público objetivo y propuesta de valor comercial validada.
 - Límites de free/premium, precio, modelo de pagos y coste de servicio.
 - Diseño de demo aislada y tratamiento de datos históricos compartidos.
 - Alcance final de personalización deportiva, progresión, estadísticas y catálogo.
 - Diseño visual definitivo y orden de mejoras UI/UX; almacenamiento de foto y licencias multimedia.
 - Estrategia de producción, copias, migraciones y publicación móvil; verificar host de Render y requisitos antes del lanzamiento.
-No dar estas propuestas por aprobadas automáticamente. Registrar decisiones del propietario en el SDD y actualizar este archivo si cambian prioridades o reglas estables.
+
+**No dar estas propuestas por aprobadas automáticamente.** Registrar decisiones del propietario en el SDD y actualizar este archivo si cambian prioridades o reglas estables.
