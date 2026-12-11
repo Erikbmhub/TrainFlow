@@ -20,7 +20,7 @@ Demo compartida, sin autenticación: los cambios afectan a los datos comunes. No
 
 ## Estado del proyecto
 
-La versión pública corresponde al MVP monousuario. TF-036 se integró en `develop` mediante la [PR #22](https://github.com/Erikbmhub/TrainFlow/pull/22) (`30655a3`), con el modelo de usuarios, su migración y pruebas de integridad en Neon development. La [PR #23](https://github.com/Erikbmhub/TrainFlow/pull/23) (`e7b474d`) integró el mantenimiento de AGENTS y SDD. TF-036 sigue pendiente de publicación y de confirmar su cierre en Trello. Registro, login y aislamiento por usuario quedan para tarjetas posteriores.
+La versión pública corresponde al MVP monousuario. TF-036 se integró en `develop` mediante la [PR #22](https://github.com/Erikbmhub/TrainFlow/pull/22) (`30655a3`), con el modelo de usuarios, su migración y pruebas de integridad en Neon development. La [PR #23](https://github.com/Erikbmhub/TrainFlow/pull/23) (`e7b474d`) integró el mantenimiento de AGENTS y SDD. TF-036 figura en Completado en Trello y sigue pendiente de publicación. Registro, login y aislamiento por usuario quedan para tarjetas posteriores.
 
 | Entorno | Alcance |
 | --- | --- |
@@ -552,6 +552,7 @@ npm run dev
 | `npm run install:all` | Instalar dependencias del frontend y backend. |
 | `npm run dev` | Arrancar frontend y backend simultáneamente. |
 | `npm test` | Ejecutar las pruebas ordinarias del backend. |
+| `npm run --prefix backend typecheck` | Comprobar tipos del backend sin generar JavaScript. |
 | `npm run --prefix backend test` | Ejecutar los 28 tests ordinarios directamente. |
 | `npm run --prefix backend test:integration` | Ejecutar los 17 tests de integración en development. |
 | `npm run lint` | Ejecutar ESLint en el frontend. |
@@ -780,8 +781,9 @@ TrainFlow parte de un MVP monousuario con datos compartidos y una arquitectura p
 
 ### Próximas mejoras
 
-- Configuración de TypeScript en backend y migración progresiva de JavaScript (TF-054 y TF-055).
-- Autenticación y registro de usuarios (TF-037), autorización (TF-038) y recuperación/verificación de cuenta.
+- Prioridad inmediata: registro y login (TF-037), autorización (TF-038), aislamiento de datos (TF-039) y perfil (TF-040).
+- Verificación de correo y recuperación de cuenta (TF-051).
+- Adopción gradual de TypeScript en los módulos que se amplíen o modifiquen (TF-055).
 - Acceso con Google y refuerzo de seguridad.
 - Perfiles individuales.
 - Planes y entrenamientos asociados a cada usuario.
