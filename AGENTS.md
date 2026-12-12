@@ -1,6 +1,6 @@
 # TrainFlow — Directrices de IA y estrategia de producto
 
-**Versión:** 1.2 · **Fecha:** 11/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
+**Versión:** 1.3 · **Fecha:** 12/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
 
 Documento operativo para cualquier asistente de programación. Guardar como `AGENTS.md` en la raíz del repositorio. Leer junto con `docs/SDD.md`, que contiene la especificación técnica y el estado histórico. El README describe el uso y las funcionalidades disponibles. Este archivo establece cómo decidir, priorizar y ejecutar; no sustituye al código ni acredita funciones no implementadas.
 
@@ -44,9 +44,9 @@ Activación: porcentaje de usuarios que generan su primer plan y registran una s
 - MVP conocido: fuerza/híbrido; 3 o 4 días por ciclo; sesiones de 60 o 90 minutos; parámetro male/female. Ocho combinaciones de plantillas por modalidad, frecuencia y duración. No confundir el registro de género con una personalización deportiva demostrada.
 - Generación de plan, consulta de plan activo, sesiones y registro de series, historial y catálogo. RPE obligatorio de 1 a 10. Registrar peso, repeticiones, tiempo o distancia según tracking del ejercicio.
 - Un único plan activo global en la demo existente; futuro: uno por usuario. Conservar progreso al pausar y reanudar. Confirmar estados exactos en validadores antes de ampliarlos.
-- Base de datos: cinco tablas originales y `users` en development (sin asociación todavía). No inventar tablas ni relaciones. Catálogo conocido de 61 ejercicios, recursos de detalle e imágenes WebP. No sustituir el pipeline de normalización y seed por consultas al proveedor en cada sesión.
+- Base de datos: cinco tablas deportivas originales, `users` y `user_sessions` en development. No inventar tablas ni relaciones. Catálogo conocido de 61 ejercicios, recursos de detalle e imágenes WebP. No sustituir el pipeline de normalización y seed por consultas al proveedor en cada sesión.
 - Frontend React/Vite, backend Express, Sequelize, PostgreSQL Neon, Render. Mantener separación de responsabilidades y compatibilidad con el sistema existente. TypeScript incremental, no reescritura global.
-- El estado cambiante de las tarjetas, resultados de pruebas y commits se mantiene exclusivamente en el punto de continuidad y roadmap de `docs/SDD.md`. El registro/login backend de TF-037 está implementado en su rama de trabajo, pero no hay integración React ni aislamiento por usuario hasta que se implementen y validen sus tarjetas.
+- Consultar el punto de continuidad y el roadmap de `docs/SDD.md` para conocer la rama activa, resultados y dependencias. La autenticación no implica propiedad de recursos.
 
 ## 4. Prioridades y secuencia de desarrollo
 
@@ -58,10 +58,10 @@ La prioridad aprobada es completar TrainFlow como aplicación deportiva multiusu
 |---|---|---|
 | 0. Base de usuarios | TF-036: modelo, migración y pruebas | Modelo y migración versionados y PR a develop; consultar SDD para estado |
 | 1. Preparación técnica | TF-054: infraestructura mínima de TypeScript en backend | Arranque, build y tests existentes intactos |
-| 2. Núcleo multiusuario | TF-037/038/039/040: registro/login, autorización, propiedad de planes y perfil/UI | Dos usuarios no pueden acceder a datos ajenos; flujo completo probado |
+| 2. Núcleo multiusuario | TF-037/038/056 y posterior integración React: registro/login, autorización, propiedad de planes y perfil/UI | Dos usuarios no pueden acceder a datos ajenos; flujo completo probado |
 | 3. Experiencia y demo | TF-041, mejoras UI/UX, TF-047/049 catálogo y plantillas según valor | Recorrido principal usable en móvil y escritorio; demo aislada |
 | 4. Preparación comercial | TF-042/043/044/051, revisión privacidad/licencias, TF-050 marca | Acceso y permisos seguros, recuperación, pruebas y documentación; marca verificada |
-| 5. Monetización y ampliación | TF-046 pagos, TF-048 estadísticas, TF-045 Google, TF-052 MFA/passkeys según riesgo; TF-056/057 TS frontend según necesidad | Cada funcionalidad cumple criterios propios; no lanzar pagos sin seguridad y requisitos comerciales |
+| 5. Monetización y ampliación | TF-046 pagos, TF-048 estadísticas, TF-045 Google, TF-052 MFA/passkeys según riesgo; TypeScript frontend según necesidad | Cada funcionalidad cumple criterios propios; no lanzar pagos sin seguridad y requisitos comerciales |
 
 La prioridad del núcleo multiusuario está aprobada. El estado de las tarjetas se verifica en Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
 
@@ -93,7 +93,7 @@ No cambiar simultáneamente estructura, lógica y apariencia salvo necesidad. Pr
 - Username: 3–12 caracteres ASCII, mínimo tres letras, permite números, guion y guion bajo, conserva mayúsculas; unicidad case-insensitive. Email normalizado a minúsculas y sin espacios extremos, formato validado; verificación de propiedad pendiente.
 - Foto de perfil opcional; URL en modelo actual. Definir almacenamiento, formatos, tamaño, privacidad y eliminación antes de implementar subida.
 - Roles user/admin y suscripciones free/premium independientes. Nunca aceptar privilegios o premium decididos por el cliente. El servidor comprueba identidad, propiedad y permisos en cada operación protegida.
-- Usar OWASP como referencia técnica de diseño y verificación. Exigir al menos un método de autenticación, aplicar Argon2id al hash de contraseñas y usar JWT como mecanismo previsto. El diseño prevé cookies HttpOnly y Secure con SameSite adecuado al despliegue. Antes de implementar, especificar y aprobar arquitectura, dependencias, expiración y gestión de sesiones, incluida la evaluación de access tokens, refresh tokens, rotación y revocación.
+- Aplicar OWASP como referencia. Exigir al menos un método de autenticación, Argon2id y JWT de acceso asociado a sesión persistente. Mantener cookies HttpOnly de acceso y renovación, Secure en producción y SameSite adecuado al despliegue. Especificar y aprobar cambios de arquitectura, dependencias, expiración, rotación y revocación antes de implementarlos.
 - Proteger frente a CSRF, XSS, inyección SQL y fuerza bruta. Aplicar rate limiting en rutas sensibles, validación de servidor, Helmet, CORS y HTTPS/TLS. Verificar los controles con pruebas automatizadas positivas y negativas.
 - Incorporar verificación de correo y recuperación segura de contraseñas. Google OAuth y MFA/passkeys son ampliaciones previstas. Mantener los tokens fuera de localStorage y las contraseñas, hashes, Google ID y secretos fuera de respuestas y logs. Scopes y serialización aportan defensa adicional a la autorización.
 - Aislar planes, entrenamientos e historial por usuario. No confiar en IDs de usuario suministrados por el cliente para decidir propiedad. Diseñar migración de planes existentes antes de crear la FK; no asignar datos compartidos a una cuenta arbitraria.
@@ -178,16 +178,16 @@ Evitar mantener cuatro copias de la misma especificación. Referenciar el SDD pa
 
 | Documento adicional | Cuándo revisarlo |
 |---|---|
-| OpenAPI | Cambios de rutas, solicitudes, respuestas, autenticación o errores |
+| OpenAPI | Ante cambios de rutas, solicitudes, respuestas, autenticación o errores, actualizar la fuente única `backend/src/docs/openapi.yaml` y validar con `npm test` desde `backend/`. |
 | ER / diagramas | Cambios de esquema, relaciones o arquitectura que afecten al diagrama |
 
-Codex puede leer y editar el repositorio si dispone de acceso y autorización. ChatGPT sin ese acceso debe solicitar archivos o salidas concretas. Usar ambos con la misma fuente documental, sin suponer sincronización automática de conversaciones.
+Erik y ChatGPT realizan la implementación funcional. Codex consolida documentación y contexto. Solo modificará código con autorización expresa. Conservar la rama permanente `maintenance/catalogo-ejercicios` separada de las ramas de funcionalidad. ChatGPT sin ese acceso debe solicitar archivos o salidas concretas. Usar ambos con la misma fuente documental, sin suponer sincronización automática de conversaciones.
 
 ## 11. Prompt de recuperación
 
 > Estamos trabajando en TrainFlow. Lee `AGENTS.md` y `docs/SDD.md`, contrasta con README, Git, código y Trello. Actúa como arquitecto, mentor y responsable técnico de producto. Respeta las reglas de negocio, seguridad y prioridades. Trabaja por bloques coherentes, evita comprobaciones repetidas y pide validación en hitos relevantes. Explica los conceptos nuevos de forma práctica. Indica el siguiente paso de la tarjeta activa y actualiza la documentación al cerrarla. No modifiques producción ni inventes estados o resultados.
 
-## 12. Decisiones pendientes del propietario
+## 12. Políticas permanentes y decisiones pendientes
 
 ### Política permanente de almacenamiento y logout
 
@@ -195,7 +195,8 @@ Codex puede leer y editar el repositorio si dispone de acceso y autorización. C
 - Access y refresh tokens se gestionan mediante cookies HttpOnly; la cookie CSRF se administra según el mecanismo implementado.
 - El estado de autenticación de React permanece en memoria. Al cerrar sesión, el backend revoca la sesión y elimina las cookies de autenticación; el frontend limpia el estado de autenticación y los datos personales.
 - El almacenamiento local queda reservado a preferencias no sensibles, como el tema visual.
-- La invalidación inmediata de access tokens ya emitidos sigue pendiente del bloque de autorización y seguridad.
+- Si falla la revocación, devolver un error JSON controlado sin confirmar el cierre ni eliminar cookies. Evitar objetos de error completos en los logs de autenticación. Usar `clearCookie()` sin `maxAge` tras el cierre correcto.
+- Validar en cada petición protegida que la sesión indicada por `sid` pertenece al usuario y sigue vigente. Consultar el estado y los permisos actuales en PostgreSQL. Rechazar el acceso tras revocación o rotación.
 
 ### Metodología permanente
 
@@ -204,8 +205,10 @@ Codex puede leer y editar el repositorio si dispone de acceso y autorización. C
 - Mantener una tarjeta y una rama por objetivo, normalmente en un único directorio de trabajo. No crear worktrees ni ramas redundantes sin autorización expresa.
 - No modificar funcionalidades ajenas a la tarjeta activa. Explicar decisiones técnicas, trabajar incrementalmente, reutilizar código existente e introducir TypeScript progresivamente.
 - Validar antes de avanzar y mantener a Erik informado de los cambios.
-- Usar Conventional Commits en español con identificador de tarea. Actualizar SDD y AGENTS.md al cerrar cada tarjeta; actualizar README y Swagger cuando corresponda.
+- Usar Conventional Commits en español con identificador de tarea. Actualizar SDD y AGENTS.md al finalizar cada bloque o tarjeta; actualizar README y Swagger cuando corresponda.
 - No exponer secretos ni realizar operaciones destructivas, cambios en producción, commits, push, merge o pull sin autorización explícita.
+
+### Decisiones pendientes del propietario
 
 - Marca definitiva y comprobación de disponibilidad; público objetivo y propuesta de valor comercial validada.
 - Límites de free/premium, precio, modelo de pagos y coste de servicio.

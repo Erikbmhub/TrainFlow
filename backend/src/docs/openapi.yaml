@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: TrainFlow API
   version: 1.0.0
-  description: API REST para generación de planes de fuerza e híbridos, registro de series y seguimiento deportivo.
+    Las rutas deportivas aún carecen de autenticación y aislamiento. POST y PATCH modifican datos reales.
     MVP con autenticación inicial en el backend. Las operaciones POST y PATCH modifican datos reales.
 servers:
 - url: /
@@ -10,6 +10,13 @@ servers:
 tags:
 - name: Health
 - name: Auth
+  description: >-
+    El JWT HS256 (emisor trainflow-api, audiencia trainflow-web) identifica usuario (sub)
+    y sesión persistente (sid). requireAuth comprueba firma, expiración, UUID, pertenencia,
+    vigencia y usuario activo. requireRole autoriza por rol actual de PostgreSQL, independiente
+    de la suscripción. No hay operación administrativa pública en este grupo.
+    Registro y login tienen límites por IP antes de validar el cuerpo, con cabeceras draft-8.
+    Refresh y logout comparan cookie y cabecera CSRF no vacías por bytes UTF-8.
 - name: Plans
 - name: Workouts
 - name: Workout Exercises
@@ -55,13 +62,31 @@ paths:
                   maxLength: 20
                   pattern: '^\S{8,20}$'
                   format: password
-                  example: Fuerte-2026!
       responses:
-        '201': { description: Usuario registrado y sesión creada. }
-        '400': { description: Datos inválidos. }
-        '409': { description: Usuario o email duplicado. }
-        '429': { description: Se superó el límite de cinco intentos por IP cada 60 minutos. }
-        '500': { description: Error interno o configuración JWT inválida. }
+        '201':
+          description: Usuario registrado correctamente. Límite de 5 solicitudes por hora.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookies' }
+            RateLimit: { $ref: '#/components/headers/RateLimit' }
+            RateLimit-Policy: { $ref: '#/components/headers/RatePolicy' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+        '400':
+          description: Datos inválidos en HTTP o en el modelo.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ValidationError'
+                - $ref: '#/components/schemas/Error'
+        '409':
+          description: Correo o nombre de usuario ya registrado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/AuthLimit' }
+        '500': { $ref: '#/components/responses/AuthFailure' }
   /api/auth/login:
     post:
       tags:
@@ -95,16 +120,31 @@ paths:
                   minLength: 1
                   maxLength: 20
                   format: password
-                  example: Fuerte-2026!
               anyOf:
               - required: [identifier]
               - required: [email]
       responses:
-        '200': { description: Sesión creada mediante cookies HttpOnly. }
-        '401': { description: Credenciales inválidas. }
-        '400': { description: Datos inválidos. }
-        '429': { description: Se superó el límite de diez intentos por IP cada 15 minutos. }
-        '500': { description: Error interno o configuración JWT inválida. }
+        '200':
+          description: Acceso correcto. Límite de 10 solicitudes por 15 minutos.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookies' }
+            RateLimit: { $ref: '#/components/headers/RateLimit' }
+            RateLimit-Policy: { $ref: '#/components/headers/RatePolicy' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+        '400':
+          description: Datos inválidos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
+        '401':
+          description: Credenciales no válidas.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/AuthLimit' }
+        '500': { $ref: '#/components/responses/AuthFailure' }
   /api/auth/refresh:
     post:
       tags:
@@ -113,16 +153,30 @@ paths:
       description: >-
         Requiere las cookies trainflow_refresh y trainflow_csrf, además de la
         cabecera X-CSRF-Token. La cookie trainflow_csrf y la cabecera deben
-        contener el mismo valor. La sesión se rota si el refresh token es válido.
+        contener el mismo valor. Una transacción bloquea la fila por hash SHA-256,
+        comprueba vigencia y usuario activo, revoca la sesión y genera otra con tres
+        cookies nuevas. Si falla la rotación se revierte la transacción. Solo una
+        renovación simultánea del mismo token puede prosperar. El acceso anterior
+        deja de servir en requireAuth tras confirmar la revocación.
       parameters:
       - $ref: '#/components/parameters/RefreshTokenCookie'
       - $ref: '#/components/parameters/CsrfCookie'
       - $ref: '#/components/parameters/CsrfToken'
       responses:
-        '200': { description: Sesión renovada y refresh token rotado. }
-        '401': { description: Sesión inválida o expirada. }
-        '403': { description: Token CSRF inválido. }
-        '500': { description: Error interno o configuración JWT inválida. }
+        '200':
+          description: Sesión renovada.
+          headers:
+            Set-Cookie: { $ref: '#/components/headers/SessionCookies' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+        '401':
+          description: Refresh ausente, inválido, revocado o caducado, o usuario no disponible.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403': { $ref: '#/components/responses/CsrfFailure' }
+        '500': { $ref: '#/components/responses/AuthFailure' }
   /api/auth/logout:
     post:
       tags:
@@ -131,14 +185,59 @@ paths:
       description: >-
         Requiere la cookie trainflow_csrf y la cabecera X-CSRF-Token con valores
         coincidentes. La cookie trainflow_refresh se utiliza si está presente
-        para revocar la sesión; el endpoint limpia las tres cookies siempre.
+        para revocar la sesión correspondiente. Sin ella no hay revocación persistente.
       parameters:
+      - name: trainflow_refresh
+        in: cookie
+        required: false
+        schema: { type: string }
       - $ref: '#/components/parameters/CsrfCookie'
       - $ref: '#/components/parameters/CsrfToken'
       responses:
-        '204': { description: Sesión revocada. }
-        '403': { description: Token CSRF inválido. }
-        '500': { description: Error interno. }
+        '204':
+          description: Operación correcta sin cuerpo.
+          headers:
+            Set-Cookie:
+              description: Tres cabeceras que expiran las cookies de sesión con Path=/.
+              schema: { type: string }
+        '403': { $ref: '#/components/responses/CsrfFailure' }
+        '500':
+          description: Si falla la revocación, el servidor conserva las cookies y no confirma el cierre.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                message: No se pudo cerrar la sesión.
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Consultar la identidad vigente
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: Identidad de PostgreSQL sin identificador de sesión.
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: '#/components/schemas/AuthenticatedUser' }
+        '401':
+          description: Acceso ausente o inválido, sesión ajena o no vigente, o usuario no disponible.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Rol o suscripción fuera de los valores admitidos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/AuthFailure' }
   /api/health:
     get:
       tags:
@@ -796,6 +895,47 @@ paths:
           format: uuid
           example: 550e8400-e29b-41d4-a716-446655440000
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: trainflow_access
+      description: JWT HttpOnly de 15 minutos vinculado a user_sessions.
+  headers:
+    SessionCookies:
+      description: >-
+        Tres cabeceras Set-Cookie con Path=/, SameSite=Lax y Secure solo en producción.
+        trainflow_access (JWT HttpOnly, 900 s), trainflow_refresh (opaco HttpOnly,
+        604800 s) y trainflow_csrf (legible por el cliente, 604800 s).
+      schema: { type: string }
+    RateLimit:
+      description: Cuota restante y tiempo hasta el reinicio.
+      schema: { type: string }
+    RatePolicy:
+      description: Límite y ventana aplicables.
+      schema: { type: string }
+  responses:
+    AuthLimit:
+      description: Demasiados intentos.
+      headers:
+        RateLimit: { $ref: '#/components/headers/RateLimit' }
+        RateLimit-Policy: { $ref: '#/components/headers/RatePolicy' }
+        Retry-After:
+          description: Segundos hasta el reinicio.
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    AuthFailure:
+      description: Error interno de autenticación.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    CsrfFailure:
+      description: Cookie o cabecera CSRF ausente, vacía o distinta.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
   parameters:
     RefreshTokenCookie:
       name: trainflow_refresh
@@ -818,8 +958,31 @@ components:
       description: Debe coincidir con la cookie trainflow_csrf.
       schema:
         type: string
-        example: csrf-example-token
   schemas:
+    AuthenticatedUser:
+      type: object
+      required: [id, username, role, subscription_type]
+      properties:
+        id: { type: string, format: uuid }
+        username: { type: string }
+        role: { type: string, enum: [user, admin] }
+        subscription_type: { type: string, enum: [free, premium] }
+    SessionResponse:
+      type: object
+      required: [message, user]
+      properties:
+        message: { type: string }
+        user:
+          allOf:
+          - $ref: '#/components/schemas/AuthenticatedUser'
+          - type: object
+            properties:
+              email: { type: string, format: email }
+              profile_image_url: { type: string, nullable: true }
+              is_active: { type: boolean }
+              email_verified: { type: boolean }
+              created_at: { type: string, format: date-time }
+              updated_at: { type: string, format: date-time }
     CreatePlan:
       type: object
       properties:

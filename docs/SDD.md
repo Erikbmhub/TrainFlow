@@ -1,6 +1,6 @@
 # TrainFlow — Especificación maestra de desarrollo (SDD)
 
-**Versión:** 1.2.0 · **Fecha de corte:** 11/12/2026 · **Responsable:** Erik Buitrago Martín
+**Versión:** 1.3.0 · **Fecha de corte:** 12/12/2026 · **Responsable:** Erik Buitrago Martín
 
 > Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar, comprobar mediante criterios de aceptación y mantener las decisiones versionadas. El código, las migraciones, los tests y el estado real de Git prevalecen sobre cualquier descripción desactualizada. Este documento no contiene credenciales.
 
@@ -117,7 +117,8 @@ MVP inicial reducido a cinco tablas; modelos históricos de 13 y 23 tablas son p
 | exercises | UUID; catálogo, músculos, equipo, dificultad, tracking, recursos y origen |
 | workout_exercises | UUID; workout_id y exercise_id FK; objetivos, bloques, orden, series, descanso, tempo |
 | exercise_history | UUID; workout_exercise_id FK; session_uuid agrupa ejecución (no FK), serie, peso, reps, tiempo, distancia, RPE, fecha |
-| users | UUID; identidad, autenticación futura, perfil, rol y suscripción; sin FK hasta TF-039 |
+| users | UUID, identidad, perfil, rol y suscripción. Sin relación con planes hasta TF-056 |
+| user_sessions | UUID, user_id FK, token_hash único, expiración, revocación y metadatos de cliente |
 
 ```mermaid
 erDiagram
@@ -125,6 +126,7 @@ erDiagram
     WORKOUTS ||--o{ WORKOUT_EXERCISES : programa
     EXERCISES ||--o{ WORKOUT_EXERCISES : referencia
     WORKOUT_EXERCISES ||--o{ EXERCISE_HISTORY : registra
+    USERS ||--o{ USER_SESSIONS : mantiene
     USERS {
         uuid id PK
         varchar username
@@ -132,7 +134,7 @@ erDiagram
     }
 ```
 
-Cuatro relaciones 1:N; `workout_exercises` resuelve N:M entre workouts y exercises. Asociaciones existentes: ON UPDATE CASCADE, ON DELETE RESTRICT según README. No añadir users→plans hasta diseñar migración de datos existentes y aislamiento. `SequelizeMeta` registra migraciones; no es tabla de negocio.
+Cinco relaciones 1:N. `workout_exercises` resuelve N:M entre workouts y exercises. Asociaciones deportivas (la FK de sesiones usa borrado en cascada): ON UPDATE CASCADE, ON DELETE RESTRICT según README. No añadir users→plans hasta diseñar migración de datos existentes y aislamiento. `SequelizeMeta` registra migraciones; no es tabla de negocio.
 
 ### TF-036: contrato de users
 
@@ -160,13 +162,13 @@ Reglas:
 - Sequelize `defaultScope` excluye password_hash/google_id; `withPassword` incluye hash y excluye google_id; `toJSON()` elimina ambos. No son una frontera de autorización: consultas raw, objetos directos o unscoped requieren revisión. No devolver hashes en respuestas ni logs.
 - `updated_at` lo gestiona Sequelize en actualizaciones ORM; no se ha creado trigger SQL para actualizaciones directas.
 - 17 restricciones observadas: 9 NOT NULL, 5 CHECK, 2 UNIQUE, 1 PK. Cuatro índices únicos btree: `users_pkey`, `users_email_key`, `users_google_id_key`, `users_username_lower_unique_idx`.
-- Migración `20261210164026-create-users.cjs`: up transaccional, down elimina users. Modelo `src/models/user.model.js`; exportado en `associations.js`, aún sin relaciones.
+- Migración `20261210164026-create-users.cjs`: up transaccional, down elimina users. Modelo `src/models/user.model.js`; exportado en `associations.js`, sin relaciones en TF-036.
 
 ## 7. Reglas deportivas y producto
 
 - Generación de planes según gender (male/female), goal (strength/hybrid), days_per_cycle (3/4), session_minutes (60/90). Ocho plantillas según objetivo, frecuencia y duración; sexo se registra como parámetro.
 - `session_minutes` representa la duración planificada en minutos. OpenAPI lo declara en la solicitud de creación y en el esquema de respuesta del plan. El validador admite 60 o 90 y convierte el valor a entero. El generador lo usa para elegir la plantilla y persistir el atributo `TrainingPlan.session_minutes` en la columna del mismo nombre. `session_duration` era una denominación documental sin campo asociado. Por separado, `duration_seconds` registra el tiempo realizado en una serie cuando el tipo de seguimiento lo requiere.
-- Único plan activo global en demo actual; pausa/reanudación conservan progreso. Estados active/paused/completed/abandoned contemplados según README previo; comprobar validadores y UI antes de ampliar. TF-039 debe convertir unicidad global en unicidad por usuario, sin fugas de datos.
+- Único plan activo global en demo actual; pausa/reanudación conservan progreso. Estados active/paused/completed/abandoned contemplados según README previo; comprobar validadores y UI antes de ampliar. TF-056 debe convertir unicidad global en unicidad por usuario, sin fugas de datos.
 - Orden por día y bloques warmup/power/main/accessory/conditioning; selección de ejercicios según plantilla y catálogo. Desbloqueo progresivo y avance por ciclos; recuperar sesiones pendientes y últimos registros.
 - Registro según tracking del ejercicio: peso, repeticiones, tiempo y/o distancia; RPE obligatorio 1–10. Historial agrupado por session_uuid, progreso calculado a partir de series.
 - Objetivo futuro: demo sin registro, free/premium con cuenta, permisos de administrador independientes de suscripción. Límites concretos y monetización aún por especificar.
@@ -190,7 +192,7 @@ README previo documenta los endpoints/operaciones del MVP; la autenticación añ
 | /api/workout-exercises/:id/history | GET historial programado |
 | /api/exercises/:id/history | GET historial global |
 
-Fuente de contrato real: rutas, validadores y OpenAPI (`/api-docs`, `/api-docs.json`). TF-037/TF-038 añaden las rutas de autenticación descritas en README; TF-039/TF-040 añadirán autorización de recursos e integración frontend.
+Fuente de contrato real: rutas, validadores y OpenAPI (`/api-docs`, `/api-docs.json`). TF-037/TF-038 añaden las rutas de autenticación descritas en README; TF-056 y el bloque posterior de React añadirán autorización de recursos e integración frontend.
 
 ## 9. Catálogo, visuales y diseño
 
@@ -207,15 +209,15 @@ Implementado: validación backend, Helmet/CORS, separación de entornos, protecc
 
 La referencia técnica para diseño y verificación es [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/). La directriz aprobada incluye Argon2id para hashes de contraseña, JWT de acceso y cookies HttpOnly y Secure con SameSite adecuado al despliegue. TF-038 concreta access tokens de 15 minutos, refresh tokens opacos rotatorios de 7 días, expiración, revocación y CSRF.
 
-Los controles requeridos incluyen protección frente a CSRF, XSS, inyección SQL y fuerza bruta, rate limiting en rutas sensibles, validación de servidor, Helmet, CORS y HTTPS/TLS. La autorización del servidor aplica roles y propiedad del recurso, con aislamiento completo de planes, entrenamientos e historial. Verificar los controles con pruebas automatizadas positivas y negativas, incluidas operaciones sobre recursos propios y ajenos. El cliente no puede conceder roles, suscripción ni propiedad.
+Los controles requeridos incluyen protección frente a CSRF, XSS, inyección SQL y fuerza bruta, rate limiting en rutas sensibles, validación de servidor, Helmet, CORS y HTTPS/TLS. La autorización del servidor deberá aplicar roles y propiedad del recurso, con aislamiento completo de planes, entrenamientos e historial. Verificar los controles con pruebas automatizadas positivas y negativas, incluidas operaciones sobre recursos propios y ajenos. El cliente no puede conceder roles, suscripción ni propiedad.
 
 Verificación de correo y recuperación segura de contraseñas corresponden a TF-051. Google OAuth (TF-045) y MFA/passkeys (TF-052) son ampliaciones previstas. Almacenar los verificadores de contraseña como hashes Argon2id y mantener fuera del almacenamiento las contraseñas en claro o cifradas de forma reversible. Mantener los tokens fuera de localStorage y las contraseñas, hashes y secretos fuera de respuestas y logs. Definir asimismo auditoría y protección de datos, y revisar CORS, HTTPS, cookies y licencias en el despliegue real.
 
 ### Diseño de autenticación aprobado e implementado parcialmente
 
-- TF-037: registro/login, Argon2id y verificación de contraseña, validación de entradas, errores genéricos ante credenciales incorrectas, protección de fuerza bruta y enumeración. Implementado en la rama de trabajo; no guardar contraseñas originales ni hashes ficticios en cuentas reales.
-- TF-038: access JWT de 15 minutos en cookie HttpOnly y refresh token opaco rotatorio de 7 días, almacenado únicamente como hash en `user_sessions`. `POST /api/auth/refresh` rota la sesión y `POST /api/auth/logout` la revoca. Ambas operaciones exigen un token CSRF en cookie y cabecera. `Secure` se activa en producción y CORS admite credenciales solo desde `FRONTEND_URL`.
-- TF-039: autorización en servidor por propietario del recurso, roles y suscripción, un plan activo por usuario; pruebas cruzadas de acceso a datos ajenos. No publicar un login que deje rutas privadas sin proteger.
+- TF-037: registro/login, Argon2id y verificación de contraseña, validación de entradas, errores genéricos ante credenciales incorrectas, protección de fuerza bruta y enumeración. Integrado en develop; no guardar contraseñas originales ni hashes ficticios en cuentas reales.
+- TF-037 y PR #28 establecen sesiones y CSRF. TF-038 vincula el acceso a la sesión y añade comprobaciones de identidad y rol. CORS permite credenciales para `FRONTEND_URL` con alternativa local `http://localhost:5173`.
+- TF-056 debe aplicar autorización por propietario y un plan activo por usuario. Probar accesos cruzados antes de publicar datos privados.
 - TF-045 Google OAuth/OIDC; TF-051 verificación y recuperación por email; TF-052 MFA/passkeys. Revisar requisitos mínimos de lanzamiento antes de publicar usuarios reales.
 
 ### TF-037 · Registro y login
@@ -225,15 +227,44 @@ Verificación de correo y recuperación segura de contraseñas corresponden a TF
 - Las respuestas públicas no incluyen `password_hash` ni `google_id`. El login devuelve un error genérico ante credenciales incorrectas. Los roles y suscripciones no se aceptan desde el cliente.
 - Dependencias incorporadas: `argon2`, `jsonwebtoken`, `express-rate-limit` y `@types/express`. `JWT_SECRET` se documenta en `backend/.env.example` y debe tener al menos 32 caracteres.
 - Validación real del cierre: 52/52 pruebas ordinarias y `npm run typecheck` pasaron. La evidencia previa de integración es 18/18 en Neon development; no se repitió en esta sesión por falta de `backend/.env`.
-- Pendiente: conectar el frontend y proteger las rutas de negocio en TF-039/TF-040. Google OAuth corresponde a TF-045; verificación de email y recuperación corresponden a TF-051.
+- Pendiente: conectar el frontend y proteger las rutas de negocio en TF-056 y el bloque posterior de React. Google OAuth corresponde a TF-045; verificación de email y recuperación corresponden a TF-051.
 
+### TF-038 · Autorización y seguridad · 12/12/2026
+
+**Objetivo y alcance.** Comprobar la identidad y los permisos vigentes en cada petición protegida, invalidar accesos de sesiones revocadas y evitar dos renovaciones válidas del mismo token. Mantener compatibilidad con JavaScript y evitar credenciales en JSON. La autorización deportiva queda fuera del bloque.
+
+**Contratos bajo `/api/auth`.** Véase [OpenAPI](../backend/src/docs/openapi.yaml) para cuerpos, cabeceras y errores. POST register (201, 5 solicitudes/hora por IP) y login (200, 10/15 minutos por IP) aplican límites antes de validar y responden 429 al superarlos. Registro crea usuario y sesión en una transacción. POST refresh (200) comparte con ambos la respuesta `{ message, user }` del modelo serializado sin hash ni Google ID. GET me (200, `Cache-Control: no-store`) devuelve solo `{ user: { id, username, role, subscription_type } }`. El identificador de sesión es interno.
+
+**Sesión.** JWT HS256 de 15 minutos, emisor `trainflow-api`, audiencia `trainflow-web`. Las cookies `trainflow_access` y `trainflow_refresh` son HttpOnly. La renovación opaca aleatoria dura siete días y se persiste como SHA-256. La cookie legible `trainflow_csrf` dura siete días. Todas usan Path=/, SameSite=Lax y Secure en producción. POST refresh y logout requieren cookie y cabecera `X-CSRF-Token` no vacías e iguales. Se comprueba tipo y longitud UTF-8 antes de `crypto.timingSafeEqual` para evitar excepciones por buffers desiguales (403).
+
+**Atomicidad y revocación.** Refresh bloquea la fila vigente por hash con `LOCK.UPDATE`, verifica usuario activo, revoca la sesión, crea otra y genera acceso, renovación y CSRF en una transacción Sequelize. Un fallo revierte la rotación. Tras confirmar, la renovación anterior falla (401) y el JWT previo pierde acceso en la siguiente comprobación. POST logout con CSRF revoca por hash si recibe el refresh y expira las tres cookies al finalizar correctamente (204). Sin refresh no identifica una sesión que revocar.
+
+**Identidad y permisos.** `requireAuth` verifica firma, algoritmo, emisor, audiencia, expiración y UUID de `sub` y `sid`. Consulta la sesión propia vigente y el usuario activo antes de construir `req.user` con rol y suscripción actuales de PostgreSQL. Rechaza identidad o sesión inválida (401), valores de permisos desconocidos (403) y errores internos (500). `requireRole(...roles)` exige identidad (401) y uno de los roles permitidos (403 si falta). Premium no implica admin. La política deportiva prevista permite al administrador entrenar sin Premium. La comprobación administrativa se realiza en una aplicación Express de pruebas.
+
+**Archivos en backend.** Nuevos `src/middlewares/{auth,authorize}.middleware.ts` y `src/types/{auth.types.ts,express.d.ts}` para tipar identidad y ampliar Express. `package.json` y `package-lock.json` incorporan `@types/jsonwebtoken` como dependencia de desarrollo. Siguen en JS `src/services/auth.service.js`, `src/controllers/auth.controller.js`, `src/routes/auth.routes.js` y `src/middlewares/csrf.middleware.js`. Sin cambio de esquema. Documentación en OpenAPI, README, AGENTS y este SDD.
+
+**Aceptación y evidencia de Erik.** El 12/12/2026 pasaron `npm run typecheck`, `npm test` (78/78 unitarias, HTTP y Swagger), `npm run test:integration` (30/30 en PostgreSQL) y `git diff --check` (solo advertencias LF/CRLF en documentación). Total de 108/108, sin fallos ni omisiones. Las 38 pruebas nuevas sobre las 70 anteriores equivalen a un aumento del 54,3 % en el recuento, sin medir cobertura de código.
+
+- Nuevo `tests/auth.middleware.test.js` (15) con dobles de prueba. Verifica JWT ausente, inválido, caducado o sin sid válido, sesiones ajenas, revocadas o caducadas, usuarios ausentes o inactivos, identidad válida y prevalencia del rol en BD.
+- Ampliados `tests/auth.security.test.js` (8, cinco nuevas) para cookies y CSRF incorrecto o malformado y `tests/auth.service.test.js` (2) para el JWT asociado a sesión.
+- Nuevo `tests/integration/auth.integration.js` (12 más las 18 anteriores). Verifica identidad, denegación a usuarios free y premium, acceso admin y retirada del rol, logout, rechazo de tokens anteriores, una sola renovación concurrente y rollback ante fallo de firma. Usuarios temporales en Neon development y limpieza en `finally`. Se reorganizaron las pruebas al superar diez logins sin modificar el limitador. Los archivos se ejecutan en serie.
+
+**Swagger resuelto.** `backend/src/config/swagger.js` carga directamente `src/docs/openapi.yaml` con `readFileSync()` y `js-yaml@4.3.3` como dependencia directa. El YAML es la fuente única de `/api-docs.json` y de `/api-docs` con `swagger-ui-express`. Erik registró la retirada de 14 paquetes al desinstalar `swagger-jsdoc`. Las 17 rutas pasan la validación estricta sin metadatos dentro de `paths`. Las cinco pruebas nuevas de `tests/swagger.test.js` usan `@apidevtools/swagger-parser@12.1.0` de desarrollo y verifican OpenAPI 3.0.3, estructura de rutas, cinco operaciones de autenticación, seguridad por cookie y ausencia de la ruta temporal de administración.
+
+**Controlador reforzado.** Se sustituyeron los objetos completos de error por mensajes controlados. `baseCookieOptions()` centraliza los atributos comunes y `clearSessionCookies()` llama a `clearCookie()` sin `maxAge`. Logout captura errores inesperados y responde 500 con `{"message":"No se pudo cerrar la sesión."}`. La prueba añadida a `tests/auth.routes.test.js` simula un fallo de PostgreSQL al revocar y verifica que no se confirma el cierre, no se envía `Set-Cookie` y el detalle interno no aparece en la respuesta ni en el log.
+
+**Dependencias · Riesgo residual del 12/12/2026.** Erik notificó siete vulnerabilidades moderadas con `npm audit`, dos de ellas presentes con `npm audit --omit=dev`. Ninguna alta ni crítica en esos informes. En desarrollo afectan a sequelize-cli, js-beautify, glob, editorconfig y minimatch. En producción afectan a Sequelize 6.37.8 y su dependencia transitiva uuid 8.3.2. El [aviso de uuid](https://github.com/uuidjs/uuid/security/advisories/GHSA-w5hq-g745-h8pq) afecta a v3, v5 y v6 cuando se proporciona un buffer. Los siete modelos usan UUIDV4. No se detectaron llamadas directas afectadas en el código revisado, aunque podrían existir usos internos en dependencias.
+
+**Decisión técnica.** Mantener versiones por compatibilidad y estabilidad, sin ejecutar `npm audit fix --force` ni degradar Sequelize. Los avisos siguen abiertos. Queda pendiente una tarea de mantenimiento para reevaluarlos antes del despliegue comercial y revisar las advertencias de scripts de instalación de Argon2 y `@scarf/scarf` en instalaciones reproducibles.
+
+**Mejoras posteriores.** Acordar campos explícitos por operación antes de React. Evaluar CSRF firmado y vinculado a sesión, pues hoy solo se compara el par. Revisar el proxy y sustituir contadores en memoria por almacenamiento compartido al escalar. Aislar credenciales y base de pruebas más allá de la guarda de hostname. Los resultados no constituyen una auditoría ni habilitan el lanzamiento comercial.
 ## 11. Testing y criterios de aceptación
 
 Desde backend:
 
 ```bash
 npm test                    # node --test tests/*.test.js
-npm run test:integration    # node --test tests/integration/user.integration.js
+npm run test:integration    # node --test --test-concurrency=1 tests/integration/*.integration.js
 npm run db:status
 ```
 
@@ -259,10 +290,10 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | TF-036 | Modelo users, migración y testing | Integrado en develop (PR #22); Completado en Trello |
 | TF-054 | Infraestructura mínima de TypeScript en backend | Integrada en develop (PR #25); Completado en Trello |
 | TF-055 | Conversión gradual backend | Evolución incremental; fuera de la ruta crítica del núcleo multiusuario |
-| TF-037 | Registro, login, sesiones, cookies y CSRF | Implementada en `feature/TF-037-consolidacion-auth`; pendiente de revisión e integración |
-| TF-038 | Autorización, cookies y CSRF | Implementada en rama de trabajo; migración aplicada en development |
-| TF-039 | Usuarios→planes, aislamiento y plan activo por usuario | Pendiente |
-| TF-040 | Login y perfil React | Pendiente |
+| TF-037 | Registro y login | Consolidación integrada por PR #30 (`40195c7`) |
+| TF-038 | Autorización y seguridad | Implementada y validada en rama, pendiente de integración y cierre |
+| TF-039 | Sustitución de ejercicios | Fuera del bloque activo |
+| TF-040 | Progresión automática de cargas | Fuera del bloque activo |
 | TF-041 | Modo demo | Pendiente |
 | TF-042 | Free/premium | Pendiente |
 | TF-043 | Administración | Pendiente |
@@ -275,7 +306,7 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | TF-050 | Rebranding | Pendiente de verificación |
 | TF-051 | Verificación de email y recuperación | Pendiente |
 | TF-052 | MFA/passkeys | Pendiente |
-| TF-056 | Configuración TypeScript frontend | Pendiente |
+| TF-056 | Propiedad y aislamiento de datos por usuario | Siguiente prioridad tras TF-038 |
 | TF-057 | Conversión gradual frontend | Pendiente |
 | TF-058 | Contratos API | Pendiente |
 
@@ -293,24 +324,27 @@ El roadmap no supone que todas las tarjetas estén creadas o aprobadas en Trello
 
 ## 14. Punto de continuidad (actualizar por hito)
 
-- Última revisión documental: 11/12/2026. Base de TF-054 verificada en Git: `develop` y la referencia local `origin/develop` apuntaban a `92b2e28`, con el directorio limpio antes de crear la rama de trabajo.
+**12/12/2026 · [TF-038](https://trello.com/c/FwE1cYEP) abierta.** `feature/TF-038-autorizacion-seguridad` y `develop` locales parten de `40195c7` (PR #30). Cambios locales de implementación, pruebas y documentación sin commit, incluidos archivos nuevos sin seguimiento. Excluir `.vscode/`. Implementación, validación y consolidación documental completadas. Swagger y controlador corregidos. Riesgo residual de dependencias registrado en la sección 10. Pendientes revisión final, commit, push, PR, integración en `develop` y cierre en Trello. En esta revisión pasaron typecheck y las 78 pruebas ordinarias. Las 30 de integración proceden de la ejecución comunicada por Erik.
+
+**Siguiente bloque aprobado.** [TF-056](https://trello.com/c/HN87tKzf) sustituye la antigua referencia a TF-039 para aislamiento y la asignación previa de TF-056 a TypeScript frontend. Diseñar el tratamiento de datos históricos antes de la FK usuario-plan, sin asignaciones arbitrarias ni borrado sin autorización. Proteger endpoints deportivos y filtrar lecturas y escrituras por identidad autenticada, garantizar un plan activo por usuario y probar acceso propio y cruzado con dos cuentas. Después abordar registro, login, gestión de sesiones, rutas protegidas y perfil React.
+
+### Antecedentes hasta el 11/12/2026
+
+- Base de TF-054 verificada en Git con `develop` y `origin/develop` locales en `92b2e28` antes de iniciar la rama.
 - TF-036: cierre técnico confirmado en `develop`, commit `164c08f`, merge `30655a3` y PR #22. Entregables: modelo y migración de `users` (12 columnas, 17 restricciones y 4 índices), exportación sin relaciones y pruebas descritas en la sección 11. El 11/12/2026 se verificó la [tarjeta TF-036](https://trello.com/c/QfP2VcyD/36-tf-036-modelo-y-migraci%C3%B3n-de-usuarios) en la lista Completado.
 - Mantenimiento documental: PR #23 integrada en `develop` mediante el merge `e7b474d` (commit documental `b7d59f7`). La consolidación de README y SDD se integró mediante la PR #24 (merge `92b2e28`).
 - Pruebas y base de datos: resultados locales de TF-054 en la sección 13. Una invocación directa de `node --test` desde la raíz puede fallar en el test del modelo porque `dotenv` resuelve `.env` desde el directorio de trabajo y la inicialización de Sequelize necesita `DATABASE_URL`. El script de npm delega en el paquete `backend`. Los 17 resultados de integración son históricos. El `db:status` final y el recuento global posterior a los últimos tests siguen pendientes de evidencia.
 - Producción: TF-036 no consta integrada en `main`. Erik confirmó el cambio de Render a `main` durante TF-053. Quedan pendientes reconfirmar la rama y el host de Neon configurados en Render y definir el procedimiento de migraciones de producción.
 - Se conserva `stash@{0}` de TF-036. Verificar el contenido recuperado antes de plantear su eliminación.
 - TF-054 se integró en `develop` mediante la PR #25 (merge `4639cfa`) y figura en Completado en Trello.
-- Tarjeta activa: cierre documental de TF-037 en `feature/TF-037-consolidacion-auth`; pendiente de revisión e integración. La conexión del frontend y autorización de recursos siguen pendientes.
 
-### Actualización TF-038 · 11/12/2026
+### Antecedente de TF-038 · Sesiones y CSRF · 11/12/2026
 
 - Decisión aprobada: access JWT de 15 minutos en cookie HttpOnly y refresh token opaco rotatorio de 7 días, almacenado únicamente como hash en `user_sessions`.
 - Integrado en `develop` mediante la PR #28 (`2c0a6b8`), procedente de `feature/TF-036-users-actualizada`: sesiones, logout, refresh, cookies separadas y middleware CSRF.
 - La migración `20261211120000-create-user-sessions.cjs` está aplicada (`up`) en Neon `development`. Producción no se ha modificado.
 - Validación real: 40 tests ordinarios, 17 tests de integración de usuarios, typecheck y `git diff --check`, sin fallos.
-- Pendiente: revisión final, commit/PR, integración del frontend y autorización de planes por usuario en TF-039/TF-040.
-
-La implementación inicial de TF-037 quedó integrada en `develop` mediante la PR #27 (`00f6266`). La consolidación actual de TF-037 permanece pendiente de integración en `feature/TF-037-consolidacion-auth`.
+- La PR #27 (`00f6266`) integró el registro y login iniciales. La PR #30 completó la consolidación de TF-037.
 
 ## 15. Protocolo para retomar con una IA
 
@@ -343,9 +377,9 @@ Si es necesario, `git fetch origin` y comparar ramas; no cambiar de rama ni hace
 
 **Mantenimiento:** al cerrar una tarjeta, actualizar alcance real, criterios satisfechos, resultados de tests, decisiones, pendientes y punto de recuperación. No almacenar secretos, datos personales de terceros ni transcripciones innecesarias. Este documento es una reconstrucción de decisiones conocidas, no una transcripción exhaustiva de todos los prompts históricos.
 
-## Anexo de cierre TF-037 · 12/12/2026
+## Anexo histórico de cierre TF-037 · 12/12/2026
 
-Este anexo actualiza el estado anterior sin eliminar su histórico. La rama revisada es `feature/TF-037-consolidacion-auth` y queda pendiente de revisión e integración; no se ha realizado commit, push ni merge.
+Este anexo conserva el estado previo a la PR #30. El estado vigente figura en la sección 14. La rama revisada es `feature/TF-037-consolidacion-auth` y queda pendiente de revisión e integración; no se ha realizado commit, push ni merge.
 
 ### Alcance confirmado
 
@@ -373,10 +407,10 @@ Está prohibido guardar credenciales, JWT o refresh tokens en `localStorage`, `s
 
 Las actividades complementarias (spinning, Body Pump, running, natación, pádel, cross training, yoga/pilates y otras) se registran como propuesta futura. Deben aparecer en historial/calendario, no avanzar el día ni ciclo del plan y poder registrarse sin plan activo. `complementary_activities` es una propuesta preliminar, no una decisión de arquitectura. El historial futuro también requiere calendario, filtros, evolución de pesos/repeticiones/RPE, volumen, frecuencia y comparativas.
 
-## Corrección histórica y decisiones finales de TF-037 · 12/12/2026
+## Corrección histórica y decisiones de TF-037 previas a la PR #30 · 12/12/2026
 
-La revisión de `git log` confirma que la implementación inicial de TF-037 se integró mediante el merge de la PR #27 (`00f6266`, procedente de `feature/TF-037-auth`). Los cambios iniciales de sesiones y CSRF se integraron mediante la PR #28 (`2c0a6b8`, con `5996a98`) y están presentes en `develop`. La consolidación actual de TF-037 en `feature/TF-037-consolidacion-auth` es el bloque pendiente de integración. No se asignarán identificadores de Trello a futuras funcionalidades sin contrastar primero las tarjetas reales.
+La revisión de `git log` confirma que la implementación inicial de TF-037 se integró mediante el merge de la PR #27 (`00f6266`, procedente de `feature/TF-037-auth`). Los cambios iniciales de sesiones y CSRF se integraron mediante la PR #28 (`2c0a6b8`, con `5996a98`) y están presentes en `develop`. En ese momento faltaba integrar la consolidación de TF-037, posteriormente incorporada mediante la PR #30. No se asignarán identificadores de Trello a futuras funcionalidades sin contrastar primero las tarjetas reales.
 
 Los planes de entrenamiento, entrenamientos asociados e historiales deportivos anteriores a la implantación del sistema multiusuario son datos de prueba desechables. Su futura eliminación requerirá autorización expresa y comprobación del entorno Neon antes de ejecutar cualquier operación. Se conservarán los usuarios autorizados que Erik decida mantener, el catálogo de ejercicios, las imágenes, las migraciones y la estructura. No se ha eliminado ningún dato en esta sesión.
 
-Quedan pendientes la revisión de concurrencia y atomicidad de la rotación del refresh token, la revisión del mecanismo CSRF y su vinculación con la sesión, la invalidación inmediata de access tokens de sesiones revocadas y la revisión del rate limiting detrás del proxy de producción. Estos puntos no se implementan en esta corrección documental.
+En el cierre de TF-037 quedaban pendientes la revisión de concurrencia y atomicidad de la rotación del refresh token, la revisión del mecanismo CSRF y su vinculación con la sesión, la invalidación inmediata de access tokens de sesiones revocadas y la revisión del rate limiting detrás del proxy de producción. Estos puntos no se implementan en esta corrección documental.

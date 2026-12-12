@@ -37,10 +37,12 @@ const publicUser = (user) => {
   return values;
 };
 
-const createAccessToken = (user) =>
+// Generamos un token de acceso vinculado a una sesión.
+const createAccessToken = (user, sessionId) =>
   jwt.sign(
     {
       sub: user.id,
+      sid: sessionId,
       username: user.username,
       role: user.role,
     },
@@ -56,10 +58,12 @@ const createAccessToken = (user) =>
 const hashRefreshToken = (token) =>
   crypto.createHash("sha256").update(token).digest("hex");
 
+// Creamos una sesión de autenticación.
 const createSession = async (user, metadata = {}, transaction) => {
   const refreshToken = crypto.randomBytes(32).toString("base64url");
   const csrfToken = crypto.randomBytes(32).toString("base64url");
-  await UserSession.create(
+
+  const session = await UserSession.create(
     {
       user_id: user.id,
       token_hash: hashRefreshToken(refreshToken),
@@ -69,30 +73,49 @@ const createSession = async (user, metadata = {}, transaction) => {
     },
     { transaction },
   );
-  return { refreshToken, csrfToken };
+
+  return {
+    sessionId: session.id,
+    refreshToken,
+    csrfToken,
+  };
 };
 
+// Renovamos la sesión mediante una transacción.
 const rotateSession = async (refreshToken, metadata = {}) => {
-  const session = await UserSession.findOne({
-    where: {
-      token_hash: hashRefreshToken(refreshToken || ""),
-      revoked_at: null,
-      expires_at: { [Op.gt]: new Date() },
-    },
-    include: [{ model: User, as: "user" }],
+  return sequelize.transaction(async (transaction) => {
+    const session = await UserSession.findOne({
+      where: {
+        token_hash: hashRefreshToken(refreshToken || ""),
+        revoked_at: null,
+        expires_at: { [Op.gt]: new Date() },
+      },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    const user = session
+      ? await User.findByPk(session.user_id, { transaction })
+      : null;
+
+    if (!session || !user?.is_active) {
+      const error = new Error("Sesión no válida.");
+      error.code = "INVALID_SESSION";
+      throw error;
+    }
+
+    // Revocamos la sesión anterior.
+    await session.update({ revoked_at: new Date() }, { transaction });
+
+    // Creamos una nueva sesión.
+    const next = await createSession(user, metadata, transaction);
+
+    return {
+      user: publicUser(user),
+      accessToken: createAccessToken(user, next.sessionId),
+      ...next,
+    };
   });
-  if (!session || !session.user?.is_active) {
-    const error = new Error("Sesión no válida.");
-    error.code = "INVALID_SESSION";
-    throw error;
-  }
-  await session.update({ revoked_at: new Date() });
-  const next = await createSession(session.user, metadata);
-  return {
-    user: publicUser(session.user),
-    accessToken: createAccessToken(session.user),
-    ...next,
-  };
 };
 
 const revokeSession = async (refreshToken) => {
@@ -108,13 +131,19 @@ const register = async ({ username, email, password }, metadata) => {
 
   return sequelize.transaction(async (transaction) => {
     const user = await User.create(
-      { username, email, password_hash },
+      {
+        username,
+        email,
+        password_hash,
+        role: "user",
+        subscription_type: "free",
+      },
       { transaction },
     );
 
-    const accessToken = createAccessToken(user);
-
     const session = await createSession(user, metadata, transaction);
+
+    const accessToken = createAccessToken(user, session.sessionId);
 
     return {
       user: publicUser(user),
@@ -146,10 +175,12 @@ const login = async ({ identifier, password }, metadata) => {
     throw error;
   }
 
+  const session = await createSession(user, metadata);
+
   return {
     user: publicUser(user),
-    accessToken: createAccessToken(user),
-    ...(await createSession(user, metadata)),
+    accessToken: createAccessToken(user, session.sessionId),
+    ...session,
   };
 };
 
