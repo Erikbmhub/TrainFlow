@@ -35,3 +35,80 @@ test("POST /api/auth/login - Rechaza credenciales con formato inválido", async 
   assert.equal(response.status, 400);
   assert.equal(response.body.message, "Los datos enviados no son válidos.");
 });
+
+test("POST /api/auth/register - Rechaza tipos de datos incorrectos", async () => {
+  const response = await request(app)
+    .post("/api/auth/register")
+    .send({
+      username: 123,
+      email: [],
+      password: ["Abcdef12"],
+    });
+
+  assert.equal(response.status, 400);
+
+  assert.deepEqual(response.body.errors.map(({ path }) => path).sort(), [
+    "email",
+    "password",
+    "username",
+  ]);
+
+  assert.equal(response.headers["set-cookie"], undefined);
+});
+
+test("POST /api/auth/register - No expone la contraseña en errores", async () => {
+  const password = "Clave con espacios";
+
+  const response = await request(app).post("/api/auth/register").send({
+    username: "Erik_2026",
+    email: "erik@example.com",
+    password,
+  });
+
+  assert.equal(response.status, 400);
+  assert.equal(JSON.stringify(response.body).includes(password), false);
+
+  assert.equal(response.headers["set-cookie"], undefined);
+});
+
+test("POST /api/auth/login - Rechaza una contraseña de tipo array", async () => {
+  const response = await request(app)
+    .post("/api/auth/login")
+    .send({
+      email: "erik@example.com",
+      password: ["Abcdef12"],
+    });
+
+  assert.equal(response.status, 400);
+
+  assert.ok(response.body.errors.some(({ path }) => path === "password"));
+
+  assert.equal(response.headers["set-cookie"], undefined);
+});
+
+test("POST /api/auth/register - Bloquea el exceso de intentos", async () => {
+  let response;
+
+  for (let attempt = 0; attempt < 6; attempt++) {
+    response = await request(app).post("/api/auth/register").send({
+      username: "ab",
+      email: "correo-invalido",
+      password: "corta",
+    });
+
+    if (response.status === 429) {
+      break;
+    }
+
+    assert.equal(response.status, 400);
+  }
+
+  assert.equal(response.status, 429);
+
+  assert.equal(
+    response.body.message,
+    "Demasiados intentos de registro. Inténtalo más tarde.",
+  );
+
+  assert.equal(response.headers["set-cookie"], undefined);
+});

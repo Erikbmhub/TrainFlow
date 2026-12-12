@@ -20,6 +20,12 @@ paths:
       tags:
       - Auth
       summary: Registrar usuario
+      description: >-
+        Registra un usuario con rol user y suscripción free. El username debe
+        tener 3-12 caracteres ASCII, al menos tres letras, y solo letras,
+        números, guiones o guiones bajos. El email se normaliza con trim y
+        minúsculas. La contraseña tiene 8-20 caracteres y no admite espacios
+        en blanco. La operación crea la sesión dentro de una transacción.
       requestBody:
         required: true
         content:
@@ -28,50 +34,111 @@ paths:
               type: object
               required: [username, email, password]
               properties:
-                username: { type: string, minLength: 3, maxLength: 12 }
-                email: { type: string, format: email }
-                password: { type: string, minLength: 8, maxLength: 20, format: password }
+                username:
+                  allOf:
+                  - type: string
+                    minLength: 3
+                    maxLength: 12
+                    pattern: '^[A-Za-z0-9_-]{3,12}$'
+                  - type: string
+                    pattern: '[A-Za-z].*[A-Za-z].*[A-Za-z]'
+                  description: Debe contener al menos tres letras ASCII.
+                  example: AtlasRunner
+                email:
+                  type: string
+                  format: email
+                  maxLength: 255
+                  example: atleta@example.com
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 20
+                  pattern: '^\S{8,20}$'
+                  format: password
+                  example: Fuerte-2026!
       responses:
         '201': { description: Usuario registrado y sesión creada. }
         '400': { description: Datos inválidos. }
         '409': { description: Usuario o email duplicado. }
+        '429': { description: Se superó el límite de cinco intentos por IP cada 60 minutos. }
+        '500': { description: Error interno o configuración JWT inválida. }
   /api/auth/login:
     post:
       tags:
       - Auth
       summary: Iniciar sesión
+      description: >-
+        Acepta identifier con username o email. Se compara sin distinguir
+        mayúsculas y minúsculas; el campo email se conserva temporalmente por
+        compatibilidad y identifier tiene prioridad si ambos se envían. La
+        contraseña conserva mayúsculas y minúsculas.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [email, password]
+              required: [password]
               properties:
-                email: { type: string, format: email }
-                password: { type: string, format: password }
+                identifier:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  example: AtlasRunner
+                email:
+                  type: string
+                  format: email
+                  description: Campo legado compatible; identifier tiene prioridad.
+                  example: atleta@example.com
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                  format: password
+                  example: Fuerte-2026!
+              anyOf:
+              - required: [identifier]
+              - required: [email]
       responses:
         '200': { description: Sesión creada mediante cookies HttpOnly. }
         '401': { description: Credenciales inválidas. }
+        '400': { description: Datos inválidos. }
+        '429': { description: Se superó el límite de diez intentos por IP cada 15 minutos. }
+        '500': { description: Error interno o configuración JWT inválida. }
   /api/auth/refresh:
     post:
       tags:
       - Auth
       summary: Rotar sesión
-      description: Requiere la cookie CSRF y la cabecera X-CSRF-Token coincidentes.
+      description: >-
+        Requiere las cookies trainflow_refresh y trainflow_csrf, además de la
+        cabecera X-CSRF-Token. La cookie trainflow_csrf y la cabecera deben
+        contener el mismo valor. La sesión se rota si el refresh token es válido.
+      parameters:
+      - $ref: '#/components/parameters/RefreshTokenCookie'
+      - $ref: '#/components/parameters/CsrfCookie'
+      - $ref: '#/components/parameters/CsrfToken'
       responses:
         '200': { description: Sesión renovada y refresh token rotado. }
         '401': { description: Sesión inválida o expirada. }
         '403': { description: Token CSRF inválido. }
+        '500': { description: Error interno o configuración JWT inválida. }
   /api/auth/logout:
     post:
       tags:
       - Auth
       summary: Cerrar sesión
-      description: Revoca el refresh token y limpia las cookies. Requiere CSRF.
+      description: >-
+        Requiere la cookie trainflow_csrf y la cabecera X-CSRF-Token con valores
+        coincidentes. La cookie trainflow_refresh se utiliza si está presente
+        para revocar la sesión; el endpoint limpia las tres cookies siempre.
+      parameters:
+      - $ref: '#/components/parameters/CsrfCookie'
+      - $ref: '#/components/parameters/CsrfToken'
       responses:
         '204': { description: Sesión revocada. }
         '403': { description: Token CSRF inválido. }
+        '500': { description: Error interno. }
   /api/health:
     get:
       tags:
@@ -729,6 +796,29 @@ paths:
           format: uuid
           example: 550e8400-e29b-41d4-a716-446655440000
 components:
+  parameters:
+    RefreshTokenCookie:
+      name: trainflow_refresh
+      in: cookie
+      required: true
+      description: Refresh token opaco HttpOnly de la sesión.
+      schema:
+        type: string
+    CsrfCookie:
+      name: trainflow_csrf
+      in: cookie
+      required: true
+      description: Token CSRF accesible para el cliente; debe coincidir con X-CSRF-Token.
+      schema:
+        type: string
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: Debe coincidir con la cookie trainflow_csrf.
+      schema:
+        type: string
+        example: csrf-example-token
   schemas:
     CreatePlan:
       type: object

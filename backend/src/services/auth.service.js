@@ -1,8 +1,9 @@
 import argon2 from "argon2";
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
-import { Op } from "sequelize";
+import { Op, fn, col, where } from "sequelize";
 import { User, UserSession } from "../models/associations.js";
+import { sequelize } from "../config/database.js";
 
 const AUTH_COOKIE_NAME = "trainflow_access";
 const REFRESH_COOKIE_NAME = "trainflow_refresh";
@@ -55,16 +56,19 @@ const createAccessToken = (user) =>
 const hashRefreshToken = (token) =>
   crypto.createHash("sha256").update(token).digest("hex");
 
-const createSession = async (user, metadata = {}) => {
+const createSession = async (user, metadata = {}, transaction) => {
   const refreshToken = crypto.randomBytes(32).toString("base64url");
   const csrfToken = crypto.randomBytes(32).toString("base64url");
-  await UserSession.create({
-    user_id: user.id,
-    token_hash: hashRefreshToken(refreshToken),
-    expires_at: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
-    user_agent: metadata.userAgent?.slice(0, 512) || null,
-    ip_address: metadata.ipAddress?.slice(0, 64) || null,
-  });
+  await UserSession.create(
+    {
+      user_id: user.id,
+      token_hash: hashRefreshToken(refreshToken),
+      expires_at: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
+      user_agent: metadata.userAgent?.slice(0, 512) || null,
+      ip_address: metadata.ipAddress?.slice(0, 64) || null,
+    },
+    { transaction },
+  );
   return { refreshToken, csrfToken };
 };
 
@@ -84,7 +88,11 @@ const rotateSession = async (refreshToken, metadata = {}) => {
   }
   await session.update({ revoked_at: new Date() });
   const next = await createSession(session.user, metadata);
-  return { user: publicUser(session.user), accessToken: createAccessToken(session.user), ...next };
+  return {
+    user: publicUser(session.user),
+    accessToken: createAccessToken(session.user),
+    ...next,
+  };
 };
 
 const revokeSession = async (refreshToken) => {
@@ -97,14 +105,34 @@ const revokeSession = async (refreshToken) => {
 
 const register = async ({ username, email, password }, metadata) => {
   const password_hash = await hashPassword(password);
-  const user = await User.create({ username, email, password_hash });
 
-  return { user: publicUser(user), accessToken: createAccessToken(user), ...await createSession(user, metadata) };
+  return sequelize.transaction(async (transaction) => {
+    const user = await User.create(
+      { username, email, password_hash },
+      { transaction },
+    );
+
+    const accessToken = createAccessToken(user);
+
+    const session = await createSession(user, metadata, transaction);
+
+    return {
+      user: publicUser(user),
+      accessToken,
+      ...session,
+    };
+  });
 };
 
-const login = async ({ email, password }, metadata) => {
+const login = async ({ identifier, password }, metadata) => {
+  const normalizedIdentifier = identifier.trim().toLowerCase();
+
+  const userCondition = normalizedIdentifier.includes("@")
+    ? { email: normalizedIdentifier }
+    : where(fn("LOWER", col("username")), normalizedIdentifier);
+
   const user = await User.scope("withPassword").findOne({
-    where: { email: email.trim().toLowerCase() },
+    where: userCondition,
   });
 
   const validCredentials =
@@ -118,7 +146,11 @@ const login = async ({ email, password }, metadata) => {
     throw error;
   }
 
-  return { user: publicUser(user), accessToken: createAccessToken(user), ...await createSession(user, metadata) };
+  return {
+    user: publicUser(user),
+    accessToken: createAccessToken(user),
+    ...(await createSession(user, metadata)),
+  };
 };
 
 export {
@@ -126,6 +158,7 @@ export {
   REFRESH_COOKIE_NAME,
   REFRESH_TOKEN_TTL_MS,
   ACCESS_TOKEN_TTL,
+  getJwtSecret,
   createAccessToken,
   hashPassword,
   login,

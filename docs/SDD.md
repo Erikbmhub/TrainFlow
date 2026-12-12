@@ -213,7 +213,7 @@ Verificación de correo y recuperación segura de contraseñas corresponden a TF
 
 ### Diseño de autenticación aprobado e implementado parcialmente
 
-- TF-037: registro/login, Argon2id y verificación de contraseña, validación de entradas, errores genéricos ante credenciales incorrectas, protección de fuerza bruta y enumeración. JWT previsto; seleccionar dependencias y parámetros antes de implementar. No guardar contraseñas originales ni hashes ficticios en cuentas reales.
+- TF-037: registro/login, Argon2id y verificación de contraseña, validación de entradas, errores genéricos ante credenciales incorrectas, protección de fuerza bruta y enumeración. Implementado en la rama de trabajo; no guardar contraseñas originales ni hashes ficticios en cuentas reales.
 - TF-038: access JWT de 15 minutos en cookie HttpOnly y refresh token opaco rotatorio de 7 días, almacenado únicamente como hash en `user_sessions`. `POST /api/auth/refresh` rota la sesión y `POST /api/auth/logout` la revoca. Ambas operaciones exigen un token CSRF en cookie y cabecera. `Secure` se activa en producción y CORS admite credenciales solo desde `FRONTEND_URL`.
 - TF-039: autorización en servidor por propietario del recurso, roles y suscripción, un plan activo por usuario; pruebas cruzadas de acceso a datos ajenos. No publicar un login que deje rutas privadas sin proteger.
 - TF-045 Google OAuth/OIDC; TF-051 verificación y recuperación por email; TF-052 MFA/passkeys. Revisar requisitos mínimos de lanzamiento antes de publicar usuarios reales.
@@ -221,10 +221,10 @@ Verificación de correo y recuperación segura de contraseñas corresponden a TF
 ### TF-037 · Registro y login
 
 - Decisión aprobada: el registro solicita `username`, `email` y `password`. La contraseña admite de 8 a 20 caracteres sin espacios en blanco. El username conserva mayúsculas, cumple las reglas ASCII y el email se normaliza a minúsculas.
-- Implementado en `feature/TF-037-auth`: `POST /api/auth/register` y `POST /api/auth/login`, validación HTTP, persistencia mediante `User`, hash Argon2id, verificación de credenciales, JWT HS256 de 15 minutos en cookie HttpOnly y limitación de intentos de login.
+- Implementado en `feature/TF-037-consolidacion-auth`: `POST /api/auth/register` y `POST /api/auth/login`, validación HTTP, persistencia mediante `User`, hash Argon2id, verificación de credenciales, JWT HS256 de 15 minutos en cookie HttpOnly y limitación de intentos de login.
 - Las respuestas públicas no incluyen `password_hash` ni `google_id`. El login devuelve un error genérico ante credenciales incorrectas. Los roles y suscripciones no se aceptan desde el cliente.
 - Dependencias incorporadas: `argon2`, `jsonwebtoken`, `express-rate-limit` y `@types/express`. `JWT_SECRET` se documenta en `backend/.env.example` y debe tener al menos 32 caracteres.
-- Validación real local: `npm test` pasó 37/37 para TF-037 y 40/40 tras TF-038; `npm run typecheck` pasó. La migración de sesiones y los 17 tests de integración de usuarios se validaron en Neon development.
+- Validación real del cierre: 52/52 pruebas ordinarias y `npm run typecheck` pasaron. La evidencia previa de integración es 18/18 en Neon development; no se repitió en esta sesión por falta de `backend/.env`.
 - Pendiente: conectar el frontend y proteger las rutas de negocio en TF-039/TF-040. Google OAuth corresponde a TF-045; verificación de email y recuperación corresponden a TF-051.
 
 ## 11. Testing y criterios de aceptación
@@ -259,7 +259,7 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | TF-036 | Modelo users, migración y testing | Integrado en develop (PR #22); Completado en Trello |
 | TF-054 | Infraestructura mínima de TypeScript en backend | Integrada en develop (PR #25); Completado en Trello |
 | TF-055 | Conversión gradual backend | Evolución incremental; fuera de la ruta crítica del núcleo multiusuario |
-| TF-037 | Registro/login, Argon2id, JWT | Integrada en develop; 37 tests validados |
+| TF-037 | Registro, login, sesiones, cookies y CSRF | Implementada en `feature/TF-037-consolidacion-auth`; pendiente de revisión e integración |
 | TF-038 | Autorización, cookies y CSRF | Implementada en rama de trabajo; migración aplicada en development |
 | TF-039 | Usuarios→planes, aislamiento y plan activo por usuario | Pendiente |
 | TF-040 | Login y perfil React | Pendiente |
@@ -300,17 +300,17 @@ El roadmap no supone que todas las tarjetas estén creadas o aprobadas en Trello
 - Producción: TF-036 no consta integrada en `main`. Erik confirmó el cambio de Render a `main` durante TF-053. Quedan pendientes reconfirmar la rama y el host de Neon configurados en Render y definir el procedimiento de migraciones de producción.
 - Se conserva `stash@{0}` de TF-036. Verificar el contenido recuperado antes de plantear su eliminación.
 - TF-054 se integró en `develop` mediante la PR #25 (merge `4639cfa`) y figura en Completado en Trello.
-- Tarjeta activa: TF-038 en `feature/TF-036-users-actualizada`. TF-037 está integrada en `develop`; TF-038 queda pendiente de revisión final, commit/PR y posterior conexión del frontend y autorización de recursos.
+- Tarjeta activa: cierre documental de TF-037 en `feature/TF-037-consolidacion-auth`; pendiente de revisión e integración. La conexión del frontend y autorización de recursos siguen pendientes.
 
 ### Actualización TF-038 · 11/12/2026
 
 - Decisión aprobada: access JWT de 15 minutos en cookie HttpOnly y refresh token opaco rotatorio de 7 días, almacenado únicamente como hash en `user_sessions`.
-- Implementado en `feature/TF-036-users-actualizada`: sesiones, logout, refresh, cookies separadas y middleware CSRF.
+- Integrado en `develop` mediante la PR #28 (`2c0a6b8`), procedente de `feature/TF-036-users-actualizada`: sesiones, logout, refresh, cookies separadas y middleware CSRF.
 - La migración `20261211120000-create-user-sessions.cjs` está aplicada (`up`) en Neon `development`. Producción no se ha modificado.
 - Validación real: 40 tests ordinarios, 17 tests de integración de usuarios, typecheck y `git diff --check`, sin fallos.
 - Pendiente: revisión final, commit/PR, integración del frontend y autorización de planes por usuario en TF-039/TF-040.
 
-El estado anterior que describía TF-037 como “en desarrollo” queda superado por la integración de `develop`; TF-037 está implementada y validada.
+La implementación inicial de TF-037 quedó integrada en `develop` mediante la PR #27 (`00f6266`). La consolidación actual de TF-037 permanece pendiente de integración en `feature/TF-037-consolidacion-auth`.
 
 ## 15. Protocolo para retomar con una IA
 
@@ -342,3 +342,41 @@ Si es necesario, `git fetch origin` y comparar ramas; no cambiar de rama ni hace
 | 11/12/2026 | Priorizar el núcleo multiusuario, adoptar TypeScript de forma incremental sin dependencia de TF-055 y usar OWASP como referencia de seguridad |
 
 **Mantenimiento:** al cerrar una tarjeta, actualizar alcance real, criterios satisfechos, resultados de tests, decisiones, pendientes y punto de recuperación. No almacenar secretos, datos personales de terceros ni transcripciones innecesarias. Este documento es una reconstrucción de decisiones conocidas, no una transcripción exhaustiva de todos los prompts históricos.
+
+## Anexo de cierre TF-037 · 12/12/2026
+
+Este anexo actualiza el estado anterior sin eliminar su histórico. La rama revisada es `feature/TF-037-consolidacion-auth` y queda pendiente de revisión e integración; no se ha realizado commit, push ni merge.
+
+### Alcance confirmado
+
+- `backend/src/validators/auth.validator.ts` es la fuente principal y `auth.validator.js` el adaptador de Express. Se eliminan reglas duplicadas y se usa `matchedData` para aceptar solo campos autorizados.
+- Registro y login validan antes del controlador; el email se normaliza; `identifier` acepta username o email y `email` se conserva por compatibilidad. Username se busca con `LOWER(username)` y el índice único funcional de PostgreSQL.
+- Argon2id protege contraseñas. JWT HS256 dura 15 minutos; el refresh token dura 7 días y solo se persiste como hash SHA-256. Access y refresh usan cookies HttpOnly; CSRF usa cookie accesible y cabecera coincidente; `SameSite=Lax` y `Secure` en producción.
+- Refresh rota sesiones; logout revoca la sesión y elimina access, refresh y CSRF. El registro usa transacción y revierte si falla JWT o la sesión. `JWT_SECRET` es obligatorio, requiere 32 caracteres y activa Fail Fast con código 1 si es inválido.
+- `npm run create:admin` ejecuta `backend/src/scripts/create-admin.ts`: entrada interactiva, contraseña oculta y confirmada, reutiliza validación/hash, asigna admin internamente, limita Neon development y no crea endpoint público.
+
+### Reglas y pendientes
+
+La política de contraseña aprobada es 8-20 caracteres sin espacios, sensible a mayúsculas y compatible con Unicode; no se amplía sin autorización. Registro: 5 intentos por IP/60 minutos. Login: 10 intentos por IP/15 minutos. El cliente no puede asignar admin ni premium.
+
+Está prohibido guardar credenciales, JWT o refresh tokens en `localStorage`, `sessionStorage` o IndexedDB. React deberá mantener autenticación en memoria y limpiar datos personales al cerrar sesión; solo se permiten preferencias no sensibles en almacenamiento local. La invalidación inmediata de access tokens ya emitidos, autorización, `/api/auth/me`, integración React, email, recuperación, OAuth y MFA siguen pendientes.
+
+### Validación de cierre
+
+- `npm.cmd test`: 52/52 ordinarias, 0 fallos.
+- `npm.cmd run typecheck`: correcto; cero errores de TypeScript.
+- `node --check src/server.js`, `src/services/auth.service.js` y `src/scripts/create-admin.ts`: correctos.
+- 18/18 pruebas de integración y pruebas manuales de autenticación constan como evidencia previa confirmada, pero no se repitieron: falta `backend/.env` y no se ejecuta escritura sin confirmar Neon development.
+- `git diff --check`: correcto tras la edición documental.
+
+### Ampliaciones futuras
+
+Las actividades complementarias (spinning, Body Pump, running, natación, pádel, cross training, yoga/pilates y otras) se registran como propuesta futura. Deben aparecer en historial/calendario, no avanzar el día ni ciclo del plan y poder registrarse sin plan activo. `complementary_activities` es una propuesta preliminar, no una decisión de arquitectura. El historial futuro también requiere calendario, filtros, evolución de pesos/repeticiones/RPE, volumen, frecuencia y comparativas.
+
+## Corrección histórica y decisiones finales de TF-037 · 12/12/2026
+
+La revisión de `git log` confirma que la implementación inicial de TF-037 se integró mediante el merge de la PR #27 (`00f6266`, procedente de `feature/TF-037-auth`). Los cambios iniciales de sesiones y CSRF se integraron mediante la PR #28 (`2c0a6b8`, con `5996a98`) y están presentes en `develop`. La consolidación actual de TF-037 en `feature/TF-037-consolidacion-auth` es el bloque pendiente de integración. No se asignarán identificadores de Trello a futuras funcionalidades sin contrastar primero las tarjetas reales.
+
+Los planes de entrenamiento, entrenamientos asociados e historiales deportivos anteriores a la implantación del sistema multiusuario son datos de prueba desechables. Su futura eliminación requerirá autorización expresa y comprobación del entorno Neon antes de ejecutar cualquier operación. Se conservarán los usuarios autorizados que Erik decida mantener, el catálogo de ejercicios, las imágenes, las migraciones y la estructura. No se ha eliminado ningún dato en esta sesión.
+
+Quedan pendientes la revisión de concurrencia y atomicidad de la rotación del refresh token, la revisión del mecanismo CSRF y su vinculación con la sesión, la invalidación inmediata de access tokens de sesiones revocadas y la revisión del rate limiting detrás del proxy de producción. Estos puntos no se implementan en esta corrección documental.
