@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { sequelize } from "../../src/config/database.js";
 import User from "../../src/models/user.model.js";
+import { register } from "../../src/services/auth.service.js";
 
 // ========================================
 // PROTECCIÓN DEL ENTORNO
@@ -15,7 +16,7 @@ const databaseUrl = new URL(process.env.DATABASE_URL);
 
 if (databaseUrl.hostname !== DEVELOPMENT_HOST) {
   throw new Error(
-    "Operación bloqueada: los tests de integración solo pueden ejecutarse en development."
+    "Operación bloqueada: los tests de integración solo pueden ejecutarse en development.",
   );
 }
 
@@ -101,14 +102,8 @@ test("Rechaza un username duplicado", async () => {
     await User.create(data, { transaction });
 
     await assert.rejects(
-      User.create(
-        createUserData({ username: data.username }),
-        { transaction }
-      ),
-      expectDatabaseError(
-        "23505",
-        "users_username_lower_unique_idx"
-      )
+      User.create(createUserData({ username: data.username }), { transaction }),
+      expectDatabaseError("23505", "users_username_lower_unique_idx"),
     );
   });
 });
@@ -124,12 +119,9 @@ test("Rechaza usernames duplicados con distintas mayúsculas", async () => {
         createUserData({
           username: data.username.toUpperCase(),
         }),
-        { transaction }
+        { transaction },
       ),
-      expectDatabaseError(
-        "23505",
-        "users_username_lower_unique_idx"
-      )
+      expectDatabaseError("23505", "users_username_lower_unique_idx"),
     );
   });
 });
@@ -141,11 +133,10 @@ test("Rechaza un email duplicado", async () => {
     await User.create(data, { transaction });
 
     await assert.rejects(
-      User.create(
-        createUserData({ email: data.email.toUpperCase() }),
-        { transaction }
-      ),
-      expectDatabaseError("23505", "users_email_key")
+      User.create(createUserData({ email: data.email.toUpperCase() }), {
+        transaction,
+      }),
+      expectDatabaseError("23505", "users_email_key"),
     );
   });
 });
@@ -159,7 +150,7 @@ test("Rechaza un Google ID duplicado", async () => {
         password_hash: null,
         google_id: googleId,
       }),
-      { transaction }
+      { transaction },
     );
 
     await assert.rejects(
@@ -168,9 +159,9 @@ test("Rechaza un Google ID duplicado", async () => {
           password_hash: null,
           google_id: googleId,
         }),
-        { transaction }
+        { transaction },
       ),
-      expectDatabaseError("23505", "users_google_id_key")
+      expectDatabaseError("23505", "users_google_id_key"),
     );
   });
 });
@@ -182,14 +173,11 @@ test("Rechaza un Google ID duplicado", async () => {
 test("PostgreSQL rechaza un username con símbolos prohibidos", async () => {
   await withRollback(async (transaction) => {
     await assert.rejects(
-      User.create(
-        createUserData({ username: "Test@123" }),
-        { transaction, validate: false }
-      ),
-      expectDatabaseError(
-        "23514",
-        "users_username_format_check"
-      )
+      User.create(createUserData({ username: "Test@123" }), {
+        transaction,
+        validate: false,
+      }),
+      expectDatabaseError("23514", "users_username_format_check"),
     );
   });
 });
@@ -197,14 +185,11 @@ test("PostgreSQL rechaza un username con símbolos prohibidos", async () => {
 test("PostgreSQL rechaza usernames con menos de tres letras", async () => {
   await withRollback(async (transaction) => {
     await assert.rejects(
-      User.create(
-        createUserData({ username: "AB123" }),
-        { transaction, validate: false }
-      ),
-      expectDatabaseError(
-        "23514",
-        "users_username_format_check"
-      )
+      User.create(createUserData({ username: "AB123" }), {
+        transaction,
+        validate: false,
+      }),
+      expectDatabaseError("23514", "users_username_format_check"),
     );
   });
 });
@@ -212,11 +197,11 @@ test("PostgreSQL rechaza usernames con menos de tres letras", async () => {
 test("PostgreSQL rechaza un rol incorrecto", async () => {
   await withRollback(async (transaction) => {
     await assert.rejects(
-      User.create(
-        createUserData({ role: "superadmin" }),
-        { transaction, validate: false }
-      ),
-      expectDatabaseError("23514", "users_role_check")
+      User.create(createUserData({ role: "superadmin" }), {
+        transaction,
+        validate: false,
+      }),
+      expectDatabaseError("23514", "users_role_check"),
     );
   });
 });
@@ -224,14 +209,11 @@ test("PostgreSQL rechaza un rol incorrecto", async () => {
 test("PostgreSQL rechaza una suscripción incorrecta", async () => {
   await withRollback(async (transaction) => {
     await assert.rejects(
-      User.create(
-        createUserData({ subscription_type: "gold" }),
-        { transaction, validate: false }
-      ),
-      expectDatabaseError(
-        "23514",
-        "users_subscription_type_check"
-      )
+      User.create(createUserData({ subscription_type: "gold" }), {
+        transaction,
+        validate: false,
+      }),
+      expectDatabaseError("23514", "users_subscription_type_check"),
     );
   });
 });
@@ -244,12 +226,9 @@ test("PostgreSQL rechaza usuarios sin método de autenticación", async () => {
           password_hash: null,
           google_id: null,
         }),
-        { transaction, validate: false }
+        { transaction, validate: false },
       ),
-      expectDatabaseError(
-        "23514",
-        "users_auth_method_check"
-      )
+      expectDatabaseError("23514", "users_auth_method_check"),
     );
   });
 });
@@ -257,14 +236,11 @@ test("PostgreSQL rechaza usuarios sin método de autenticación", async () => {
 test("PostgreSQL rechaza un hash vacío", async () => {
   await withRollback(async (transaction) => {
     await assert.rejects(
-      User.create(
-        createUserData({ password_hash: "" }),
-        { transaction, validate: false }
-      ),
-      expectDatabaseError(
-        "23514",
-        "users_auth_method_check"
-      )
+      User.create(createUserData({ password_hash: "" }), {
+        transaction,
+        validate: false,
+      }),
+      expectDatabaseError("23514", "users_auth_method_check"),
     );
   });
 });
@@ -283,12 +259,9 @@ test("PostgreSQL rechaza un email sin normalizar", async () => {
             email: data.email.toUpperCase(),
           },
           transaction,
-        }
+        },
       ),
-      expectDatabaseError(
-        "23514",
-        "users_email_normalized_check"
-      )
+      expectDatabaseError("23514", "users_email_normalized_check"),
     );
   });
 });
@@ -301,7 +274,7 @@ test("defaultScope excluye password_hash y google_id", async () => {
   await withRollback(async (transaction) => {
     const user = await User.create(
       createUserData({ google_id: randomUUID() }),
-      { transaction }
+      { transaction },
     );
 
     const result = await User.findByPk(user.id, {
@@ -316,15 +289,11 @@ test("defaultScope excluye password_hash y google_id", async () => {
 
 test("withPassword permite recuperar el hash", async () => {
   await withRollback(async (transaction) => {
-    const user = await User.create(
-      createUserData(),
-      { transaction }
-    );
+    const user = await User.create(createUserData(), { transaction });
 
-    const result = await User.scope("withPassword").findByPk(
-      user.id,
-      { transaction }
-    );
+    const result = await User.scope("withPassword").findByPk(user.id, {
+      transaction,
+    });
 
     assert.ok(result);
     assert.equal(result.password_hash, "hash_de_prueba");
@@ -334,15 +303,11 @@ test("withPassword permite recuperar el hash", async () => {
 
 test("toJSON protege el hash incluso usando withPassword", async () => {
   await withRollback(async (transaction) => {
-    const user = await User.create(
-      createUserData(),
-      { transaction }
-    );
+    const user = await User.create(createUserData(), { transaction });
 
-    const result = await User.scope("withPassword").findByPk(
-      user.id,
-      { transaction }
-    );
+    const result = await User.scope("withPassword").findByPk(user.id, {
+      transaction,
+    });
 
     const json = result.toJSON();
 
@@ -367,6 +332,40 @@ test("El rollback elimina los usuarios de prueba", async () => {
   });
 
   assert.equal(result, null);
+});
+
+test("El registro revierte la creación del usuario si falla el JWT", async () => {
+  const originalSecret = process.env.JWT_SECRET;
+  const data = createUserData();
+
+  try {
+    delete process.env.JWT_SECRET;
+
+    await assert.rejects(
+      register({
+        username: data.username,
+        email: data.email,
+        password: "Prueba2026!",
+      }),
+      /JWT_SECRET no está configurado correctamente/,
+    );
+
+    const user = await User.findOne({
+      where: { email: data.email },
+    });
+
+    assert.equal(user, null);
+  } finally {
+    if (originalSecret === undefined) {
+      delete process.env.JWT_SECRET;
+    } else {
+      process.env.JWT_SECRET = originalSecret;
+    }
+
+    await User.destroy({
+      where: { email: data.email },
+    });
+  }
 });
 
 // ========================================

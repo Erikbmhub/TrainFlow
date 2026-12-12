@@ -46,7 +46,7 @@ Activación: porcentaje de usuarios que generan su primer plan y registran una s
 - Un único plan activo global en la demo existente; futuro: uno por usuario. Conservar progreso al pausar y reanudar. Confirmar estados exactos en validadores antes de ampliarlos.
 - Base de datos: cinco tablas originales y `users` en development (sin asociación todavía). No inventar tablas ni relaciones. Catálogo conocido de 61 ejercicios, recursos de detalle e imágenes WebP. No sustituir el pipeline de normalización y seed por consultas al proveedor en cada sesión.
 - Frontend React/Vite, backend Express, Sequelize, PostgreSQL Neon, Render. Mantener separación de responsabilidades y compatibilidad con el sistema existente. TypeScript incremental, no reescritura global.
-- El estado cambiante de las tarjetas, resultados de pruebas y commits se mantiene exclusivamente en el punto de continuidad y roadmap de `docs/SDD.md`. No hay registro/login real ni aislamiento por usuario hasta que se implementen y validen sus tarjetas.
+- El estado cambiante de las tarjetas, resultados de pruebas y commits se mantiene exclusivamente en el punto de continuidad y roadmap de `docs/SDD.md`. El registro/login backend de TF-037 está implementado en su rama de trabajo, pero no hay integración React ni aislamiento por usuario hasta que se implementen y validen sus tarjetas.
 
 ## 4. Prioridades y secuencia de desarrollo
 
@@ -188,6 +188,24 @@ Codex puede leer y editar el repositorio si dispone de acceso y autorización. C
 > Estamos trabajando en TrainFlow. Lee `AGENTS.md` y `docs/SDD.md`, contrasta con README, Git, código y Trello. Actúa como arquitecto, mentor y responsable técnico de producto. Respeta las reglas de negocio, seguridad y prioridades. Trabaja por bloques coherentes, evita comprobaciones repetidas y pide validación en hitos relevantes. Explica los conceptos nuevos de forma práctica. Indica el siguiente paso de la tarjeta activa y actualiza la documentación al cerrarla. No modifiques producción ni inventes estados o resultados.
 
 ## 12. Decisiones pendientes del propietario
+
+### Política permanente de almacenamiento y logout
+
+- Está prohibido guardar contraseñas, credenciales, JWT, refresh tokens o información de autenticación en `localStorage`, `sessionStorage` o IndexedDB.
+- Access y refresh tokens se gestionan mediante cookies HttpOnly; la cookie CSRF se administra según el mecanismo implementado.
+- El estado de autenticación de React permanece en memoria. Al cerrar sesión, el backend revoca la sesión y elimina las cookies de autenticación; el frontend limpia el estado de autenticación y los datos personales.
+- El almacenamiento local queda reservado a preferencias no sensibles, como el tema visual.
+- La invalidación inmediata de access tokens ya emitidos sigue pendiente del bloque de autorización y seguridad.
+
+### Metodología permanente
+
+- Aplicar Spec-Driven Development y mantener `docs/SDD.md` como fuente de verdad versionada.
+- Al retomar, revisar `AGENTS.md`, `docs/SDD.md`, Git y Trello cuando exista acceso.
+- Mantener una tarjeta y una rama por objetivo, normalmente en un único directorio de trabajo. No crear worktrees ni ramas redundantes sin autorización expresa.
+- No modificar funcionalidades ajenas a la tarjeta activa. Explicar decisiones técnicas, trabajar incrementalmente, reutilizar código existente e introducir TypeScript progresivamente.
+- Validar antes de avanzar y mantener a Erik informado de los cambios.
+- Usar Conventional Commits en español con identificador de tarea. Actualizar SDD y AGENTS.md al cerrar cada tarjeta; actualizar README y Swagger cuando corresponda.
+- No exponer secretos ni realizar operaciones destructivas, cambios en producción, commits, push, merge o pull sin autorización explícita.
 
 - Marca definitiva y comprobación de disponibilidad; público objetivo y propuesta de valor comercial validada.
 - Límites de free/premium, precio, modelo de pagos y coste de servicio.

@@ -16,7 +16,8 @@
     "catalog:normalize": "node src/scripts/normalize-exercise-catalog.js",
     "catalog:seed": "sequelize-cli db:seed --seed 20261203161434-import-exercise-catalog.cjs --config src/config/sequelize-cli.cjs --env development",
     "catalog:sync": "npm run catalog:normalize && npm run catalog:seed",
-    "test:integration": "node --test tests/integration/user.integration.js"
+    "test:integration": "node --test tests/integration/user.integration.js",
+    "create:admin": "node src/scripts/create-admin.ts"
   },
   "keywords": [
     "trainflow",

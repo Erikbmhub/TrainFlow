@@ -8,18 +8,32 @@ import app from "./app.js";
 // Importamos la función de conexión a PostgreSQL.
 import { connectDB } from "./config/database.js";
 
+// Importamos la validación del secreto JWT.
+import { getJwtSecret } from "./services/auth.service.js";
+
 // Obtenemos el puerto de las variables de entorno.
 const PORT = process.env.PORT || 3001;
 
 // Función para iniciar el servidor.
 const startServer = async () => {
-  // Primero comprobamos la conexión a PostgreSQL.
-  await connectDB();
+  try {
+    // Validamos la configuración de autenticación.
+    getJwtSecret();
+    console.log("Configuración JWT validada correctamente");
 
-  // Arrancamos el servidor si la conexión es correcta.
-  app.listen(PORT, () => {
-    console.log(`Servidor TrainFlow funcionando en http://localhost:${PORT}`);
-  });
+    // Comprobamos la conexión a PostgreSQL.
+    await connectDB();
+
+    // Arrancamos el servidor.
+    app.listen(PORT, () => {
+      console.log(
+        `Servidor TrainFlow funcionando en http://localhost:${PORT}`
+      );
+    });
+  } catch (error) {
+    console.error("Error al iniciar el servidor:", error.message);
+    process.exit(1);
+  }
 };
 
 // Ejecutamos la función de arranque.

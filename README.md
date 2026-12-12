@@ -20,12 +20,12 @@ Demo compartida, sin autenticación: los cambios afectan a los datos comunes. No
 
 ## Estado del proyecto
 
-La versión pública corresponde al MVP monousuario. TF-036, TF-037 y TF-054 están integradas en `develop`. TF-038 implementa sesiones revocables, refresh token rotatorio y protección CSRF en development. La interfaz todavía no consume autenticación y el aislamiento por usuario queda pendiente.
+La versión pública corresponde al MVP monousuario. TF-036 y TF-054 están integradas en `develop`. TF-037 está implementada en `feature/TF-037-consolidacion-auth`; incluye autenticación backend, sesiones revocables, refresh token rotatorio y protección CSRF. La interfaz todavía no consume autenticación y el aislamiento por usuario queda pendiente.
 
 | Entorno | Alcance |
 | --- | --- |
 | Producción (main) | Demo deportiva compartida, sin autenticación. |
-| Desarrollo (`develop`) | MVP + autenticación backend TF-037/TF-038 y pruebas automatizadas. |
+| Desarrollo (`develop`) | MVP + base de usuarios integrada; la autenticación TF-037 está pendiente de integración desde su rama de trabajo. |
 
 ## Documentación del proyecto
 
@@ -429,11 +429,11 @@ Se han comprobado 17 restricciones (9 NOT NULL, 5 CHECK, 2 UNIQUE y 1 PRIMARY KE
 
 Estas medidas reducen exposiciones accidentales, pero no sustituyen la autenticación, autorización, selección explícita de campos de respuesta ni revisión de consultas raw o sin scope. No se deben devolver hashes en respuestas HTTP ni registrarlos en logs.
 
-Límite de alcance: TF-036 prepara el esquema y el modelo; TF-037 y TF-038 implementan la base de autenticación del backend. Google OAuth, verificación de email, recuperación, permisos y aislamiento de planes e historiales quedan pendientes. Los campos de rol y suscripción no conceden por sí mismos ningún permiso. La regla de un único plan activo sigue siendo global en la demo hasta TF-039.
+Límite de alcance: TF-036 prepara el esquema y el modelo; TF-037 implementa la base de autenticación del backend en su rama de trabajo. Google OAuth, verificación de email, recuperación, permisos y aislamiento de planes e historiales quedan pendientes. Los campos de rol y suscripción no conceden por sí mismos ningún permiso. La regla de un único plan activo sigue siendo global en la demo hasta TF-039.
 
 ## Autenticación del backend
 
-TF-037 y TF-038 ya están implementadas en el backend. El registro y login usan Argon2id y JWT. La sesión utiliza un access token HttpOnly de 15 minutos, un refresh token opaco HttpOnly de 7 días y un token CSRF separado. Los refresh tokens solo se guardan como hash en `user_sessions`.
+TF-037 está implementada en el backend de la rama de trabajo. El registro y login usan Argon2id y JWT. La sesión utiliza un access token HttpOnly de 15 minutos, un refresh token opaco HttpOnly de 7 días y un token CSRF separado. Los refresh tokens solo se guardan como hash en `user_sessions`.
 
 Endpoints disponibles:
 
@@ -720,7 +720,7 @@ Desde `backend/` se pueden ejecutar los mismos bloques con `npm test` y `npm run
 
 El script raíz delega en el paquete `backend`, cuyo directorio de trabajo permite que `dotenv` cargue `backend/.env`. Una invocación directa de `node --test` desde la raíz puede fallar al importar el modelo `User` si `DATABASE_URL` no está definida, porque en ese caso `dotenv` busca `.env` en la raíz.
 
-Resultado observado: 28/28 pruebas ordinarias y 17/17 de integración, sin fallos, en aproximadamente 3,95 segundos de ejecución combinada. La prueba adicional de bloqueo con URL ficticia de producción devuelve un error deliberado y no forma parte de las 45 pruebas funcionales.
+Resultado histórico de TF-036: 28/28 pruebas ordinarias y 17/17 de integración. Para TF-037, la validación reproducible actual es 52/52 pruebas ordinarias; la integración 18/18 consta como evidencia previa y no se repitió por falta de `backend/.env`.
 
 ### Pruebas manuales
 
@@ -798,7 +798,7 @@ TrainFlow parte de un MVP monousuario con datos compartidos y una arquitectura p
 
 ### Próximas mejoras
 
-- Prioridad inmediata: registro y login (TF-037), autorización (TF-038), aislamiento de datos (TF-039) y perfil (TF-040).
+- Prioridad inmediata: revisar e integrar TF-037, después autorización y aislamiento de datos (TF-039) y perfil/integración React (TF-040).
 - Verificación de correo y recuperación de cuenta (TF-051).
 - Adopción gradual de TypeScript en los módulos que se amplíen o modifiquen (TF-055).
 - Acceso con Google y refuerzo de seguridad.
@@ -823,9 +823,18 @@ El backend ya contempla los estados active, paused, completed y abandoned.
 ## Fuentes y recursos
 
 - [Kinetic](https://kinetic.place/) — Fuente original del catálogo de ejercicios.
+
 - YouTube — Enlaces externos a vídeos demostrativos.
 - Lucide React — Iconografía de la interfaz.
 - Ilustraciones anatómicas generadas mediante inteligencia artificial para el catálogo de TrainFlow.
+
+## Nota de cierre TF-037 (12/12/2026)
+
+La autenticación backend de TF-037 está implementada en `feature/TF-037-consolidacion-auth` y pendiente de revisión e integración. La validación reproducible del cierre obtuvo 52/52 pruebas ordinarias, typecheck correcto y comprobaciones de sintaxis correctas. Las 18 pruebas de integración y las comprobaciones manuales de autenticación constan como evidencia previa; no se repitieron porque falta `backend/.env` y no se debe ejecutar escritura sin confirmar Neon development.
+
+El backend usa validadores TypeScript con adaptador JavaScript, `matchedData`, login mediante `identifier`, Argon2id, JWT HS256, cookies HttpOnly, CSRF, rotación y revocación de refresh sessions. `npm run --prefix backend create:admin` es un script interno interactivo limitado a Neon development. No se almacenan credenciales ni tokens en almacenamiento web; la integración React y la invalidación inmediata de access tokens emitidos siguen pendientes.
+
+El historial Git confirma que la implementación inicial de TF-037 se integró mediante la PR #27 (`00f6266`) y que sesiones/CSRF están en `develop` mediante la PR #28 (`2c0a6b8`). La consolidación actual de TF-037 es el único bloque de esta rama pendiente de integración. Los identificadores de Trello de futuras funcionalidades solo se añadirán tras contrastar las tarjetas reales.
 
 La utilización comercial de recursos de terceros queda sujeta a la revisión de sus correspondientes licencias y condiciones de uso.
 
