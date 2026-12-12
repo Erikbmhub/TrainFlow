@@ -8,9 +8,30 @@ const requireCsrf = (req, res, next) => {
   const cookieToken = cookies[CSRF_COOKIE_NAME];
   const headerToken = req.get("x-csrf-token");
 
-  if (!cookieToken || !headerToken || cookieToken.length !== headerToken.length ||
-      !crypto.timingSafeEqual(Buffer.from(cookieToken), Buffer.from(headerToken))) {
-    return res.status(403).json({ message: "Token CSRF no válido." });
+  // Comprobamos que ambos tokens existen y son cadenas.
+  if (
+    typeof cookieToken !== "string" ||
+    typeof headerToken !== "string" ||
+    !cookieToken ||
+    !headerToken
+  ) {
+    return res.status(403).json({
+      message: "Token CSRF no válido.",
+    });
+  }
+
+  // Convertimos los tokens a bytes.
+  const cookieBuffer = Buffer.from(cookieToken, "utf8");
+  const headerBuffer = Buffer.from(headerToken, "utf8");
+
+  // Comparamos la longitud en bytes y el contenido.
+  if (
+    cookieBuffer.length !== headerBuffer.length ||
+    !crypto.timingSafeEqual(cookieBuffer, headerBuffer)
+  ) {
+    return res.status(403).json({
+      message: "Token CSRF no válido.",
+    });
   }
 
   return next();

@@ -20,12 +20,13 @@ Demo compartida, sin autenticación: los cambios afectan a los datos comunes. No
 
 ## Estado del proyecto
 
-La versión pública corresponde al MVP monousuario. TF-036 y TF-054 están integradas en `develop`. TF-037 está implementada en `feature/TF-037-consolidacion-auth`; incluye autenticación backend, sesiones revocables, refresh token rotatorio y protección CSRF. La interfaz todavía no consume autenticación y el aislamiento por usuario queda pendiente.
+La demo pública sigue siendo monousuario. En la rama de TF-038 el backend verifica la identidad contra sesiones persistentes. React aún no consume autenticación y las rutas deportivas siguen compartidas. Usa solo datos ficticios.
 
 | Entorno | Alcance |
 | --- | --- |
 | Producción (main) | Demo deportiva compartida, sin autenticación. |
-| Desarrollo (`develop`) | MVP + base de usuarios integrada; la autenticación TF-037 está pendiente de integración desde su rama de trabajo. |
+| Desarrollo (`develop` local) | TF-036, TF-054 y TF-037 integradas. |
+| `feature/TF-038-autorizacion-seguridad` | Autorización y seguridad implementadas y validadas, pendientes de integración y cierre administrativo. |
 
 ## Documentación del proyecto
 
@@ -121,7 +122,7 @@ flowchart LR
 | Capa | Tecnologías |
 | --- | --- |
 | Frontend | React, Vite, JavaScript, CSS, Axios, React Router, Lucide React |
-| Backend | Node.js 24, Express, Sequelize, pg |
+| Backend | Node.js 24, Express 5, Sequelize 6, pg, JavaScript y TypeScript incremental, Argon2id, jsonwebtoken y express-rate-limit |
 | Base de datos | PostgreSQL, Neon |
 | Seguridad y validación | Helmet, CORS, express-validator, dotenv |
 | Testing y API | Node.js test runner, Supertest, Swagger/OpenAPI |
@@ -147,6 +148,8 @@ flowchart LR
 | Backend (backend/src/) | Responsabilidad |
 | --- | --- |
 | routes/, validators/ | Endpoints y validación de entradas. |
+| middlewares/, types/ | Autenticación, autorización, CSRF y tipos de identidad para Express. |
+| services/auth.service.js | Credenciales, firma de JWT y ciclo de vida de sesiones. |
 | controllers/ | Recibir solicitudes y devolver respuestas HTTP/JSON. |
 | services/ | Generación de planes, transiciones de estado, registro y cálculo del progreso. |
 | models/, config/ | Modelos, asociaciones y conexión a PostgreSQL. |
@@ -341,11 +344,12 @@ El navegador carga la imagen como recurso estático y los vídeos se consultan m
 
 ![Diagrama entidad-relación del MVP](docs/images/er-diagram.svg)
 
-### Modelo ampliado en desarrollo (TF-036)
+### Modelo ampliado en desarrollo
 
-6 tablas de negocio · 6 claves primarias UUID · 4 relaciones de uno a muchos.
+7 tablas de negocio · 7 claves primarias UUID · 5 relaciones de uno a muchos.
 ```mermaid
 erDiagram
+    USERS ||--o{ USER_SESSIONS : mantiene
     TRAINING_PLANS ||--o{ WORKOUTS : contiene
     WORKOUTS ||--o{ WORKOUT_EXERCISES : programa
     EXERCISES ||--o{ WORKOUT_EXERCISES : referencia
@@ -365,7 +369,7 @@ erDiagram
         timestamptz updated_at
     }
 ```
-La tabla users se incorpora en development y todavía no tiene claves foráneas. El diagrama SVG anterior se conserva como referencia del MVP original. SequelizeMeta es una tabla técnica de seguimiento de migraciones y no se incluye en el recuento de tablas de negocio.
+Cada sesión pertenece a un usuario. Los planes aún carecen de propietario. El SVG conserva el MVP original. Se excluye la tabla técnica `SequelizeMeta`.
 
 | Tabla | PK | FK → tabla referenciada | Función |
 | --- | --- | --- | --- |
@@ -374,7 +378,8 @@ La tabla users se incorpora en development y todavía no tiene claves foráneas.
 | exercises | id | — | Catálogo reutilizable de ejercicios. |
 | workout_exercises | id | workout_id → workouts.id; exercise_id → exercises.id | Ejercicios programados, orden, bloques, series y objetivos. |
 | exercise_history | id | workout_exercise_id → workout_exercises.id | Series realizadas, métricas y RPE. |
-| users | id | — (pendiente TF-039) | Identidad, perfil, rol y suscripción. |
+| users | id | — | Identidad, perfil, rol y suscripción. |
+| user_sessions | id | user_id → users.id | Hash de renovación, vigencia, revocación y metadatos. |
 
 workout_exercises resuelve la relación N:M entre entrenamientos y ejercicios del catálogo.
 
@@ -382,7 +387,7 @@ exercise_history.session_uuid agrupa registros de una ejecución; no es una FK.
 
 El progreso se calcula a partir de las series registradas, sin una tabla adicional de sesiones o ciclos.
 
-Las asociaciones Sequelize declaran ON UPDATE CASCADE y ON DELETE RESTRICT.
+Las asociaciones deportivas usan ON UPDATE CASCADE y ON DELETE RESTRICT. Las sesiones de autenticación usan CASCADE en ambas operaciones.
 
 El campo image_url de la tabla exercises almacena la ruta de la ilustración correspondiente, mientras que video_url almacena el enlace al vídeo demostrativo.
 
@@ -429,22 +434,40 @@ Se han comprobado 17 restricciones (9 NOT NULL, 5 CHECK, 2 UNIQUE y 1 PRIMARY KE
 
 Estas medidas reducen exposiciones accidentales, pero no sustituyen la autenticación, autorización, selección explícita de campos de respuesta ni revisión de consultas raw o sin scope. No se deben devolver hashes en respuestas HTTP ni registrarlos en logs.
 
-Límite de alcance: TF-036 prepara el esquema y el modelo; TF-037 implementa la base de autenticación del backend en su rama de trabajo. Google OAuth, verificación de email, recuperación, permisos y aislamiento de planes e historiales quedan pendientes. Los campos de rol y suscripción no conceden por sí mismos ningún permiso. La regla de un único plan activo sigue siendo global en la demo hasta TF-039.
-
 ## Autenticación del backend
 
-TF-037 está implementada en el backend de la rama de trabajo. El registro y login usan Argon2id y JWT. La sesión utiliza un access token HttpOnly de 15 minutos, un refresh token opaco HttpOnly de 7 días y un token CSRF separado. Los refresh tokens solo se guardan como hash en `user_sessions`.
+Los validadores y los nuevos middlewares de identidad y roles usan TypeScript. Las rutas, los controladores, los servicios y las pruebas siguen en JavaScript. El registro crea usuario y sesión en una transacción. Las contraseñas se protegen con Argon2id.
 
-Endpoints disponibles:
-
-| Recurso | Operación |
+| Operación | Contrato |
 | --- | --- |
-| `/api/auth/register` | POST: registra usuario y crea sesión. |
-| `/api/auth/login` | POST: inicia sesión y crea sesión. |
-| `/api/auth/refresh` | POST: rota el refresh token; requiere CSRF. |
-| `/api/auth/logout` | POST: revoca la sesión; requiere CSRF. |
+| POST `/api/auth/register` | `username`, `email`, `password`. Crea cuenta user/free y sesión (201). Límite de 5 solicitudes por hora e IP. |
+| POST `/api/auth/login` | `identifier` (usuario o correo) y `password`. Acepta `email` si falta `identifier`. Crea sesión (200). Límite de 10 solicitudes por 15 minutos e IP. |
+| POST `/api/auth/refresh` | Con CSRF y renovación válida, rota sesión y cookies (200). |
+| POST `/api/auth/logout` | Con CSRF, revoca la sesión si recibe su refresh token y expira las tres cookies al completar la operación (204). Si falla la revocación, devuelve 500 en JSON y conserva las cookies. |
+| GET `/api/auth/me` | Con acceso vigente, devuelve `user` con `id`, `username`, `role` y `subscription_type` (200, `Cache-Control: no-store`). |
 
-La interfaz React todavía no consume estos endpoints y las rutas de planes no están aisladas por usuario. Esas tareas corresponden a TF-039/TF-040.
+Registro, login y renovación devuelven `message` y un `user` más amplio con correo, imagen, estado, verificación y fechas. Ninguna respuesta JSON incluye tokens, hash de contraseña, Google ID ni identificador de sesión.
+
+Las tres cookies usan `Path=/`, `SameSite=Lax` y `Secure` solo en producción. `trainflow_access` contiene un JWT HS256 HttpOnly de 15 minutos. `trainflow_refresh` es opaca, HttpOnly y dura siete días. PostgreSQL conserva su hash SHA-256. `trainflow_csrf` dura siete días y el cliente debe copiar su valor en `X-CSRF-Token` para renovar o salir. No guardar credenciales ni tokens en almacenamiento web.
+
+```mermaid
+flowchart TD
+    A[Registro o login correcto] --> B[Sesión persistente y tres cookies]
+    B --> C[GET /api/auth/me]
+    C --> D{Firma, expiración, sub y sid válidos}
+    D -->|Sí| E{Sesión propia vigente y usuario activo}
+    D -->|No| F[401]
+    E -->|No| F
+    E -->|Sí| G[Leer rol y suscripción actuales]
+    G -->|Válidos| H[200 con identidad]
+    G -->|Inválidos| I[403]
+    B --> J[Refresh con CSRF y bloqueo de fila]
+    J -->|Rotación confirmada| B
+    B --> K[Logout con CSRF y refresh]
+    K --> L[Revocar sesión y expirar cookies]
+```
+
+Tras la rotación o revocación, `requireAuth` rechaza el JWT anterior en la siguiente petición protegida. `requireRole` comprueba uno o varios roles (401 sin identidad, 403 sin permiso). Premium no concede administración. La ruta administrativa de prueba solo existe en integración. Consulta [OpenAPI](backend/src/docs/openapi.yaml) para los errores y esquemas.
 
 ## API REST
 
@@ -471,7 +494,7 @@ Los endpoints, parámetros y respuestas se detallan en:
 
 La incorporación del detalle de ejercicios no requiere nuevos endpoints, ya que reutiliza los datos incluidos en la respuesta del entrenamiento.
 
-Los contratos de autenticación se documentan también en OpenAPI. `JWT_SECRET` debe tener al menos 32 caracteres y no debe aparecer en respuestas, logs ni commits.
+Los enlaces públicos corresponden al despliegue. En esta rama, `src/config/swagger.js` lee el [YAML de OpenAPI](backend/src/docs/openapi.yaml) con `js-yaml` como fuente única para Swagger UI (`/api-docs`) y `/api-docs.json`. Las 17 rutas pasan la validación estricta de OpenAPI 3.0.3.
 
 ## Instalación local
 
@@ -507,6 +530,8 @@ NODE_ENV=development
 DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=verify-full
 FRONTEND_URL=http://localhost:5173
 ```
+
+Configura también `JWT_SECRET` con un secreto de al menos 32 caracteres fuera del repositorio.
 
 La variable DATABASE_URL debe apuntar a la rama development de PostgreSQL Neon cuando se trabaja en local. Se recomienda el parámetro explícito sslmode=verify-full para requerir cifrado y verificar el certificado y la identidad del servidor. La conexión local mediante Sequelize CLI y ORM se ha validado con esta configuración.
 
@@ -569,7 +594,7 @@ npm run dev
 | `npm test` | Ejecutar las pruebas ordinarias del backend. |
 | `npm run --prefix backend typecheck` | Comprobar tipos del backend sin generar JavaScript. |
 | `npm run --prefix backend test` | Ejecutar los 40 tests ordinarios directamente. |
-| `npm run --prefix backend test:integration` | Ejecutar los 17 tests de integración en development. |
+| `npm run --prefix backend test:integration` | Ejecutar las 30 pruebas de integración solo en development autorizado. |
 | `npm run lint` | Ejecutar ESLint en el frontend. |
 | `npm run build` | Compilar el frontend. |
 | `npm run --prefix backend db:status` | Consultar el estado de las migraciones. |
@@ -671,20 +696,18 @@ Las futuras migraciones de producción deberán ejecutarse de forma controlada y
 
 ## Testing y validaciones
 
-Validación actual de autenticación y sesiones: 40 tests ordinarios superados, 17 tests de integración de usuarios superados y `npm run --prefix backend typecheck` correcto. La migración de `user_sessions` figura como aplicada en Neon development. Esta validación no implica todavía aislamiento de planes ni integración del frontend.
-
 ### Pruebas automatizadas
 
-El backend utiliza Node.js test runner, node:assert/strict y Supertest. No se han añadido dependencias para las pruebas de usuarios.
+Erik confirmó **108/108** en TF-038, sin fallos ni omisiones. Las 38 pruebas adicionales sobre 70 suponen un aumento del 54,3 % en el número de pruebas. Esta cifra no mide la cobertura de código.
 
-| Archivo (relativo a backend/) | Tipo | Superadas | Fallidas |
-| --- | --- | --- | --- |
-| tests/app.test.js | Endpoints de la API | 4 | 0 |
-| tests/user.model.test.js | Modelo User, sin consultas a PostgreSQL | 24 | 0 |
-| tests/integration/user.integration.js | Integración con PostgreSQL (development) | 17 | 0 |
-| Total validado en TF-036 |  | 45 | 0 |
+| Suite | Resultado |
+| --- | --- |
+| Unitarias, HTTP y Swagger, sin PostgreSQL real | 78/78 |
+| Integración de usuarios y autenticación en Neon development | 18 + 12 = 30/30 |
 
-#### Pruebas ordinarias (28)
+Las ordinarias incluyen cinco pruebas de OpenAPI, una simulación de fallo de revocación en logout, 15 pruebas de middleware, 8 de cookies y CSRF y 2 de servicio. Las 12 nuevas de integración comprueban identidad, permisos, revocación, rotación concurrente y rollback. Usan cuentas temporales y limpieza en `finally`. La guarda de hostname solo protege los flujos que la ejecutan.
+
+#### Base histórica de TF-036 (28 ordinarias)
 
 - API (4): health check, UUID inválido, parámetros de plan incorrectos y RPE inválido.
 - Username (14): formatos permitidos y rechazados, mínimo de tres letras y límites de longitud.
@@ -694,7 +717,7 @@ El backend utiliza Node.js test runner, node:assert/strict y Supertest. No se ha
 - Fotografía opcional y URL (3).
 - Serialización sin atributos sensibles (2).
 
-#### Pruebas de integración (17)
+#### Integración histórica de TF-036 (17)
 
 - Conexión a Neon development y creación de usuario válido (2).
 - Unicidad de username, username con diferente capitalización, email y Google ID (4).
@@ -702,25 +725,26 @@ El backend utiliza Node.js test runner, node:assert/strict y Supertest. No se ha
 - Scopes y serialización de registros recuperados (3).
 - Comprobación de rollback de datos (1).
 
-Los tests de integración utilizan datos ficticios y transacciones que se revierten mediante ROLLBACK. Para verificar las restricciones de la base de datos se desactivan intencionadamente determinadas validaciones del ORM y se comprueban los códigos SQLSTATE 23505 (unicidad) y 23514 (CHECK), junto con el nombre exacto de la restricción. Una consulta SQL parametrizada permite comprobar la normalización del email sin pasar por su setter.
+Estas 17 pruebas de usuarios utilizan datos ficticios y transacciones que se revierten mediante ROLLBACK. Para verificar las restricciones de la base de datos se desactivan intencionadamente determinadas validaciones del ORM y se comprueban los códigos SQLSTATE 23505 (unicidad) y 23514 (CHECK), junto con el nombre exacto de la restricción. Una consulta SQL parametrizada permite comprobar la normalización del email sin pasar por su setter.
 
 #### Ejecución
 
 Desde la raíz del repositorio:
 
 ```bash
-# Pruebas ordinarias: endpoints y modelo
+npm run --prefix backend typecheck
+# Pruebas ordinarias
 npm test
 
 # Pruebas de integración: requiere Neon development y migraciones aplicadas
 npm run --prefix backend test:integration
 ```
 
-Desde `backend/` se pueden ejecutar los mismos bloques con `npm test` y `npm run test:integration`. Las pruebas ordinarias usan `node --test tests/*.test.js`; las de integración, `node --test tests/integration/user.integration.js`. Se mantienen separados para que las pruebas ordinarias no ejecuten las pruebas de escritura en Neon.
+Desde `backend/`, usa `npm run typecheck` y `npm test` (`node --test tests/*.test.js`). Por separado, `npm run test:integration` ejecuta `node --test --test-concurrency=1 tests/integration/*.integration.js` y requiere autorización de escritura en development.
 
 El script raíz delega en el paquete `backend`, cuyo directorio de trabajo permite que `dotenv` cargue `backend/.env`. Una invocación directa de `node --test` desde la raíz puede fallar al importar el modelo `User` si `DATABASE_URL` no está definida, porque en ese caso `dotenv` busca `.env` en la raíz.
 
-Resultado histórico de TF-036: 28/28 pruebas ordinarias y 17/17 de integración. Para TF-037, la validación reproducible actual es 52/52 pruebas ordinarias; la integración 18/18 consta como evidencia previa y no se repitió por falta de `backend/.env`.
+Resultado histórico de TF-036: 28/28 pruebas ordinarias y 17/17 de integración. Para TF-037, el resultado histórico fue 52/52 pruebas ordinarias; la integración 18/18 consta como evidencia previa y no se repitió por falta de `backend/.env`.
 
 ### Pruebas manuales
 
@@ -798,7 +822,7 @@ TrainFlow parte de un MVP monousuario con datos compartidos y una arquitectura p
 
 ### Próximas mejoras
 
-- Prioridad inmediata: revisar e integrar TF-037, después autorización y aislamiento de datos (TF-039) y perfil/integración React (TF-040).
+- Revisar e integrar TF-038. Después, TF-056 debe asignar propietarios, proteger las rutas deportivas, aislar consultas y garantizar un plan activo por usuario. Luego se abordarán registro, login, sesiones, rutas protegidas y perfil en React. El lanzamiento comercial multiusuario requiere aislamiento y revisión de seguridad.
 - Verificación de correo y recuperación de cuenta (TF-051).
 - Adopción gradual de TypeScript en los módulos que se amplíen o modifiquen (TF-055).
 - Acceso con Google y refuerzo de seguridad.
@@ -830,11 +854,7 @@ El backend ya contempla los estados active, paused, completed y abandoned.
 
 ## Nota de cierre TF-037 (12/12/2026)
 
-La autenticación backend de TF-037 está implementada en `feature/TF-037-consolidacion-auth` y pendiente de revisión e integración. La validación reproducible del cierre obtuvo 52/52 pruebas ordinarias, typecheck correcto y comprobaciones de sintaxis correctas. Las 18 pruebas de integración y las comprobaciones manuales de autenticación constan como evidencia previa; no se repitieron porque falta `backend/.env` y no se debe ejecutar escritura sin confirmar Neon development.
-
-El backend usa validadores TypeScript con adaptador JavaScript, `matchedData`, login mediante `identifier`, Argon2id, JWT HS256, cookies HttpOnly, CSRF, rotación y revocación de refresh sessions. `npm run --prefix backend create:admin` es un script interno interactivo limitado a Neon development. No se almacenan credenciales ni tokens en almacenamiento web; la integración React y la invalidación inmediata de access tokens emitidos siguen pendientes.
-
-El historial Git confirma que la implementación inicial de TF-037 se integró mediante la PR #27 (`00f6266`) y que sesiones/CSRF están en `develop` mediante la PR #28 (`2c0a6b8`). La consolidación actual de TF-037 es el único bloque de esta rama pendiente de integración. Los identificadores de Trello de futuras funcionalidades solo se añadirán tras contrastar las tarjetas reales.
+TF-037 se integró en tres pasos mediante las PR #27 (`00f6266`), #28 (`2c0a6b8`, sesiones y CSRF) y #30 (`40195c7`, consolidación). Los validadores usan `matchedData` con adaptador JavaScript. `npm run --prefix backend create:admin` es interactivo y exclusivo de Neon development. Véase el [SDD](docs/SDD.md) para las evidencias históricas.
 
 La utilización comercial de recursos de terceros queda sujeta a la revisión de sus correspondientes licencias y condiciones de uso.
 

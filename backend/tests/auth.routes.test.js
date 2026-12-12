@@ -112,3 +112,35 @@ test("POST /api/auth/register - Bloquea el exceso de intentos", async () => {
 
   assert.equal(response.headers["set-cookie"], undefined);
 });
+test("POST /api/auth/logout - Controla errores internos sin exponer información sensible", async (t) => {
+  const { UserSession } = await import("../src/models/associations.js");
+
+  const updateMock = t.mock.method(UserSession, "update", async () => {
+    throw new Error("Información interna confidencial de prueba");
+  });
+
+  const logMock = t.mock.method(console, "error", () => {});
+
+  const response = await request(app)
+    .post("/api/auth/logout")
+    .set(
+      "Cookie",
+      "trainflow_refresh=refresh-de-prueba; trainflow_csrf=csrf-de-prueba",
+    )
+    .set("x-csrf-token", "csrf-de-prueba");
+
+  assert.equal(response.status, 500);
+
+  assert.deepEqual(response.body, {
+    message: "No se pudo cerrar la sesión.",
+  });
+
+  assert.equal(response.headers["set-cookie"], undefined);
+
+  assert.equal(updateMock.mock.callCount(), 1);
+  assert.equal(logMock.mock.callCount(), 1);
+
+  assert.deepEqual(logMock.mock.calls[0].arguments, [
+    "[AUTH] Error interno durante el logout.",
+  ]);
+});

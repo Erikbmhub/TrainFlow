@@ -6,6 +6,7 @@ import {
   validateLogin,
   validateRegister,
 } from "../validators/auth.validator.js";
+import { requireAuth } from "../middlewares/auth.middleware.ts";
 
 const router = Router();
 
@@ -34,5 +35,8 @@ router.post(
   authController.register,
 );
 router.post("/login", authLimiter, validateLogin, authController.login);
+
+// Consultamos la identidad del usuario autenticado.
+router.get("/me", requireAuth, authController.me);
 
 export default router;
