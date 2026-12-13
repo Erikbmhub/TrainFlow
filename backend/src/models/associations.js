@@ -93,7 +93,29 @@ UserSession.belongsTo(User, {
   onUpdate: "CASCADE",
   onDelete: "CASCADE",
 });
+// RELACIÓN 6: User - TrainingPlan.
 
+// Un usuario puede tener muchos planes de entrenamiento.
+User.hasMany(TrainingPlan, {
+  foreignKey: {
+    name: "user_id",
+    allowNull: false,
+  },
+  as: "trainingPlans",
+  onUpdate: "CASCADE",
+  onDelete: "RESTRICT",
+});
+
+// Cada plan pertenece a un único usuario.
+TrainingPlan.belongsTo(User, {
+  foreignKey: {
+    name: "user_id",
+    allowNull: false,
+  },
+  as: "user",
+  onUpdate: "CASCADE",
+  onDelete: "RESTRICT",
+});
 export {
   TrainingPlan,
   Exercise,
