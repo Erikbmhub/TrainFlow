@@ -8,6 +8,10 @@ import { Router } from "express";
 // Importamos los controladores de planes.
 import * as planController from "../controllers/plan.controller.js";
 
+// Importamos los middlewares de seguridad.
+import { requireAuth } from "../middlewares/auth.middleware.ts";
+import { requireCsrf } from "../middlewares/csrf.middleware.js";
+
 // Importamos los validadores.
 import {
   validateCreatePlan,
@@ -19,6 +23,9 @@ import {
 // Creamos el router de planes.
 const router = Router();
 
+// Exigimos autenticación en todas las rutas de planes.
+router.use(requireAuth);
+
 // ======================================================
 // BLOQUE 2: RUTAS DE GESTIÓN DE PLANES
 // ======================================================
@@ -26,12 +33,13 @@ const router = Router();
 // Creamos un nuevo plan de entrenamiento.
 router.post(
   "/",
+  requireCsrf,
   validateCreatePlan,
   validateRequest,
   planController.createPlan,
 );
 
-// Recuperamos todos los planes.
+// Recuperamos todos los planes del usuario autenticado.
 router.get("/", planController.getPlans);
 
 // Recuperamos el plan activo.
@@ -50,10 +58,19 @@ router.get(
 // Actualizamos el estado de un plan.
 router.patch(
   "/:id/status",
+  requireCsrf,
   validatePlanId,
   validatePlanStatus,
   validateRequest,
   planController.updatePlanStatus,
+);
+// Eliminamos un plan del propio usuario con protección CSRF.
+router.delete(
+  "/:id",
+  requireCsrf,
+  validatePlanId,
+  validateRequest,
+  planController.deletePlan,
 );
 // ======================================================
 // BLOQUE 3: EXPORTACIÓN

@@ -15,6 +15,17 @@ const TrainingPlan = sequelize.define(
       defaultValue: DataTypes.UUIDV4,
     },
 
+    // Usuario propietario del plan de entrenamiento.
+    user_id: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      references: {
+        model: "users",
+        key: "id",
+      },
+      onUpdate: "CASCADE",
+      onDelete: "RESTRICT",
+    },
     // Nombre del plan de entrenamiento.
     name: {
       type: DataTypes.STRING(150),

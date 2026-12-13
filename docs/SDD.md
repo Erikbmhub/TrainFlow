@@ -1,6 +1,6 @@
 # TrainFlow — Especificación maestra de desarrollo (SDD)
 
-**Versión:** 1.3.0 · **Fecha de corte:** 12/12/2026 · **Responsable:** Erik Buitrago Martín
+**Versión:** 1.4.0 · **Fecha de corte:** 13/12/2026 · **Responsable:** Erik Buitrago Martín
 
 > Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar, comprobar mediante criterios de aceptación y mantener las decisiones versionadas. El código, las migraciones, los tests y el estado real de Git prevalecen sobre cualquier descripción desactualizada. Este documento no contiene credenciales.
 
@@ -28,6 +28,12 @@ La prioridad aprobada es completar TrainFlow como aplicación deportiva multiusu
 8. No introducir dependencias innecesarias. Explicar alternativas, impacto y riesgos antes de adoptar nuevas herramientas. TypeScript será incremental, no una reescritura total.
 9. Preservar datos y trabajo existente; evitar comandos destructivos, force push, reset --hard o eliminación de stash sin comprobación y autorización. No pedir contraseñas, tokens ni URLs de conexión completas.
 10. Actualizar README cuando cambie la instalación, uso, arquitectura o funcionalidades; actualizar este SDD al cerrar cada tarjeta y cuando cambie una decisión importante.
+
+- Revisar todos los comentarios del código nuevo o modificado y actualizar los que queden obsoletos tras refactorizar. Comprobar que describen el comportamiento real.
+- Explicar los comandos y conceptos técnicos de cada bloque. Validar su comportamiento antes de avanzar. La comprobación sintáctica por sí sola no acredita el cierre.
+- Si Erik solicita un archivo completo, entregar la versión íntegra y coherente con su ruta, sin sustituciones manuales ambiguas.
+- Incorporar TypeScript progresivamente en funcionalidades nuevas, sin migrar JavaScript en bloque. Sincronizar la documentación afectada al completar cada tarea.
+- Una tarea y una rama por objetivo. No crear worktrees adicionales. Mantener la rama permanente `maintenance/catalogo-ejercicios`. Exigir autorización expresa para commit, push, pull, merge y cambios en producción.
 
 ## 3. Flujo de trabajo SDD, Trello y Git
 
@@ -108,16 +114,16 @@ node --input-type=module -e 'import "dotenv/config"; const u = new URL(process.e
 
 ## 6. Modelo de datos
 
-MVP inicial reducido a cinco tablas; modelos históricos de 13 y 23 tablas son propuestas, no esquema real. TF-036 añade sexta tabla en development.
+En development hay siete tablas de negocio. A las cinco deportivas del MVP se suman `users` y `user_sessions`.
 
 | Tabla | Responsabilidad / relación |
 |---|---|
-| training_plans | UUID; género, objetivo, días, duración, estado, fechas |
+| training_plans | UUID, user_id FK obligatorio; género, objetivo, días, duración, estado, fechas |
 | workouts | UUID; plan_id FK; orden y día |
 | exercises | UUID; catálogo, músculos, equipo, dificultad, tracking, recursos y origen |
 | workout_exercises | UUID; workout_id y exercise_id FK; objetivos, bloques, orden, series, descanso, tempo |
 | exercise_history | UUID; workout_exercise_id FK; session_uuid agrupa ejecución (no FK), serie, peso, reps, tiempo, distancia, RPE, fecha |
-| users | UUID, identidad, perfil, rol y suscripción. Sin relación con planes hasta TF-056 |
+| users | UUID, identidad, perfil, rol y suscripción. Propietario de planes y sesiones |
 | user_sessions | UUID, user_id FK, token_hash único, expiración, revocación y metadatos de cliente |
 
 ```mermaid
@@ -127,6 +133,12 @@ erDiagram
     EXERCISES ||--o{ WORKOUT_EXERCISES : referencia
     WORKOUT_EXERCISES ||--o{ EXERCISE_HISTORY : registra
     USERS ||--o{ USER_SESSIONS : mantiene
+    USERS ||--o{ TRAINING_PLANS : posee
+    TRAINING_PLANS {
+        uuid id PK
+        uuid user_id FK
+        varchar status
+    }
     USERS {
         uuid id PK
         varchar username
@@ -134,7 +146,13 @@ erDiagram
     }
 ```
 
-Cinco relaciones 1:N. `workout_exercises` resuelve N:M entre workouts y exercises. Asociaciones deportivas (la FK de sesiones usa borrado en cascada): ON UPDATE CASCADE, ON DELETE RESTRICT según README. No añadir users→plans hasta diseñar migración de datos existentes y aislamiento. `SequelizeMeta` registra migraciones; no es tabla de negocio.
+Seis relaciones 1:N. `workout_exercises` resuelve la relación N:M entre entrenamientos y catálogo. Las FK deportivas usan ON UPDATE CASCADE y ON DELETE RESTRICT. Las sesiones de autenticación usan CASCADE en ambas operaciones. `SequelizeMeta` es técnica.
+
+### Propiedad de planes (TF-056)
+
+La migración transaccional `backend/migrations/20261213112616-add-user-ownership-to-training-plans.cjs` añade `training_plans.user_id UUID NOT NULL` y la FK `training_plans_user_id_fkey` hacia `users.id`. Sequelize refleja la relación mediante `User.hasMany(TrainingPlan)` y `TrainingPlan.belongsTo(User)` con los alias `trainingPlans` y `user`. El índice parcial único `training_plans_user_active_idx` sobre `user_id` donde `status = 'active'` sustituye a `training_plans_single_active_idx`. El índice `training_plans_user_id_idx` permite consultar todos los estados del propietario.
+
+**Producción bloqueada hasta decidir el tratamiento de los planes sin propietario.** La migración no rellena filas existentes. No eliminar ni asignar datos compartidos sin aprobación. La reversión recupera el índice global y puede fallar si hay varios planes activos entre cuentas.
 
 ### TF-036: contrato de users
 
@@ -168,21 +186,21 @@ Reglas:
 
 - Generación de planes según gender (male/female), goal (strength/hybrid), days_per_cycle (3/4), session_minutes (60/90). Ocho plantillas según objetivo, frecuencia y duración; sexo se registra como parámetro.
 - `session_minutes` representa la duración planificada en minutos. OpenAPI lo declara en la solicitud de creación y en el esquema de respuesta del plan. El validador admite 60 o 90 y convierte el valor a entero. El generador lo usa para elegir la plantilla y persistir el atributo `TrainingPlan.session_minutes` en la columna del mismo nombre. `session_duration` era una denominación documental sin campo asociado. Por separado, `duration_seconds` registra el tiempo realizado en una serie cuando el tipo de seguimiento lo requiere.
-- Único plan activo global en demo actual; pausa/reanudación conservan progreso. Estados active/paused/completed/abandoned contemplados según README previo; comprobar validadores y UI antes de ampliar. TF-056 debe convertir unicidad global en unicidad por usuario, sin fugas de datos.
+- Un plan activo como máximo por usuario. Desde `active` se admite `paused`, `completed` o `abandoned`. Desde `paused` se permite reanudar sin perder progreso o abandonar. Los otros dos estados son finales.
 - Orden por día y bloques warmup/power/main/accessory/conditioning; selección de ejercicios según plantilla y catálogo. Desbloqueo progresivo y avance por ciclos; recuperar sesiones pendientes y últimos registros.
 - Registro según tracking del ejercicio: peso, repeticiones, tiempo y/o distancia; RPE obligatorio 1–10. Historial agrupado por session_uuid, progreso calculado a partir de series.
 - Objetivo futuro: demo sin registro, free/premium con cuenta, permisos de administrador independientes de suscripción. Límites concretos y monetización aún por especificar.
 
 ## 8. API y contratos
 
-README previo documenta los endpoints/operaciones del MVP; la autenticación añade cuatro rutas nuevas.
+El backend incluye salud, cinco operaciones de autenticación y catorce deportivas.
 
 | Ruta | Método / propósito |
 |---|---|
 | /api/health | GET estado |
 | /api/plans | GET listar, POST generar |
 | /api/plans/active | GET activo |
-| /api/plans/:id | GET detalle |
+| /api/plans/:id | GET detalle, DELETE plan y dependencias |
 | /api/plans/:id/progress | GET progreso |
 | /api/plans/:id/status | PATCH estado |
 | /api/workouts/:id | GET entrenamiento |
@@ -190,9 +208,18 @@ README previo documenta los endpoints/operaciones del MVP; la autenticación añ
 | /api/workout-exercises/:id | GET ejercicio programado |
 | /api/workout-exercises/:id/sets | POST serie |
 | /api/workout-exercises/:id/history | GET historial programado |
-| /api/exercises/:id/history | GET historial global |
+| /api/exercises/:id/history | GET historial propio en todos los planes |
+| /api/exercise-history/:id | DELETE serie individual |
 
-Fuente de contrato real: rutas, validadores y OpenAPI (`/api-docs`, `/api-docs.json`). TF-037/TF-038 añaden las rutas de autenticación descritas en README; TF-056 y el bloque posterior de React añadirán autorización de recursos e integración frontend.
+En TF-056 hay 18 rutas con 20 operaciones. El contrato se mantiene en `backend/src/docs/openapi.yaml` y se publica en `/api-docs` y `/api-docs.json`.
+
+### Aislamiento y concurrencia (TF-056)
+
+Las 14 operaciones deportivas exigen `requireAuth` con cookie `trainflow_access`. Las cinco escrituras requieren además `trainflow_csrf` y `x-csrf-token` coincidentes. El único propietario válido procede de `req.user.id`. Planes, entrenamientos, ejercicios programados, progreso e historial se filtran por esa identidad, también para admin. Rol y suscripción son independientes. TF-042 reservará rutas específicas para gestionar terceros. Un recurso personal ajeno o inexistente devuelve 404. El catálogo es común y un ejercicio existente sin historial propio devuelve 200 con `[]`.
+
+Las escrituras bloquean primero la fila del usuario y después la del plan existente cuando procede. Esto serializa la creación y reactivación concurrentes, el registro frente a pausa o borrado y la eliminación simultánea de series. El índice `exercise_history_session_exercise_set_unique_idx` impide duplicar una serie del mismo ejercicio y ejecución. El servicio rechaza con 409 reutilizar un `session_uuid` en otro entrenamiento del mismo usuario. Dos usuarios pueden compartir el valor sin mezclar registros.
+
+`DELETE /api/plans/:id` elimina dentro de una transacción el historial, los ejercicios programados, los entrenamientos y por último el plan. Un fallo revierte toda la eliminación. `DELETE /api/exercise-history/:id` elimina solo la serie y conserva el ejercicio programado, el entrenamiento y el plan. Ambas operaciones devuelven 204 sin cuerpo y preservan el catálogo y las demás cuentas. Los controladores registran errores inesperados con mensajes genéricos sin datos sensibles.
 
 ## 9. Catálogo, visuales y diseño
 
@@ -217,7 +244,7 @@ Verificación de correo y recuperación segura de contraseñas corresponden a TF
 
 - TF-037: registro/login, Argon2id y verificación de contraseña, validación de entradas, errores genéricos ante credenciales incorrectas, protección de fuerza bruta y enumeración. Integrado en develop; no guardar contraseñas originales ni hashes ficticios en cuentas reales.
 - TF-037 y PR #28 establecen sesiones y CSRF. TF-038 vincula el acceso a la sesión y añade comprobaciones de identidad y rol. CORS permite credenciales para `FRONTEND_URL` con alternativa local `http://localhost:5173`.
-- TF-056 debe aplicar autorización por propietario y un plan activo por usuario. Probar accesos cruzados antes de publicar datos privados.
+- TF-056 aplica autorización por propietario y cubre accesos cruzados en development (sección 8).
 - TF-045 Google OAuth/OIDC; TF-051 verificación y recuperación por email; TF-052 MFA/passkeys. Revisar requisitos mínimos de lanzamiento antes de publicar usuarios reales.
 
 ### TF-037 · Registro y login
@@ -227,7 +254,7 @@ Verificación de correo y recuperación segura de contraseñas corresponden a TF
 - Las respuestas públicas no incluyen `password_hash` ni `google_id`. El login devuelve un error genérico ante credenciales incorrectas. Los roles y suscripciones no se aceptan desde el cliente.
 - Dependencias incorporadas: `argon2`, `jsonwebtoken`, `express-rate-limit` y `@types/express`. `JWT_SECRET` se documenta en `backend/.env.example` y debe tener al menos 32 caracteres.
 - Validación real del cierre: 52/52 pruebas ordinarias y `npm run typecheck` pasaron. La evidencia previa de integración es 18/18 en Neon development; no se repitió en esta sesión por falta de `backend/.env`.
-- Pendiente: conectar el frontend y proteger las rutas de negocio en TF-056 y el bloque posterior de React. Google OAuth corresponde a TF-045; verificación de email y recuperación corresponden a TF-051.
+- Pendiente: conectar React mediante TF-015 y TF-016. Google OAuth corresponde a TF-045; verificación de email y recuperación corresponden a TF-051.
 
 ### TF-038 · Autorización y seguridad · 12/12/2026
 
@@ -249,7 +276,7 @@ Verificación de correo y recuperación segura de contraseñas corresponden a TF
 - Ampliados `tests/auth.security.test.js` (8, cinco nuevas) para cookies y CSRF incorrecto o malformado y `tests/auth.service.test.js` (2) para el JWT asociado a sesión.
 - Nuevo `tests/integration/auth.integration.js` (12 más las 18 anteriores). Verifica identidad, denegación a usuarios free y premium, acceso admin y retirada del rol, logout, rechazo de tokens anteriores, una sola renovación concurrente y rollback ante fallo de firma. Usuarios temporales en Neon development y limpieza en `finally`. Se reorganizaron las pruebas al superar diez logins sin modificar el limitador. Los archivos se ejecutan en serie.
 
-**Swagger resuelto.** `backend/src/config/swagger.js` carga directamente `src/docs/openapi.yaml` con `readFileSync()` y `js-yaml@4.3.3` como dependencia directa. El YAML es la fuente única de `/api-docs.json` y de `/api-docs` con `swagger-ui-express`. Erik registró la retirada de 14 paquetes al desinstalar `swagger-jsdoc`. Las 17 rutas pasan la validación estricta sin metadatos dentro de `paths`. Las cinco pruebas nuevas de `tests/swagger.test.js` usan `@apidevtools/swagger-parser@12.1.0` de desarrollo y verifican OpenAPI 3.0.3, estructura de rutas, cinco operaciones de autenticación, seguridad por cookie y ausencia de la ruta temporal de administración.
+**Swagger resuelto.** `backend/src/config/swagger.js` carga directamente `src/docs/openapi.yaml` con `readFileSync()` y `js-yaml@4.3.3` como dependencia directa. El YAML es la fuente única de `/api-docs.json` y de `/api-docs` con `swagger-ui-express`. Erik registró la retirada de 14 paquetes al desinstalar `swagger-jsdoc`. En TF-038 las 17 rutas pasaron la validación estricta sin metadatos dentro de `paths`. Las cinco pruebas nuevas de `tests/swagger.test.js` usan `@apidevtools/swagger-parser@12.1.0` de desarrollo y verifican OpenAPI 3.0.3, estructura de rutas, cinco operaciones de autenticación, seguridad por cookie y ausencia de la ruta temporal de administración.
 
 **Controlador reforzado.** Se sustituyeron los objetos completos de error por mensajes controlados. `baseCookieOptions()` centraliza los atributos comunes y `clearSessionCookies()` llama a `clearCookie()` sin `maxAge`. Logout captura errores inesperados y responde 500 con `{"message":"No se pudo cerrar la sesión."}`. La prueba añadida a `tests/auth.routes.test.js` simula un fallo de PostgreSQL al revocar y verifica que no se confirma el cierre, no se envía `Set-Cookie` y el detalle interno no aparece en la respuesta ni en el log.
 
@@ -268,7 +295,15 @@ npm run test:integration    # node --test --test-concurrency=1 tests/integration
 npm run db:status
 ```
 
-45 tests funcionales superados el 10/12/2026 (28 + 17, 0 fallos; ~3,95 s combinados). No equivalen a cobertura exhaustiva.
+### TF-056 · Validación en development del 13/12/2026
+
+Erik comunicó **178/178**, sin fallos, cancelaciones ni omisiones. Pasaron `npm test` (89 ordinarias), `npm run test:integration` (18 de usuarios, 12 de autenticación, 51 deportivas y 8 de concurrencia y rollback), `npm run typecheck` y `git diff --check`. La revisión documental repitió las 89 ordinarias, incluidas las cinco de Swagger, sin ejecutar integración.
+
+Las suites `backend/tests/integration/sports.integration.js` y `sports-concurrency.integration.js` cubren propiedad, acceso cruzado, CSRF, conflictos concurrentes y reversión. `backend/tests/helpers/sports.helpers.js` centraliza la comprobación del entorno autorizado exclusivamente para Neon development, las cuentas temporales y su limpieza, las sesiones y las operaciones deportivas auxiliares.
+
+Según la comprobación de Erik, antes de migrar se eliminaron expresamente con autorización los antiguos datos deportivos de prueba de development. Producción quedó intacta. Tras ocho migraciones aplicadas, PostgreSQL registraba 4 filas en `users`, 14 en `user_sessions`, 61 en `exercises` y 0 en cada una de `training_plans`, `workouts`, `workout_exercises` y `exercise_history`. No quedaron registros deportivos temporales.
+
+### Base histórica del 10/12/2026 · 45 pruebas (28 + 17)
 
 - `tests/app.test.js`: 4 pruebas (health 200, UUID inválido 400, plan inválido 400, RPE inválido 400).
 - `tests/user.model.test.js`: 24 unitarios en memoria (14 username, 2 email, 1 defaults, 2 role/subscription, 3 foto, 2 serialización).
@@ -291,12 +326,12 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | TF-054 | Infraestructura mínima de TypeScript en backend | Integrada en develop (PR #25); Completado en Trello |
 | TF-055 | Conversión gradual backend | Evolución incremental; fuera de la ruta crítica del núcleo multiusuario |
 | TF-037 | Registro y login | Consolidación integrada por PR #30 (`40195c7`) |
-| TF-038 | Autorización y seguridad | Implementada y validada en rama, pendiente de integración y cierre |
+| TF-038 | Autorización y seguridad | Integrada por PR #31 (`affe667`) |
 | TF-039 | Sustitución de ejercicios | Fuera del bloque activo |
 | TF-040 | Progresión automática de cargas | Fuera del bloque activo |
 | TF-041 | Modo demo | Pendiente |
-| TF-042 | Free/premium | Pendiente |
-| TF-043 | Administración | Pendiente |
+| TF-042 | Administración y gestión de usuarios mediante rutas específicas | Pendiente |
+| TF-043 | Cronómetro e intervalos | Pendiente |
 | TF-044 | Pruebas y documentación de seguridad | Pendiente |
 | TF-045 | Google OAuth | Pendiente |
 | TF-046 | Suscripción y pagos | Pendiente |
@@ -306,8 +341,8 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | TF-050 | Rebranding | Pendiente de verificación |
 | TF-051 | Verificación de email y recuperación | Pendiente |
 | TF-052 | MFA/passkeys | Pendiente |
-| TF-056 | Propiedad y aislamiento de datos por usuario | Siguiente prioridad tras TF-038 |
-| TF-057 | Conversión gradual frontend | Pendiente |
+| TF-056 | Propiedad y aislamiento de datos por usuario | Validada en development, pendiente de integración |
+| TF-057 | Perfil y configuración personal | Pendiente |
 | TF-058 | Contratos API | Pendiente |
 
 ### Estrategia TypeScript y alcance de TF-054
@@ -324,9 +359,15 @@ El roadmap no supone que todas las tarjetas estén creadas o aprobadas en Trello
 
 ## 14. Punto de continuidad (actualizar por hito)
 
-**12/12/2026 · [TF-038](https://trello.com/c/FwE1cYEP) abierta.** `feature/TF-038-autorizacion-seguridad` y `develop` locales parten de `40195c7` (PR #30). Cambios locales de implementación, pruebas y documentación sin commit, incluidos archivos nuevos sin seguimiento. Excluir `.vscode/`. Implementación, validación y consolidación documental completadas. Swagger y controlador corregidos. Riesgo residual de dependencias registrado en la sección 10. Pendientes revisión final, commit, push, PR, integración en `develop` y cierre en Trello. En esta revisión pasaron typecheck y las 78 pruebas ordinarias. Las 30 de integración proceden de la ejecución comunicada por Erik.
+**13/12/2026 · [TF-056](https://trello.com/c/HN87tKzf) pendiente de integración.** La rama `feature/TF-056-aislamiento-datos-usuario` parte de `affe667` (TF-038, PR #31), igual que `develop` local. Implementación validada en development y documentación preparada. Revisar el diff y los archivos nuevos antes de autorizar commit, push y PR a develop. Quedan pendientes el merge, su verificación y el cierre en Trello. Conservar el riesgo de dependencias de la sección 10 y el bloqueo de producción de la sección 6.
 
-**Siguiente bloque aprobado.** [TF-056](https://trello.com/c/HN87tKzf) sustituye la antigua referencia a TF-039 para aislamiento y la asignación previa de TF-056 a TypeScript frontend. Diseñar el tratamiento de datos históricos antes de la FK usuario-plan, sin asignaciones arbitrarias ni borrado sin autorización. Proteger endpoints deportivos y filtrar lecturas y escrituras por identidad autenticada, garantizar un plan activo por usuario y probar acceso propio y cruzado con dos cuentas. Después abordar registro, login, gestión de sesiones, rutas protegidas y perfil React.
+**Orden aprobado tras el cierre**
+
+1. TF-015 · Pantallas de registro e inicio de sesión.
+2. TF-016 · Gestión de sesión, renovación y rutas protegidas en React.
+3. TF-057 · Perfil de usuario.
+4. TF-023 · Ampliación del historial deportivo y personalización.
+5. Resto del roadmap según dependencias. Contrastar las referencias históricas con Trello antes de abrir nuevas tareas, pues hay diferencias de numeración fuera de TF-056.
 
 ### Antecedentes hasta el 11/12/2026
 

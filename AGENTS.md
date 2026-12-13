@@ -1,6 +1,6 @@
 # TrainFlow — Directrices de IA y estrategia de producto
 
-**Versión:** 1.3 · **Fecha:** 12/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
+**Versión:** 1.4 · **Fecha:** 13/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
 
 Documento operativo para cualquier asistente de programación. Guardar como `AGENTS.md` en la raíz del repositorio. Leer junto con `docs/SDD.md`, que contiene la especificación técnica y el estado histórico. El README describe el uso y las funcionalidades disponibles. Este archivo establece cómo decidir, priorizar y ejecutar; no sustituye al código ni acredita funciones no implementadas.
 
@@ -29,9 +29,9 @@ Actúa como arquitecto Full Stack, responsable técnico de producto y mentor de 
 | Modalidad | Propuesta de valor | Estado |
 |---|---|---|
 | Demo sin cuenta | Explorar el producto sin fricción, con datos aislados y temporales o ficticios | Pendiente TF-041 |
-| Free con cuenta | Planificación básica, registro y seguimiento personal útil | Pendiente TF-042; límites por decidir |
+| Free con cuenta | Planificación básica, registro y seguimiento personal útil | Límites por decidir |
 | Premium | Mayor personalización, variedad de planes y análisis avanzado | Hipótesis; prestaciones y precio por decidir |
-| Admin | Gestionar catálogo y operación con permisos específicos | Pendiente TF-043; no es una suscripción |
+| Admin | Gestionar catálogo y operación con permisos específicos | Pendiente TF-042; no es una suscripción |
 
 No introducir pagos, publicidad, planes de precios ni restricciones arbitrarias sin validar la utilidad del producto y aprobar una especificación. No bloquear al usuario el acceso a sus propios datos como mecanismo de monetización. La demo pública actual es monousuario compartida; no confundirla con la futura demo aislada. No admitir datos personales reales en una demo compartida.
 
@@ -43,7 +43,7 @@ Activación: porcentaje de usuarios que generan su primer plan y registran una s
 
 - MVP conocido: fuerza/híbrido; 3 o 4 días por ciclo; sesiones de 60 o 90 minutos; parámetro male/female. Ocho combinaciones de plantillas por modalidad, frecuencia y duración. No confundir el registro de género con una personalización deportiva demostrada.
 - Generación de plan, consulta de plan activo, sesiones y registro de series, historial y catálogo. RPE obligatorio de 1 a 10. Registrar peso, repeticiones, tiempo o distancia según tracking del ejercicio.
-- Un único plan activo global en la demo existente; futuro: uno por usuario. Conservar progreso al pausar y reanudar. Confirmar estados exactos en validadores antes de ampliarlos.
+- TF-056 limita a un plan activo por usuario en development. La demo pública conserva el límite global. Pausar y reanudar conserva el progreso.
 - Base de datos: cinco tablas deportivas originales, `users` y `user_sessions` en development. No inventar tablas ni relaciones. Catálogo conocido de 61 ejercicios, recursos de detalle e imágenes WebP. No sustituir el pipeline de normalización y seed por consultas al proveedor en cada sesión.
 - Frontend React/Vite, backend Express, Sequelize, PostgreSQL Neon, Render. Mantener separación de responsabilidades y compatibilidad con el sistema existente. TypeScript incremental, no reescritura global.
 - Consultar el punto de continuidad y el roadmap de `docs/SDD.md` para conocer la rama activa, resultados y dependencias. La autenticación no implica propiedad de recursos.
@@ -60,10 +60,10 @@ La prioridad aprobada es completar TrainFlow como aplicación deportiva multiusu
 | 1. Preparación técnica | TF-054: infraestructura mínima de TypeScript en backend | Arranque, build y tests existentes intactos |
 | 2. Núcleo multiusuario | TF-037/038/056 y posterior integración React: registro/login, autorización, propiedad de planes y perfil/UI | Dos usuarios no pueden acceder a datos ajenos; flujo completo probado |
 | 3. Experiencia y demo | TF-041, mejoras UI/UX, TF-047/049 catálogo y plantillas según valor | Recorrido principal usable en móvil y escritorio; demo aislada |
-| 4. Preparación comercial | TF-042/043/044/051, revisión privacidad/licencias, TF-050 marca | Acceso y permisos seguros, recuperación, pruebas y documentación; marca verificada |
+| 4. Preparación comercial | TF-042 y revisión de seguridad, revisión privacidad/licencias, TF-050 marca | Acceso y permisos seguros, recuperación, pruebas y documentación; marca verificada |
 | 5. Monetización y ampliación | TF-046 pagos, TF-048 estadísticas, TF-045 Google, TF-052 MFA/passkeys según riesgo; TypeScript frontend según necesidad | Cada funcionalidad cumple criterios propios; no lanzar pagos sin seguridad y requisitos comerciales |
 
-La prioridad del núcleo multiusuario está aprobada. El estado de las tarjetas se verifica en Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
+Tras cerrar TF-056, seguir el orden TF-015 (registro y login), TF-016 (sesión y rutas protegidas), TF-057 (perfil) y TF-023 (historial y personalización). El estado de las tarjetas se verifica en Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
 
 ### Filtro para nuevas ideas
 
@@ -96,7 +96,7 @@ No cambiar simultáneamente estructura, lógica y apariencia salvo necesidad. Pr
 - Aplicar OWASP como referencia. Exigir al menos un método de autenticación, Argon2id y JWT de acceso asociado a sesión persistente. Mantener cookies HttpOnly de acceso y renovación, Secure en producción y SameSite adecuado al despliegue. Especificar y aprobar cambios de arquitectura, dependencias, expiración, rotación y revocación antes de implementarlos.
 - Proteger frente a CSRF, XSS, inyección SQL y fuerza bruta. Aplicar rate limiting en rutas sensibles, validación de servidor, Helmet, CORS y HTTPS/TLS. Verificar los controles con pruebas automatizadas positivas y negativas.
 - Incorporar verificación de correo y recuperación segura de contraseñas. Google OAuth y MFA/passkeys son ampliaciones previstas. Mantener los tokens fuera de localStorage y las contraseñas, hashes, Google ID y secretos fuera de respuestas y logs. Scopes y serialización aportan defensa adicional a la autorización.
-- Aislar planes, entrenamientos e historial por usuario. No confiar en IDs de usuario suministrados por el cliente para decidir propiedad. Diseñar migración de planes existentes antes de crear la FK; no asignar datos compartidos a una cuenta arbitraria.
+- Obtener la propiedad exclusivamente de `req.user.id`. Aislar planes, entrenamientos, ejercicios programados, progreso e historial incluso para admin. Mantener el catálogo compartido, autenticación en todas las rutas deportivas y CSRF en las escrituras. Reservar la gestión de terceros a rutas específicas de TF-042. Antes de migrar producción, aprobar el tratamiento de los planes sin propietario.
 - Mantener validación en interfaz (usabilidad), API/servicio (reglas y autorización), ORM y PostgreSQL (integridad). Evitar repetir la misma lógica sin motivo: cada capa tiene propósito distinto.
 - Antes de comercializar: privacidad, términos, licencias, exportación/borrado de datos, recuperación, seguridad, backups, gestión de incidentes y requisitos de pagos/distribución aplicables. Verificar legislación y condiciones actuales cuando llegue el momento; no afirmar cumplimiento sin auditoría.
 
@@ -202,7 +202,11 @@ Erik y ChatGPT realizan la implementación funcional. Codex consolida documentac
 
 - Aplicar Spec-Driven Development y mantener `docs/SDD.md` como fuente de verdad versionada.
 - Al retomar, revisar `AGENTS.md`, `docs/SDD.md`, Git y Trello cuando exista acceso.
-- Mantener una tarjeta y una rama por objetivo, normalmente en un único directorio de trabajo. No crear worktrees ni ramas redundantes sin autorización expresa.
+- Mantener una tarjeta y una rama por objetivo en el mismo directorio. No crear worktrees adicionales.
+- Revisar todos los comentarios del código nuevo o modificado y actualizar los que queden obsoletos tras refactorizar. Comprobar que describen el comportamiento real.
+- Explicar los comandos y conceptos técnicos de cada bloque. Validar su comportamiento antes de avanzar. La comprobación sintáctica por sí sola no acredita el cierre.
+- Si Erik solicita un archivo completo, entregar la versión íntegra y coherente con su ruta, sin sustituciones manuales ambiguas.
+- Incorporar TypeScript progresivamente en funcionalidades nuevas, sin migrar JavaScript en bloque. Sincronizar la documentación afectada al completar cada tarea.
 - No modificar funcionalidades ajenas a la tarjeta activa. Explicar decisiones técnicas, trabajar incrementalmente, reutilizar código existente e introducir TypeScript progresivamente.
 - Validar antes de avanzar y mantener a Erik informado de los cambios.
 - Usar Conventional Commits en español con identificador de tarea. Actualizar SDD y AGENTS.md al finalizar cada bloque o tarjeta; actualizar README y Swagger cuando corresponda.

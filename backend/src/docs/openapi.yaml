@@ -2,8 +2,11 @@ openapi: 3.0.3
 info:
   title: TrainFlow API
   version: 1.0.0
-    Las rutas deportivas aún carecen de autenticación y aislamiento. POST y PATCH modifican datos reales.
-    MVP con autenticación inicial en el backend. Las operaciones POST y PATCH modifican datos reales.
+  description: >-
+    Las operaciones deportivas requieren la cookie trainflow_access. Solo acceden a datos
+    del usuario autenticado, también si es administrador. El catálogo es compartido.
+    POST, PATCH y DELETE deportivos modifican datos y exigen la cookie trainflow_csrf
+    y la cabecera x-csrf-token con el mismo valor no vacío.
 servers:
 - url: /
   description: Servidor actual (local o producción)
@@ -253,11 +256,16 @@ paths:
                 $ref: '#/components/schemas/Health'
   /api/plans:
     post:
+      security:
+      - cookieAuth: []
       tags:
       - Plans
       summary: Crear plan de entrenamiento
-      description: Genera y persiste un plan activo a partir de ocho plantillas. Solo se admite un plan activo.
+      description: Genera y persiste un plan activo a partir de ocho plantillas. Solo se admite un plan activo por usuario. El servidor obtiene el propietario de req.user.id e ignora cualquier user_id del cliente.
         Devuelve el plan creado sin las sesiones anidadas.
+      parameters:
+      - $ref: '#/components/parameters/CsrfCookie'
+      - $ref: '#/components/parameters/CsrfToken'
       responses:
         '201':
           description: Operación correcta.
@@ -270,9 +278,7 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/ValidationError'
-                - $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ValidationError'
         '409':
           description: Ya existe un plan de entrenamiento activo.
           content:
@@ -281,6 +287,10 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 message: Ya existe un plan de entrenamiento activo.
+        '401':
+          $ref: '#/components/responses/SportsUnauthorized'
+        '403':
+          $ref: '#/components/responses/SportsWriteForbidden'
         '500':
           description: Error interno del servidor.
           content:
@@ -309,9 +319,11 @@ paths:
                   days_per_cycle: 3
                   session_minutes: 90
     get:
+      security:
+      - cookieAuth: []
       tags:
       - Plans
-      summary: Listar planes
+      summary: Listar planes propios
       description: Ordenados por fecha de creación descendente.
       responses:
         '200':
@@ -322,6 +334,10 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/TrainingPlan'
+        '401':
+          $ref: '#/components/responses/SportsUnauthorized'
+        '403':
+          $ref: '#/components/responses/SportsForbidden'
         '500':
           description: Error interno del servidor.
           content:
@@ -332,6 +348,8 @@ paths:
                 message: Error interno del servidor.
   /api/plans/active:
     get:
+      security:
+      - cookieAuth: []
       tags:
       - Plans
       summary: Consultar plan activo
@@ -348,6 +366,10 @@ paths:
                   nullable: true
                   enum:
                   - null
+        '401':
+          $ref: '#/components/responses/SportsUnauthorized'
+        '403':
+          $ref: '#/components/responses/SportsForbidden'
         '500':
           description: Error interno del servidor.
           content:
@@ -358,6 +380,8 @@ paths:
                 message: Error interno del servidor.
   /api/plans/{id}:
     get:
+      security:
+      - cookieAuth: []
       tags:
       - Plans
       summary: Consultar plan completo
@@ -374,17 +398,19 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/ValidationError'
-                - $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ValidationError'
         '404':
-          description: Plan de entrenamiento no encontrado.
+          description: Plan de entrenamiento inexistente o de otro usuario.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
                 message: Plan de entrenamiento no encontrado.
+        '401':
+          $ref: '#/components/responses/SportsUnauthorized'
+        '403':
+          $ref: '#/components/responses/SportsForbidden'
         '500':
           description: Error interno del servidor.
           content:
@@ -402,8 +428,46 @@ paths:
           type: string
           format: uuid
           example: 550e8400-e29b-41d4-a716-446655440000
+    delete:
+      security:
+      - cookieAuth: []
+      tags:
+      - Plans
+      summary: Eliminar un plan propio
+      description: Una transacción elimina en orden el historial, los ejercicios programados, los entrenamientos y el plan. Si falla, se revierte todo. Se conserva el catálogo.
+      parameters:
+      - $ref: '#/components/parameters/CsrfCookie'
+      - $ref: '#/components/parameters/CsrfToken'
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Eliminación completada sin cuerpo de respuesta.
+        '400':
+          description: UUID no válido.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
+        '404':
+          description: Recurso inexistente o de otro usuario.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          $ref: '#/components/responses/SportsUnauthorized'
+        '403':
+          $ref: '#/components/responses/SportsWriteForbidden'
+        '500':
+          description: Error interno del servidor.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /api/plans/{id}/progress:
     get:
+      security:
+      - cookieAuth: []
       tags:
       - Plans
       summary: Consultar progreso del ciclo
@@ -421,17 +485,19 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/ValidationError'
-                - $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ValidationError'
         '404':
-          description: Plan de entrenamiento no encontrado.
+          description: Plan de entrenamiento inexistente o de otro usuario.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
                 message: Plan de entrenamiento no encontrado.
+        '401':
+          $ref: '#/components/responses/SportsUnauthorized'
+        '403':
+          $ref: '#/components/responses/SportsForbidden'
         '500':
           description: Error interno del servidor.
           content:
@@ -451,6 +517,8 @@ paths:
           example: 550e8400-e29b-41d4-a716-446655440000
   /api/plans/{id}/status:
     patch:
+      security:
+      - cookieAuth: []
       tags:
       - Plans
       summary: Actualizar estado
@@ -468,11 +536,9 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/ValidationError'
-                - $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ValidationError'
         '404':
-          description: Plan de entrenamiento no encontrado.
+          description: Plan de entrenamiento inexistente o de otro usuario.
           content:
             application/json:
               schema:
@@ -487,6 +553,10 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 message: Cambio de estado no permitido o ya existe un plan activo.
+        '401':
+          $ref: '#/components/responses/SportsUnauthorized'
+        '403':
+          $ref: '#/components/responses/SportsWriteForbidden'
         '500':
           description: Error interno del servidor.
           content:
@@ -496,6 +566,8 @@ paths:
               example:
                 message: Error interno del servidor.
       parameters:
+      - $ref: '#/components/parameters/CsrfCookie'
+      - $ref: '#/components/parameters/CsrfToken'
       - name: id
         in: path
         required: true
@@ -519,6 +591,8 @@ paths:
                   status: active
   /api/workouts/{id}:
     get:
+      security:
+      - cookieAuth: []
       tags:
       - Workouts
       summary: Consultar entrenamiento
@@ -535,17 +609,19 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/ValidationError'
-                - $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ValidationError'
         '404':
-          description: Entrenamiento no encontrado.
+          description: Entrenamiento inexistente o de otro usuario.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
                 message: Entrenamiento no encontrado.
+        '401':
+          $ref: '#/components/responses/SportsUnauthorized'
+        '403':
+          $ref: '#/components/responses/SportsForbidden'
         '500':
           description: Error interno del servidor.
           content:
@@ -565,6 +641,8 @@ paths:
           example: 550e8400-e29b-41d4-a716-446655440000
   /api/workouts/{id}/progress:
     get:
+      security:
+      - cookieAuth: []
       tags:
       - Workouts
       summary: Consultar progreso del entrenamiento
@@ -582,17 +660,19 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/ValidationError'
-                - $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ValidationError'
         '404':
-          description: Entrenamiento no encontrado.
+          description: Entrenamiento inexistente o de otro usuario.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
                 message: Entrenamiento no encontrado.
+        '401':
+          $ref: '#/components/responses/SportsUnauthorized'
+        '403':
+          $ref: '#/components/responses/SportsForbidden'
         '500':
           description: Error interno del servidor.
           content:
@@ -612,6 +692,8 @@ paths:
           example: 550e8400-e29b-41d4-a716-446655440000
   /api/workout-exercises/{id}:
     get:
+      security:
+      - cookieAuth: []
       tags:
       - Workout Exercises
       summary: Consultar ejercicio programado
@@ -628,17 +710,19 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/ValidationError'
-                - $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ValidationError'
         '404':
-          description: Ejercicio programado no encontrado.
+          description: Ejercicio programado inexistente o de otro usuario.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
                 message: Ejercicio programado no encontrado.
+        '401':
+          $ref: '#/components/responses/SportsUnauthorized'
+        '403':
+          $ref: '#/components/responses/SportsForbidden'
         '500':
           description: Error interno del servidor.
           content:
@@ -658,11 +742,13 @@ paths:
           example: 550e8400-e29b-41d4-a716-446655440000
   /api/workout-exercises/{id}/sets:
     post:
+      security:
+      - cookieAuth: []
       tags:
       - Workout Exercises
       summary: Registrar una serie
       description: 'El plan debe estar activo. Utiliza el mismo session_uuid para todas las series de una ejecución
-        del mismo entrenamiento. No superes las series programadas. Los campos deportivos obligatorios dependen
+        del mismo entrenamiento. Otro usuario puede usar ese UUID de forma independiente. No superes las series programadas. Los campos deportivos obligatorios dependen
         de exercise.tracking_type; los incompatibles deben omitirse o ser null.
 
 
@@ -693,11 +779,11 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
+                anyOf:
                 - $ref: '#/components/schemas/ValidationError'
                 - $ref: '#/components/schemas/Error'
         '404':
-          description: Ejercicio programado no encontrado.
+          description: Ejercicio programado inexistente o de otro usuario.
           content:
             application/json:
               schema:
@@ -712,6 +798,10 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 message: Serie duplicada, plan no activo o sesión perteneciente a otro entrenamiento.
+        '401':
+          $ref: '#/components/responses/SportsUnauthorized'
+        '403':
+          $ref: '#/components/responses/SportsWriteForbidden'
         '500':
           description: Error interno del servidor.
           content:
@@ -721,6 +811,8 @@ paths:
               example:
                 message: Error interno del servidor.
       parameters:
+      - $ref: '#/components/parameters/CsrfCookie'
+      - $ref: '#/components/parameters/CsrfToken'
       - name: id
         in: path
         required: true
@@ -800,6 +892,8 @@ paths:
                   duration_seconds: 60
   /api/workout-exercises/{id}/history:
     get:
+      security:
+      - cookieAuth: []
       tags:
       - Workout Exercises
       summary: Consultar historial del ejercicio programado
@@ -818,17 +912,19 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/ValidationError'
-                - $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ValidationError'
         '404':
-          description: Ejercicio programado no encontrado.
+          description: Ejercicio programado inexistente o de otro usuario.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
                 message: Ejercicio programado no encontrado.
+        '401':
+          $ref: '#/components/responses/SportsUnauthorized'
+        '403':
+          $ref: '#/components/responses/SportsForbidden'
         '500':
           description: Error interno del servidor.
           content:
@@ -848,10 +944,12 @@ paths:
           example: 550e8400-e29b-41d4-a716-446655440000
   /api/exercises/{id}/history:
     get:
+      security:
+      - cookieAuth: []
       tags:
       - Exercises
-      summary: Consultar historial global
-      description: Recupera registros del ejercicio del catálogo en todos los planes.
+      summary: Consultar historial personal del ejercicio
+      description: Recupera registros del ejercicio del catálogo en todos los planes propios. Si existe en el catálogo pero no hay registros propios, devuelve [].
       responses:
         '200':
           description: Operación correcta.
@@ -866,9 +964,7 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                - $ref: '#/components/schemas/ValidationError'
-                - $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/ValidationError'
         '404':
           description: Ejercicio no encontrado.
           content:
@@ -877,6 +973,10 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 message: Ejercicio no encontrado.
+        '401':
+          $ref: '#/components/responses/SportsUnauthorized'
+        '403':
+          $ref: '#/components/responses/SportsForbidden'
         '500':
           description: Error interno del servidor.
           content:
@@ -894,6 +994,43 @@ paths:
           type: string
           format: uuid
           example: 550e8400-e29b-41d4-a716-446655440000
+  /api/exercise-history/{id}:
+    delete:
+      security:
+      - cookieAuth: []
+      tags:
+      - Workout Exercises
+      summary: Eliminar una serie propia
+      description: El UUID identifica un registro del historial. Se conservan el ejercicio programado, el entrenamiento, el plan y el catálogo.
+      parameters:
+      - $ref: '#/components/parameters/CsrfCookie'
+      - $ref: '#/components/parameters/CsrfToken'
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      responses:
+        '204':
+          description: Eliminación completada sin cuerpo de respuesta.
+        '400':
+          description: UUID no válido.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
+        '404':
+          description: Recurso inexistente o de otro usuario.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          $ref: '#/components/responses/SportsUnauthorized'
+        '403':
+          $ref: '#/components/responses/SportsWriteForbidden'
+        '500':
+          description: Error interno del servidor.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
   securitySchemes:
     cookieAuth:
@@ -915,6 +1052,21 @@ components:
       description: Límite y ventana aplicables.
       schema: { type: string }
   responses:
+    SportsUnauthorized:
+      description: Autenticación ausente, inválida o sesión no vigente.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    SportsForbidden:
+      description: Rol o suscripción no reconocidos.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    SportsWriteForbidden:
+      description: Rol o suscripción no reconocidos, o cookie y cabecera CSRF ausentes, vacías o distintas.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     AuthLimit:
       description: Demasiados intentos.
       headers:
@@ -1025,7 +1177,13 @@ components:
       - status
     TrainingPlan:
       type: object
+      required: [user_id]
       properties:
+        user_id:
+          type: string
+          format: uuid
+          readOnly: true
+          description: Propietario determinado por la sesión autenticada.
         id:
           type: string
           format: uuid

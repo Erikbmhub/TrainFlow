@@ -2,8 +2,9 @@
 // BLOQUE 1: IMPORTACIONES
 // ======================================================
 
-// Importamos los modelos de Sequelize.
+// Importamos los modelos asociados.
 import {
+  User,
   TrainingPlan,
   Workout,
   WorkoutExercise,
@@ -11,20 +12,35 @@ import {
   ExerciseHistory,
 } from "../models/associations.js";
 
+// Importamos la conexión para gestionar las transacciones.
+import { sequelize } from "../config/database.js";
+
+// Importamos los operadores de consulta de Sequelize.
+import { Op } from "sequelize";
+
 // ======================================================
 // BLOQUE 2: CONSULTA DE SESIONES DE ENTRENAMIENTO
 // ======================================================
 
-// Recuperamos una sesión completa mediante su identificador.
-const getWorkoutById = async (id) => {
+// Recuperamos un entrenamiento completo comprobando su propietario.
+const getWorkoutById = async (id, userId) => {
   try {
-    // Buscamos la sesión mediante su clave primaria.
+    // Comprobamos que se haya recibido el identificador del propietario.
+    if (!userId) {
+      throw new Error("El propietario es obligatorio.");
+    }
+    // Buscamos el entrenamiento por su clave primaria
+    // y comprobamos la propiedad del plan asociado.
     const workout = await Workout.findByPk(id, {
       include: [
         {
-          // Incluimos la información del plan asociado.
+          // Incluimos el plan y comprobamos su propietario.
           model: TrainingPlan,
           as: "plan",
+          where: {
+            user_id: userId,
+          },
+          required: true,
         },
         {
           // Incluimos los ejercicios asignados a la sesión.
@@ -60,11 +76,17 @@ const getWorkoutById = async (id) => {
 // BLOQUE 3: CONSULTA INDIVIDUAL DE EJERCICIOS
 // ======================================================
 
-// Recuperamos un ejercicio asignado a una sesión.
-const getWorkoutExerciseById = async (id) => {
+// Recuperamos un ejercicio programado perteneciente al usuario.
+const getWorkoutExerciseById = async (id, userId, transaction = null) => {
   try {
+    // Comprobamos que se haya recibido el identificador del propietario.
+    if (!userId) {
+      throw new Error("El propietario es obligatorio.");
+    }
     // Buscamos el ejercicio asignado mediante su clave primaria.
     const workoutExercise = await WorkoutExercise.findByPk(id, {
+      // Utilizamos la transacción recibida cuando existe.
+      transaction,
       include: [
         {
           // Incluimos la información del catálogo.
@@ -75,11 +97,16 @@ const getWorkoutExerciseById = async (id) => {
           // Incluimos la sesión a la que pertenece.
           model: Workout,
           as: "workout",
+          required: true,
           include: [
             {
-              // Incluimos el plan asociado a la sesión.
+              // Comprobamos el propietario del plan asociado.
               model: TrainingPlan,
               as: "plan",
+              where: {
+                user_id: userId,
+              },
+              required: true,
             },
           ],
         },
@@ -107,19 +134,56 @@ const trackingFields = {
   weight_time: ["weight_kg", "duration_seconds"],
   weight_distance_time: ["weight_kg", "distance_meters", "duration_seconds"],
 };
-// 4.2. Registramos una serie realizada por el usuario.
-const registerSet = async (id, data) => {
-  try {
-    // Recuperamos el ejercicio programado.
-    const workoutExercise = await getWorkoutExerciseById(id);
+// 4.2. Registramos una serie en un entrenamiento del propio usuario.
+const registerSet = async (id, data, userId) => {
+  // Comprobamos que se haya recibido el identificador del propietario.
+  if (!userId) {
+    throw new Error("El propietario es obligatorio.");
+  }
 
-    // Comprobamos que el ejercicio existe.
+  // Ejecutamos el registro deportivo dentro de una transacción.
+  return await sequelize.transaction(async (transaction) => {
+    // Bloqueamos el usuario para coordinar sus registros simultáneos.
+    const user = await User.findByPk(userId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    // Comprobamos que el propietario existe.
+    if (!user) {
+      throw new Error("Ejercicio programado no encontrado.");
+    }
+
+    // Recuperamos el ejercicio programado comprobando su propietario.
+    const workoutExercise = await getWorkoutExerciseById(
+      id,
+      userId,
+      transaction,
+    );
+
+    // Comprobamos que el ejercicio existe y pertenece al usuario.
     if (!workoutExercise) {
       throw new Error("Ejercicio programado no encontrado.");
     }
 
-    // Comprobamos que el plan está activo.
-    if (workoutExercise.workout.plan.status !== "active") {
+    // Bloqueamos el plan para coordinar el registro
+    // con los cambios de estado y las eliminaciones.
+    const plan = await TrainingPlan.findOne({
+      where: {
+        id: workoutExercise.workout.plan.id,
+        user_id: userId,
+      },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    // Comprobamos que el plan sigue existiendo.
+    if (!plan) {
+      throw new Error("Ejercicio programado no encontrado.");
+    }
+
+    // Comprobamos el estado del plan después de obtener el bloqueo.
+    if (plan.status !== "active") {
       throw new Error("El plan de entrenamiento no está activo.");
     }
 
@@ -140,6 +204,7 @@ const registerSet = async (id, data) => {
         throw new Error(`El campo ${field} es obligatorio.`);
       }
     }
+
     // Definimos todos los campos de registro deportivo.
     const availableFields = [
       "weight_kg",
@@ -160,12 +225,15 @@ const registerSet = async (id, data) => {
         );
       }
     }
+
     // Comprobamos que no se supera el número de series programadas.
     if (data.set_number > workoutExercise.sets) {
       throw new Error("Se ha superado el número de series programadas.");
     }
-    // Buscamos si ya existen registros de esta ejecución.
-    const existingSession = await ExerciseHistory.findOne({
+
+    // Buscamos si el usuario ha utilizado el identificador
+    // de sesión en otro entrenamiento.
+    const conflictingSession = await ExerciseHistory.findOne({
       where: {
         session_uuid: data.session_uuid,
       },
@@ -173,46 +241,71 @@ const registerSet = async (id, data) => {
         {
           model: WorkoutExercise,
           as: "workoutExercise",
+          where: {
+            workout_id: {
+              [Op.ne]: workoutExercise.workout_id,
+            },
+          },
+          required: true,
+          include: [
+            {
+              model: Workout,
+              as: "workout",
+              required: true,
+              include: [
+                {
+                  model: TrainingPlan,
+                  as: "plan",
+                  where: {
+                    user_id: userId,
+                  },
+                  required: true,
+                },
+              ],
+            },
+          ],
         },
       ],
+      transaction,
     });
 
-    // Comprobamos que la ejecución pertenece al mismo entrenamiento.
-    if (
-      existingSession &&
-      existingSession.workoutExercise.workout_id !== workoutExercise.workout_id
-    ) {
+    // Impedimos reutilizar el identificador de sesión
+    // en otro entrenamiento del mismo usuario.
+    if (conflictingSession) {
       throw new Error(
         "El identificador de sesión pertenece a otro entrenamiento.",
       );
     }
-    // Creamos el registro de la serie.
-    const exerciseHistory = await ExerciseHistory.create({
-      workout_exercise_id: id,
-      session_uuid: data.session_uuid,
-      set_number: data.set_number,
-      weight_kg: data.weight_kg ?? null,
-      reps: data.reps ?? null,
-      duration_seconds: data.duration_seconds ?? null,
-      distance_meters: data.distance_meters ?? null,
-      rpe: data.rpe,
-    });
+
+    // Creamos el registro de la serie dentro de la transacción.
+    const exerciseHistory = await ExerciseHistory.create(
+      {
+        workout_exercise_id: id,
+        session_uuid: data.session_uuid,
+        set_number: data.set_number,
+        weight_kg: data.weight_kg ?? null,
+        reps: data.reps ?? null,
+        duration_seconds: data.duration_seconds ?? null,
+        distance_meters: data.distance_meters ?? null,
+        rpe: data.rpe,
+      },
+      { transaction },
+    );
 
     // Devolvemos el registro creado.
+    // Sequelize confirmará la transacción al finalizar la función.
     return exerciseHistory;
-  } catch (error) {
-    throw error;
-  }
+  });
 };
 // ======================================================
 // BLOQUE 5: RECUPERACIÓN DEL HISTORIAL DE EJERCICIOS
 // ======================================================
 
-// Recuperamos el historial de un ejercicio programado.
-const getExerciseHistory = async (id) => {
+// Recuperamos el historial de un ejercicio programado del propio usuario.
+const getExerciseHistory = async (id, userId) => {
   try {
-    // Comprobamos que el ejercicio programado existe.
-    const workoutExercise = await getWorkoutExerciseById(id);
+    // Comprobamos que el ejercicio programado pertenece al usuario.
+    const workoutExercise = await getWorkoutExerciseById(id, userId);
 
     if (!workoutExercise) {
       throw new Error("Ejercicio programado no encontrado.");
@@ -239,9 +332,13 @@ const getExerciseHistory = async (id) => {
 // BLOQUE 6: HISTORIAL GLOBAL DEL EJERCICIO
 // ======================================================
 
-// Recuperamos el rendimiento del ejercicio en todos los planes.
-const getGlobalExerciseHistory = async (exerciseId) => {
+// Recuperamos el historial del ejercicio en todos los planes del usuario.
+const getGlobalExerciseHistory = async (exerciseId, userId) => {
   try {
+    // Comprobamos que se haya recibido el identificador del propietario.
+    if (!userId) {
+      throw new Error("El propietario es obligatorio.");
+    }
     // Comprobamos que el ejercicio existe en el catálogo.
     const exercise = await Exercise.findByPk(exerciseId);
 
@@ -249,7 +346,8 @@ const getGlobalExerciseHistory = async (exerciseId) => {
       throw new Error("Ejercicio no encontrado.");
     }
 
-    // Recuperamos el historial del ejercicio en todos los planes.
+    // Recuperamos únicamente el historial del ejercicio
+    // en los planes pertenecientes al usuario.
     const history = await ExerciseHistory.findAll({
       include: [
         {
@@ -260,6 +358,26 @@ const getGlobalExerciseHistory = async (exerciseId) => {
             exercise_id: exerciseId,
           },
           required: true,
+          include: [
+            {
+              model: Workout,
+              as: "workout",
+              attributes: [],
+              required: true,
+              include: [
+                {
+                  // Filtramos los planes por su propietario.
+                  model: TrainingPlan,
+                  as: "plan",
+                  attributes: [],
+                  where: {
+                    user_id: userId,
+                  },
+                  required: true,
+                },
+              ],
+            },
+          ],
         },
       ],
 
@@ -280,15 +398,15 @@ const getGlobalExerciseHistory = async (exerciseId) => {
 // BLOQUE 7: RECUPERACIÓN DEL PROGRESO DEL ENTRENAMIENTO
 // ======================================================
 
-// Recuperamos el progreso del entrenamiento.
-const getWorkoutProgress = async (workoutId) => {
+// Recuperamos el progreso de un entrenamiento del propio usuario.
+const getWorkoutProgress = async (workoutId, userId) => {
   try {
     // 7.1. RECUPERACIÓN DEL ENTRENAMIENTO Y SUS REGISTROS
 
-    // Recuperamos el entrenamiento y sus ejercicios.
-    const workout = await getWorkoutById(workoutId);
+    // Recuperamos el entrenamiento y comprobamos su propietario.
+    const workout = await getWorkoutById(workoutId, userId);
 
-    // Comprobamos que el entrenamiento existe.
+    // Comprobamos que el entrenamiento existe y pertenece al usuario.
     if (!workout) {
       throw new Error("Entrenamiento no encontrado.");
     }
@@ -429,7 +547,102 @@ const getWorkoutProgress = async (workoutId) => {
   }
 };
 // ======================================================
-// BLOQUE 8: EXPORTACIONES
+// BLOQUE 8: ELIMINACIÓN DE REGISTROS DEL HISTORIAL
+// ======================================================
+
+// Eliminamos un registro deportivo perteneciente al usuario.
+const deleteExerciseHistory = async (id, userId) => {
+  // Comprobamos que se haya recibido el identificador del propietario.
+  if (!userId) {
+    throw new Error("El propietario es obligatorio.");
+  }
+
+  // Ejecutamos la eliminación dentro de una transacción.
+  return await sequelize.transaction(async (transaction) => {
+    // Bloqueamos el usuario para coordinar sus operaciones deportivas.
+    const user = await User.findByPk(userId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    // Comprobamos que el propietario existe.
+    if (!user) {
+      throw new Error("Registro del historial no encontrado.");
+    }
+
+    // Buscamos el registro comprobando su propietario
+    // mediante las relaciones con el entrenamiento y el plan.
+    const exerciseHistory = await ExerciseHistory.findOne({
+      where: {
+        id,
+      },
+      include: [
+        {
+          model: WorkoutExercise,
+          as: "workoutExercise",
+          required: true,
+          include: [
+            {
+              model: Workout,
+              as: "workout",
+              required: true,
+              include: [
+                {
+                  model: TrainingPlan,
+                  as: "plan",
+                  where: {
+                    user_id: userId,
+                  },
+                  required: true,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      transaction,
+    });
+
+    // Comprobamos que el registro existe y pertenece al usuario.
+    if (!exerciseHistory) {
+      throw new Error("Registro del historial no encontrado.");
+    }
+
+    // Bloqueamos el plan para coordinar las operaciones de eliminación.
+    const plan = await TrainingPlan.findOne({
+      where: {
+        id: exerciseHistory.workoutExercise.workout.plan.id,
+        user_id: userId,
+      },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    // Comprobamos que el plan sigue existiendo.
+    if (!plan) {
+      throw new Error("Registro del historial no encontrado.");
+    }
+
+    // Eliminamos únicamente el registro deportivo seleccionado.
+    const deletedRecords = await ExerciseHistory.destroy({
+      where: {
+        id,
+      },
+      transaction,
+    });
+
+    // Comprobamos que se ha eliminado el registro.
+    if (deletedRecords !== 1) {
+      throw new Error("Registro del historial no encontrado.");
+    }
+
+    // Indicamos que la eliminación ha finalizado correctamente.
+    // Sequelize confirmará la transacción al terminar esta función.
+    return true;
+  });
+};
+// ======================================================
+// BLOQUE 9: EXPORTACIONES
 // ======================================================
 
 // Exportamos las funciones del servicio de entrenamientos.
@@ -440,4 +653,5 @@ export {
   getExerciseHistory,
   getGlobalExerciseHistory,
   getWorkoutProgress,
+  deleteExerciseHistory,
 };

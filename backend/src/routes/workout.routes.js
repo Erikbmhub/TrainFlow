@@ -8,6 +8,10 @@ import { Router } from "express";
 // Importamos el controlador de entrenamientos.
 import * as workoutController from "../controllers/workout.controller.js";
 
+// Importamos los middlewares de seguridad.
+import { requireAuth } from "../middlewares/auth.middleware.ts";
+import { requireCsrf } from "../middlewares/csrf.middleware.js";
+
 // Importamos los validadores.
 import {
   validateWorkoutId,
@@ -22,18 +26,30 @@ import {
 // Creamos el router de entrenamientos.
 const router = Router();
 
+// Exigimos autenticación en las rutas de entrenamientos,
+// ejercicios programados e historial deportivo.
+router.use(
+  [
+    "/workouts",
+    "/workout-exercises",
+    "/exercises/:id/history",
+    "/exercise-history",
+  ],
+  requireAuth,
+);
 // ======================================================
 // BLOQUE 3: RUTAS DE ENTRENAMIENTOS
 // ======================================================
 
-// Recuperamos un entrenamiento completo.
+// Recuperamos un entrenamiento completo del propio usuario.
 router.get(
   "/workouts/:id",
   validateWorkoutId,
   validateRequest,
   workoutController.getWorkoutById,
 );
-// Recuperamos el progreso persistido del entrenamiento.
+
+// Recuperamos el progreso persistido de un entrenamiento del usuario.
 router.get(
   "/workouts/:id/progress",
   validateWorkoutId,
@@ -45,7 +61,7 @@ router.get(
 // BLOQUE 4: RUTAS DE EJERCICIOS PROGRAMADOS
 // ======================================================
 
-// Recuperamos un ejercicio programado.
+// Recuperamos un ejercicio programado perteneciente al usuario.
 router.get(
   "/workout-exercises/:id",
   validateWorkoutId,
@@ -53,27 +69,29 @@ router.get(
   workoutController.getWorkoutExerciseById,
 );
 
-// Registramos una serie realizada.
+// Registramos una serie del usuario autenticado con protección CSRF.
 router.post(
   "/workout-exercises/:id/sets",
+  requireCsrf,
   validateWorkoutId,
   validateRegisterSet,
   validateRequest,
   workoutController.registerSet,
 );
 
-// Recuperamos el historial de un ejercicio programado.
+// Recuperamos el historial de un ejercicio programado del propio usuario.
 router.get(
   "/workout-exercises/:id/history",
   validateWorkoutId,
   validateRequest,
   workoutController.getExerciseHistory,
 );
+
 // ======================================================
 // BLOQUE 5: RUTAS DEL HISTORIAL GLOBAL DE EJERCICIOS
 // ======================================================
 
-// Recuperamos el rendimiento del ejercicio en todos los planes.
+// Recuperamos el historial del ejercicio en todos los planes del usuario.
 router.get(
   "/exercises/:id/history",
   validateWorkoutId,
@@ -82,7 +100,19 @@ router.get(
 );
 
 // ======================================================
-// BLOQUE 6: EXPORTACIÓN
+// BLOQUE 6: ELIMINACIÓN DE REGISTROS DEL HISTORIAL
+// ======================================================
+
+// Eliminamos un registro deportivo del usuario con protección CSRF.
+router.delete(
+  "/exercise-history/:id",
+  requireCsrf,
+  validateWorkoutId,
+  validateRequest,
+  workoutController.deleteExerciseHistory,
+);
+// ======================================================
+// BLOQUE 7: EXPORTACIÓN
 // ======================================================
 
 // Exportamos el router.

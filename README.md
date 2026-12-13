@@ -20,13 +20,13 @@ Demo compartida, sin autenticación: los cambios afectan a los datos comunes. No
 
 ## Estado del proyecto
 
-La demo pública sigue siendo monousuario. En la rama de TF-038 el backend verifica la identidad contra sesiones persistentes. React aún no consume autenticación y las rutas deportivas siguen compartidas. Usa solo datos ficticios.
+En TF-056 el backend exige una sesión para acceder a los datos deportivos. React aún no gestiona autenticación ni renovación. Para probar estas operaciones en local, usa un cliente HTTP que conserve las cookies de registro o login.
 
 | Entorno | Alcance |
 | --- | --- |
 | Producción (main) | Demo deportiva compartida, sin autenticación. |
-| Desarrollo (`develop` local) | TF-036, TF-054 y TF-037 integradas. |
-| `feature/TF-038-autorizacion-seguridad` | Autorización y seguridad implementadas y validadas, pendientes de integración y cierre administrativo. |
+| Desarrollo (`develop` local) | TF-038 integrada mediante PR #31 (`affe667`). |
+| `feature/TF-056-aislamiento-datos-usuario` | Aislamiento validado en development, pendiente de revisión e integración. |
 
 ## Documentación del proyecto
 
@@ -44,7 +44,7 @@ La evolución se organiza mediante tarjetas Trello y ramas Git por objetivo, apl
 
 - Generación de planes según sexo, modalidad (fuerza o híbrido), días por ciclo (3/4) y duración (60/90 min).
 - Ocho plantillas deportivas según modalidad, frecuencia y duración; el sexo se registra como parámetro.
-- Un único plan activo en el contexto de la demo.
+- En TF-056 cada usuario puede tener un único plan activo. La demo pública mantiene el límite global.
 - Posibilidad de pausar y reanudar planes conservando su progreso.
 - Entrenamientos ordenados por día y bloques deportivos.
 - Desbloqueo progresivo de entrenamientos y avance automático entre ciclos.
@@ -340,16 +340,22 @@ El navegador carga la imagen como recurso estático y los vídeos se consultan m
 
 ## Modelo entidad-relación
 
-### Modelo original del MVP
+### Esquema de desarrollo
 
-![Diagrama entidad-relación del MVP](docs/images/er-diagram.svg)
+![Relaciones entre usuarios, sesiones y datos deportivos](docs/images/er-diagram.svg)
 
-### Modelo ampliado en desarrollo
+### Relaciones y claves
 
-7 tablas de negocio · 7 claves primarias UUID · 5 relaciones de uno a muchos.
+7 tablas de negocio · 7 claves primarias UUID · 6 relaciones de uno a muchos.
 ```mermaid
 erDiagram
     USERS ||--o{ USER_SESSIONS : mantiene
+    USERS ||--o{ TRAINING_PLANS : posee
+    TRAINING_PLANS {
+        uuid id PK
+        uuid user_id FK
+        varchar status
+    }
     TRAINING_PLANS ||--o{ WORKOUTS : contiene
     WORKOUTS ||--o{ WORKOUT_EXERCISES : programa
     EXERCISES ||--o{ WORKOUT_EXERCISES : referencia
@@ -369,11 +375,11 @@ erDiagram
         timestamptz updated_at
     }
 ```
-Cada sesión pertenece a un usuario. Los planes aún carecen de propietario. El SVG conserva el MVP original. Se excluye la tabla técnica `SequelizeMeta`.
+Cada sesión de autenticación y cada plan pertenecen a un usuario. El índice único parcial `training_plans_user_active_idx` limita los planes activos por propietario. Se excluye la tabla técnica `SequelizeMeta`.
 
 | Tabla | PK | FK → tabla referenciada | Función |
 | --- | --- | --- | --- |
-| training_plans | id | — | Parámetros y estado del plan. |
+| training_plans | id | user_id → users.id | Parámetros y estado del plan. |
 | workouts | id | plan_id → training_plans.id | Entrenamientos del ciclo. |
 | exercises | id | — | Catálogo reutilizable de ejercicios. |
 | workout_exercises | id | workout_id → workouts.id; exercise_id → exercises.id | Ejercicios programados, orden, bloques, series y objetivos. |
@@ -395,7 +401,7 @@ La sincronización del catálogo no modifica las claves primarias de los ejercic
 
 ### Modelo de usuarios (TF-036)
 
-La migración backend/migrations/20261210164026-create-users.cjs crea la tabla users de forma transaccional. El modelo backend/src/models/user.model.js está incorporado a backend/src/models/associations.js, aún sin asociaciones con los planes.
+La migración backend/migrations/20261210164026-create-users.cjs crea la tabla users de forma transaccional. El modelo backend/src/models/user.model.js está incorporado a backend/src/models/associations.js, con asociaciones a sesiones y planes.
 
 | Campo | Tipo PostgreSQL | Nulabilidad / valor predeterminado |
 | --- | --- | --- |
@@ -471,19 +477,24 @@ Tras la rotación o revocación, `requireAuth` rechaza el JWT anterior en la sig
 
 ## API REST
 
+En TF-056 las 14 operaciones deportivas requieren la cookie HttpOnly `trainflow_access`. Para las cinco escrituras (POST, PATCH y DELETE), envía también la cookie `trainflow_csrf` y copia su valor en la cabecera `x-csrf-token`. El servidor usa exclusivamente `req.user.id` para determinar la propiedad, incluso para administradores. El rol y la suscripción son independientes.
+
+Una sesión inválida devuelve 401. Un CSRF incorrecto devuelve 403. Los recursos personales ajenos o inexistentes devuelven 404. El catálogo es compartido y el historial de un ejercicio existente sin series propias devuelve una lista vacía. Ambos DELETE devuelven 204 sin cuerpo y conservan el catálogo y los datos de otros usuarios.
+
 | Recurso | Operaciones |
 | --- | --- |
 | /api/health | GET: estado de la API. |
 | /api/plans | GET / POST: listar y generar planes. |
 | /api/plans/active | GET: plan activo. |
-| /api/plans/:id | GET: detalle. |
+| /api/plans/:id | GET detalle. DELETE elimina en una transacción historial, ejercicios programados, entrenamientos y plan, en ese orden. |
 | /api/plans/:id/progress | GET: progreso del plan. |
 | /api/plans/:id/status | PATCH: cambiar estado. |
 | /api/workouts/:id y /progress | GET: entrenamiento y progreso. |
 | /api/workout-exercises/:id | GET: ejercicio programado. |
 | /api/workout-exercises/:id/sets | POST: registrar serie. |
 | /api/workout-exercises/:id/history | GET: historial del ejercicio programado. |
-| /api/exercises/:id/history | GET: historial global del ejercicio. |
+| /api/exercises/:id/history | GET historial del ejercicio en los planes propios. |
+| /api/exercise-history/:id | DELETE elimina una serie y conserva el ejercicio programado, el entrenamiento y el plan. |
 
 En `POST /api/plans`, `session_minutes` indica la duración planificada de una sesión y admite 60 o 90 minutos. Al registrar una serie, `duration_seconds` mide el tiempo realizado cuando el ejercicio lo requiere.
 
@@ -494,7 +505,7 @@ Los endpoints, parámetros y respuestas se detallan en:
 
 La incorporación del detalle de ejercicios no requiere nuevos endpoints, ya que reutiliza los datos incluidos en la respuesta del entrenamiento.
 
-Los enlaces públicos corresponden al despliegue. En esta rama, `src/config/swagger.js` lee el [YAML de OpenAPI](backend/src/docs/openapi.yaml) con `js-yaml` como fuente única para Swagger UI (`/api-docs`) y `/api-docs.json`. Las 17 rutas pasan la validación estricta de OpenAPI 3.0.3.
+Los enlaces públicos corresponden al despliegue. En esta rama, `src/config/swagger.js` lee el [YAML de OpenAPI](backend/src/docs/openapi.yaml) con `js-yaml` como fuente única para Swagger UI (`/api-docs`) y `/api-docs.json`. Las 18 rutas con 20 operaciones pasan la validación estricta de OpenAPI 3.0.3.
 
 ## Instalación local
 
@@ -690,7 +701,7 @@ La arquitectura objetivo establece la rama main como versión estable de producc
 
 Git confirma la integración de TF-053 en `main` mediante la PR #21 (`83882eb`). Durante TF-053, Erik confirmó el cambio de ambos servicios de Render a `main` y el funcionamiento visual. Queda pendiente reconfirmar en Render las ramas configuradas y el host de Neon de producción sin exponer credenciales.
 
-La base de datos de producción debe permanecer independiente de desarrollo. TF-036 sigue en `develop` y su migración se probó en Neon development. Cualquier aplicación de esa migración en producción requiere coordinar su publicación.
+**Antes de desplegar TF-056**, definir y aprobar qué hacer con los planes de producción sin propietario. La migración exige `user_id` desde el primer momento. La limpieza autorizada de datos de prueba en Neon development solo se aplica a ese entorno. Consulta el [SDD](docs/SDD.md) para las condiciones de migración y reversión.
 
 Las futuras migraciones de producción deberán ejecutarse de forma controlada y coordinada con la publicación de nuevas versiones.
 
@@ -698,14 +709,17 @@ Las futuras migraciones de producción deberán ejecutarse de forma controlada y
 
 ### Pruebas automatizadas
 
-Erik confirmó **108/108** en TF-038, sin fallos ni omisiones. Las 38 pruebas adicionales sobre 70 suponen un aumento del 54,3 % en el número de pruebas. Esta cifra no mide la cobertura de código.
+Erik confirmó **178/178** en TF-056, sin fallos, cancelaciones ni omisiones.
 
-| Suite | Resultado |
-| --- | --- |
-| Unitarias, HTTP y Swagger, sin PostgreSQL real | 78/78 |
-| Integración de usuarios y autenticación en Neon development | 18 + 12 = 30/30 |
+| Suite | Superadas |
+| --- | ---: |
+| Ordinarias, incluidas cinco de Swagger | 89 |
+| Integración de usuarios | 18 |
+| Integración de autenticación | 12 |
+| Integración deportiva | 51 |
+| Concurrencia y rollback | 8 |
 
-Las ordinarias incluyen cinco pruebas de OpenAPI, una simulación de fallo de revocación en logout, 15 pruebas de middleware, 8 de cookies y CSRF y 2 de servicio. Las 12 nuevas de integración comprueban identidad, permisos, revocación, rotación concurrente y rollback. Usan cuentas temporales y limpieza en `finally`. La guarda de hostname solo protege los flujos que la ejecutan.
+Las pruebas de integración utilizan exclusivamente Neon development. Las suites deportivas comparten las comprobaciones del entorno, la preparación de sesiones y la limpieza de usuarios temporales en `backend/tests/helpers/sports.helpers.js`. Los resultados de la base de datos figuran en la sección 11 del [SDD](docs/SDD.md).
 
 #### Base histórica de TF-036 (28 ordinarias)
 
@@ -777,7 +791,7 @@ Durante la separación de los entornos se han realizado las siguientes comprobac
 | Reaplicación funcional del esquema y tests posteriores | Correcta (17/17) |
 | Bloqueo de tests de integración con URL ficticia de producción | Correcto |
 
-La reversión de una migración de esquema es diferente del rollback de una transacción de datos. down() de la migración de usuarios elimina la tabla y sus registros; solo se ha probado en desarrollo. La integración de TF-036 está verificada en Git. El estado final de las seis migraciones y el recuento global de usuarios posteriores a los últimos tests siguen sin confirmación documental.
+La reversión de una migración de esquema es diferente del rollback de una transacción de datos. down() de la migración de usuarios elimina la tabla y sus registros; solo se ha probado en desarrollo. La integración de TF-036 está verificada en Git.
 
 ### Validación del catálogo
 
@@ -822,7 +836,7 @@ TrainFlow parte de un MVP monousuario con datos compartidos y una arquitectura p
 
 ### Próximas mejoras
 
-- Revisar e integrar TF-038. Después, TF-056 debe asignar propietarios, proteger las rutas deportivas, aislar consultas y garantizar un plan activo por usuario. Luego se abordarán registro, login, sesiones, rutas protegidas y perfil en React. El lanzamiento comercial multiusuario requiere aislamiento y revisión de seguridad.
+- Tras cerrar TF-056, abordar registro e inicio de sesión (TF-015), renovación y rutas protegidas (TF-016), perfil (TF-057) e historial y personalización (TF-023).
 - Verificación de correo y recuperación de cuenta (TF-051).
 - Adopción gradual de TypeScript en los módulos que se amplíen o modifiquen (TF-055).
 - Acceso con Google y refuerzo de seguridad.
