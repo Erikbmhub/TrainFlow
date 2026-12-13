@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Dumbbell, CalendarDays, Clock } from "lucide-react";
 import { getActivePlan } from "../../../services/plan.service";
+import LoadingIndicator from "../../LoadingIndicator";
 import PlanForm from "./PlanForm";
 import "./Home.css";
 
@@ -53,11 +54,12 @@ const Home = () => {
         </p>
       </div>
 
-      {/* Estado de carga. */}
+      {/* Mostramos el indicador deportivo mientras consultamos el plan activo. */}
       {loading && (
-        <div className="home__loading" role="status">
-          <p>Consultando tu plan de entrenamiento...</p>
-        </div>
+        <LoadingIndicator
+          message="Consultando tu plan de entrenamiento..."
+          size="lg"
+        />
       )}
 
       {/* Mensaje de error. */}
