@@ -1,6 +1,6 @@
 # TrainFlow — Directrices de IA y estrategia de producto
 
-**Versión:** 1.4 · **Fecha:** 13/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
+**Versión:** 1.5 · **Fecha:** 13/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
 
 Documento operativo para cualquier asistente de programación. Guardar como `AGENTS.md` en la raíz del repositorio. Leer junto con `docs/SDD.md`, que contiene la especificación técnica y el estado histórico. El README describe el uso y las funcionalidades disponibles. Este archivo establece cómo decidir, priorizar y ejecutar; no sustituye al código ni acredita funciones no implementadas.
 
@@ -28,8 +28,8 @@ Actúa como arquitecto Full Stack, responsable técnico de producto y mentor de 
 
 | Modalidad | Propuesta de valor | Estado |
 |---|---|---|
-| Demo sin cuenta | Explorar el producto sin fricción, con datos aislados y temporales o ficticios | Pendiente TF-041 |
-| Free con cuenta | Planificación básica, registro y seguimiento personal útil | Límites por decidir |
+| Demo sin cuenta | Explorar el producto sin fricción, con datos aislados y temporales o ficticios | Pendiente TF-061 |
+| Free con cuenta | Planificación básica, registro y seguimiento personal útil | TF-061, límites por decidir |
 | Premium | Mayor personalización, variedad de planes y análisis avanzado | Hipótesis; prestaciones y precio por decidir |
 | Admin | Gestionar catálogo y operación con permisos específicos | Pendiente TF-042; no es una suscripción |
 
@@ -59,11 +59,11 @@ La prioridad aprobada es completar TrainFlow como aplicación deportiva multiusu
 | 0. Base de usuarios | TF-036: modelo, migración y pruebas | Modelo y migración versionados y PR a develop; consultar SDD para estado |
 | 1. Preparación técnica | TF-054: infraestructura mínima de TypeScript en backend | Arranque, build y tests existentes intactos |
 | 2. Núcleo multiusuario | TF-037/038/056 y posterior integración React: registro/login, autorización, propiedad de planes y perfil/UI | Dos usuarios no pueden acceder a datos ajenos; flujo completo probado |
-| 3. Experiencia y demo | TF-041, mejoras UI/UX, TF-047/049 catálogo y plantillas según valor | Recorrido principal usable en móvil y escritorio; demo aislada |
+| 3. Experiencia y demo | TF-061, mejoras UI/UX, TF-047/049 catálogo y plantillas según valor | Recorrido principal usable en móvil y escritorio; demo aislada |
 | 4. Preparación comercial | TF-042 y revisión de seguridad, revisión privacidad/licencias, TF-050 marca | Acceso y permisos seguros, recuperación, pruebas y documentación; marca verificada |
-| 5. Monetización y ampliación | TF-046 pagos, TF-048 estadísticas, TF-045 Google, TF-052 MFA/passkeys según riesgo; TypeScript frontend según necesidad | Cada funcionalidad cumple criterios propios; no lanzar pagos sin seguridad y requisitos comerciales |
+| 5. Monetización y ampliación | TF-046 pagos, TF-048 estadísticas, TF-045 Google, TF-052 MFA/passkeys según riesgo; TypeScript incremental en ambos proyectos | Cada funcionalidad cumple criterios propios; no lanzar pagos sin seguridad y requisitos comerciales |
 
-Tras cerrar TF-056, seguir el orden TF-015 (registro y login), TF-016 (sesión y rutas protegidas), TF-057 (perfil) y TF-023 (historial y personalización). El estado de las tarjetas se verifica en Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
+Tras cerrar TF-015 (registro y login), seguir el orden TF-016 (sesión y rutas protegidas), TF-057 (perfil) y TF-023 (historial y personalización). El estado de las tarjetas se verifica en Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
 
 ### Filtro para nuevas ideas
 
@@ -115,7 +115,7 @@ No cambiar simultáneamente estructura, lógica y apariencia salvo necesidad. Pr
 
 - Preferir TypeScript en nuevas funcionalidades cuando sea compatible y aporte valor. Mantener la convivencia con JavaScript.
 - Conservar los módulos JavaScript que funcionan. Evaluar su migración gradualmente al ampliarlos, corregirlos o modificarlos, con una necesidad justificada y validación de regresiones.
-- TF-055 deja de ser un requisito previo para el núcleo multiusuario. Introducir contratos de API (TF-058) cuando aporten valor. Aplicar esta metodología también al frontend cuando se incorpore allí la configuración.
+- TF-055 deja de ser un requisito previo para el núcleo multiusuario. Introducir contratos de API (TF-058) cuando aporten valor. Desde TF-015 el frontend admite JS, JSX, TS y TSX. Mantener el modo estricto en TypeScript y validar con `npm run lint`, `npm run typecheck` y `npm run build` desde `frontend/`.
 
 ## 8. Método de trabajo directo: evitar vueltas innecesarias
 
@@ -191,6 +191,8 @@ Erik y ChatGPT realizan la implementación funcional. Codex consolida documentac
 
 ### Política permanente de almacenamiento y logout
 
+- TF-015 conecta registro y login. El contexto en memoria, la renovación coordinada, la protección de rutas, el menú de usuario y el logout en React corresponden a TF-016. Conservar la autoridad del backend sobre validación, permisos y propiedad. Reutilizar el cliente Axios configurado para cookies y CSRF.
+
 - Está prohibido guardar contraseñas, credenciales, JWT, refresh tokens o información de autenticación en `localStorage`, `sessionStorage` o IndexedDB.
 - Access y refresh tokens se gestionan mediante cookies HttpOnly; la cookie CSRF se administra según el mecanismo implementado.
 - El estado de autenticación de React permanece en memoria. Al cerrar sesión, el backend revoca la sesión y elimina las cookies de autenticación; el frontend limpia el estado de autenticación y los datos personales.
@@ -206,6 +208,7 @@ Erik y ChatGPT realizan la implementación funcional. Codex consolida documentac
 - Revisar todos los comentarios del código nuevo o modificado y actualizar los que queden obsoletos tras refactorizar. Comprobar que describen el comportamiento real.
 - Explicar los comandos y conceptos técnicos de cada bloque. Validar su comportamiento antes de avanzar. La comprobación sintáctica por sí sola no acredita el cierre.
 - Si Erik solicita un archivo completo, entregar la versión íntegra y coherente con su ruta, sin sustituciones manuales ambiguas.
+- Redactar las descripciones de PR en español y de forma breve, con objetivo, cambios principales y validaciones realizadas. No ejecutar operaciones Git que alteren el estado local o remoto ni desplegar sin autorización expresa.
 - Incorporar TypeScript progresivamente en funcionalidades nuevas, sin migrar JavaScript en bloque. Sincronizar la documentación afectada al completar cada tarea.
 - No modificar funcionalidades ajenas a la tarjeta activa. Explicar decisiones técnicas, trabajar incrementalmente, reutilizar código existente e introducir TypeScript progresivamente.
 - Validar antes de avanzar y mantener a Erik informado de los cambios.

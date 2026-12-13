@@ -4,6 +4,8 @@ import Plan from "./Plan";
 import Workout from "./Workout";
 import History from "./History";
 import NotFound from "./NotFound";
+import Register from "./Register";
+import Login from "./Login";
 import "./Main.css";
 
 // Componente encargado de gestionar las páginas de TrainFlow.
@@ -17,6 +19,10 @@ const Main = () => {
           <Route path="/plan" element={<Plan />} />
           <Route path="/workouts/:id" element={<Workout />} />
           <Route path="/history" element={<History />} />
+
+          {/* Rutas de autenticación. */}
+          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<Login />} />
 
           {/* Gestionamos las rutas inexistentes. */}
           <Route path="*" element={<NotFound />} />

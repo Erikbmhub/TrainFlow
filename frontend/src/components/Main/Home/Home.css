@@ -130,14 +130,8 @@
 }
 
 /* ========================================
-   6. ESTADO DE CARGA Y ERRORES
+   6. ESTADO DE ERROR
 ======================================== */
-
-.home__loading {
-  padding: var(--spacing-lg);
-  color: var(--color-text-secondary);
-  text-align: center;
-}
 
 .home__error {
   padding: var(--spacing-md);

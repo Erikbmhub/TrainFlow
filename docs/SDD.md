@@ -1,6 +1,6 @@
 # TrainFlow — Especificación maestra de desarrollo (SDD)
 
-**Versión:** 1.4.0 · **Fecha de corte:** 13/12/2026 · **Responsable:** Erik Buitrago Martín
+**Versión:** 1.5.0 · **Fecha de corte:** 13/12/2026 · **Responsable:** Erik Buitrago Martín
 
 > Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar, comprobar mediante criterios de aceptación y mantener las decisiones versionadas. El código, las migraciones, los tests y el estado real de Git prevalecen sobre cualquier descripción desactualizada. Este documento no contiene credenciales.
 
@@ -32,6 +32,7 @@ La prioridad aprobada es completar TrainFlow como aplicación deportiva multiusu
 - Revisar todos los comentarios del código nuevo o modificado y actualizar los que queden obsoletos tras refactorizar. Comprobar que describen el comportamiento real.
 - Explicar los comandos y conceptos técnicos de cada bloque. Validar su comportamiento antes de avanzar. La comprobación sintáctica por sí sola no acredita el cierre.
 - Si Erik solicita un archivo completo, entregar la versión íntegra y coherente con su ruta, sin sustituciones manuales ambiguas.
+- Redactar las descripciones de PR en español y de forma breve, con objetivo, cambios principales y validaciones realizadas. No ejecutar operaciones Git que alteren el estado local o remoto ni desplegar sin autorización expresa.
 - Incorporar TypeScript progresivamente en funcionalidades nuevas, sin migrar JavaScript en bloque. Sincronizar la documentación afectada al completar cada tarea.
 - Una tarea y una rama por objetivo. No crear worktrees adicionales. Mantener la rama permanente `maintenance/catalogo-ejercicios`. Exigir autorización expresa para commit, push, pull, merge y cambios en producción.
 
@@ -77,8 +78,13 @@ Entorno de trabajo: Windows 11, VS Code, Git Bash; Node 24.21.0, npm 11.19.0 (ve
 
 ```mermaid
 flowchart LR
-  A[React y componentes] --> B[Servicios Axios]
-  B --> C[Rutas Express y validadores]
+  A[Main y pantallas React] --> R[Register y Login]
+  R --> V[Validación local]
+  V -->|Datos válidos| S[auth.service.ts]
+  S --> B[api.js / Axios]
+  A --> P[Home y servicios deportivos]
+  P --> B
+  B -->|HTTP con cookies y CSRF cuando procede| C[Rutas Express y validadores]
   C --> D[Controladores]
   D --> E[Servicios de negocio]
   E --> F[Modelos Sequelize]
@@ -88,7 +94,7 @@ flowchart LR
 - `backend/src/app.js`: configura middleware y rutas; `server.js`: arranque y conexión.
 - `config/`: conexión y configuración CLI/Swagger; `routes/`: contratos HTTP; `validators/`: entradas; `controllers/`: orquestación HTTP; `services/`: negocio; `models/`: persistencia y asociaciones.
 - `backend/migrations/`: esquema versionado; `seeders/`: datos de catálogo; `src/data/templates/`: plantillas; `src/data/catalog/`: datos normalizados; `src/data/raw/`: origen; `src/scripts/`: transformación; `src/docs/`: OpenAPI; `tests/`: pruebas.
-- Frontend: Header/Main/Footer, Home/PlanForm, plan activo, Workout/ExerciseCard/SetForm, ExerciseDetail, History, NotFound; servicios HTTP y diccionario de etiquetas. Verificar nombres y ubicación exactos en el árbol actual.
+- Frontend: Header/Main/Footer, Register/Login, Home/PlanForm, plan activo, Workout/ExerciseCard/SetForm, ExerciseDetail, History, NotFound; servicios HTTP y diccionario de etiquetas. Verificar nombres y ubicación exactos en el árbol actual.
 - Frontend nunca conecta directamente con PostgreSQL. Reutilizar información ya recibida para el detalle de ejercicios, evitando peticiones redundantes.
 
 ## 5. Entornos y despliegue (TF-053)
@@ -254,7 +260,7 @@ Verificación de correo y recuperación segura de contraseñas corresponden a TF
 - Las respuestas públicas no incluyen `password_hash` ni `google_id`. El login devuelve un error genérico ante credenciales incorrectas. Los roles y suscripciones no se aceptan desde el cliente.
 - Dependencias incorporadas: `argon2`, `jsonwebtoken`, `express-rate-limit` y `@types/express`. `JWT_SECRET` se documenta en `backend/.env.example` y debe tener al menos 32 caracteres.
 - Validación real del cierre: 52/52 pruebas ordinarias y `npm run typecheck` pasaron. La evidencia previa de integración es 18/18 en Neon development; no se repitió en esta sesión por falta de `backend/.env`.
-- Pendiente: conectar React mediante TF-015 y TF-016. Google OAuth corresponde a TF-045; verificación de email y recuperación corresponden a TF-051.
+- TF-015 conecta registro y login con React. La gestión de sesión queda en TF-016. Siguen pendientes Google OAuth, verificación de correo y recuperación.
 
 ### TF-038 · Autorización y seguridad · 12/12/2026
 
@@ -285,6 +291,16 @@ Verificación de correo y recuperación segura de contraseñas corresponden a TF
 **Decisión técnica.** Mantener versiones por compatibilidad y estabilidad, sin ejecutar `npm audit fix --force` ni degradar Sequelize. Los avisos siguen abiertos. Queda pendiente una tarea de mantenimiento para reevaluarlos antes del despliegue comercial y revisar las advertencias de scripts de instalación de Argon2 y `@scarf/scarf` en instalaciones reproducibles.
 
 **Mejoras posteriores.** Acordar campos explícitos por operación antes de React. Evaluar CSRF firmado y vinculado a sesión, pues hoy solo se compara el par. Revisar el proxy y sustituir contadores en memoria por almacenamiento compartido al escalar. Aislar credenciales y base de pruebas más allá de la guarda de hostname. Los resultados no constituyen una auditoría ni habilitan el lanzamiento comercial.
+### TF-015 · Registro e inicio de sesión en React
+
+**Alcance implementado.** `Main.jsx` expone `/register` y `/login`. Los formularios validan antes de enviar, permiten mostrar u ocultar las contraseñas y evitan envíos simultáneos con una referencia síncrona y controles deshabilitados durante la petición. Presentan errores generales y por campo. El registro envía usuario, correo normalizado y contraseña. La confirmación permanece en el formulario. El login envía `identifier` (usuario o correo sin espacios extremos y en minúsculas) y contraseña. La API sigue siendo la autoridad de validación.
+
+**Sesión.** El registro crea la sesión automáticamente. Tras registro o login, React sustituye la entrada actual del historial por `/` y Home solicita el plan activo. El navegador gestiona las cookies HttpOnly de acceso y renovación. Axios envía credenciales y copia la cookie CSRF legible en la cabecera cuando está disponible. No se persisten contraseñas ni tokens en almacenamiento web. `auth.types.ts` describe la identidad mínima consumida por React. OpenAPI conserva la respuesta completa y las cinco operaciones de autenticación sin cambios.
+
+**Herramientas.** Según el historial facilitado por Erik, se probó inicialmente TypeScript 7.0.2 en frontend y se seleccionó 6.0.3 por compatibilidad con typescript-eslint 8.75.0. El lockfile confirma ambas versiones finales y ESLint 10.16.0. `frontend/tsconfig.json` admite JS/JSX junto a TS/TSX, con `strict: true`, `checkJs: false` y `noEmit: true`. La compilación de Vite y la comprobación de tipos son pasos separados. Se conserva JavaScript existente.
+
+**Interfaz.** Home y los dos formularios reutilizan `LoadingIndicator` mientras esperan la respuesta, sin retardos artificiales. El [README del frontend](../frontend/README.md) detalla componentes, estilos, tipos, reglas y cliente HTTP.
+
 ## 11. Testing y criterios de aceptación
 
 Desde backend:
@@ -294,6 +310,13 @@ npm test                    # node --test tests/*.test.js
 npm run test:integration    # node --test --test-concurrency=1 tests/integration/*.integration.js
 npm run db:status
 ```
+
+### TF-015 · Evidencia del frontend
+
+- En la revisión documental pasaron `npm run lint`, `npm run typecheck` y `npm run build` desde `frontend/`. No hay una suite automatizada específica de los formularios en el proyecto. Las 178 pruebas de TF-056 corresponden al backend.
+- Erik informó de `git diff --check` correcto y cero vulnerabilidades conocidas detectadas por `npm audit` y `npm audit --omit=dev` tras instalar las dependencias. Se trata de resultados de aquella ejecución.
+- Validación manual comunicada por Erik desde React contra development: registro con sesión automática (`POST /api/auth/register`, 201), generación de plan autenticado (`POST /api/plans`, 201) y recuperación del plan y progreso (200 y 304). Confirmó login por usuario y por correo.
+- El primer intento de registro falló según Erik. Los registros disponibles muestran un reinicio de Node en modo watch y un registro posterior correcto. La causa inicial sigue sin confirmarse.
 
 ### TF-056 · Validación en development del 13/12/2026
 
@@ -329,7 +352,7 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | TF-038 | Autorización y seguridad | Integrada por PR #31 (`affe667`) |
 | TF-039 | Sustitución de ejercicios | Fuera del bloque activo |
 | TF-040 | Progresión automática de cargas | Fuera del bloque activo |
-| TF-041 | Modo demo | Pendiente |
+| TF-061 | Restricciones Free/Premium y modo demo | Pendiente |
 | TF-042 | Administración y gestión de usuarios mediante rutas específicas | Pendiente |
 | TF-043 | Cronómetro e intervalos | Pendiente |
 | TF-044 | Pruebas y documentación de seguridad | Pendiente |
@@ -341,13 +364,17 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | TF-050 | Rebranding | Pendiente de verificación |
 | TF-051 | Verificación de email y recuperación | Pendiente |
 | TF-052 | MFA/passkeys | Pendiente |
-| TF-056 | Propiedad y aislamiento de datos por usuario | Validada en development, pendiente de integración |
+| TF-056 | Propiedad y aislamiento de datos por usuario | Integrada en develop por PR #32 (`fe1d42c`) |
+| TF-015 | Registro y login en React | Validada en development, pendiente de integración |
+| TF-016 | Sesión y rutas protegidas en React | Siguiente bloque aprobado |
+| TF-063 | Preparación de producción y disponibilidad | Pendiente |
+| TF-066 | Mantenimiento y auditoría de dependencias | Pendiente |
 | TF-057 | Perfil y configuración personal | Pendiente |
 | TF-058 | Contratos API | Pendiente |
 
 ### Estrategia TypeScript y alcance de TF-054
 
-Preferir TypeScript para las nuevas funcionalidades cuando sea compatible y aporte valor. JavaScript y TypeScript conviven. Los módulos JavaScript que funcionan se conservan y se migran progresivamente cuando se amplíen, corrijan o modifiquen y exista una razón concreta. TF-055 deja de ser requisito previo para desarrollar usuarios. La misma metodología se aplicará posteriormente al frontend.
+Preferir TypeScript para las nuevas funcionalidades cuando sea compatible y aporte valor. JavaScript y TypeScript conviven. Los módulos JavaScript que funcionan se conservan y se migran progresivamente cuando se amplíen, corrijan o modifiquen y exista una razón concreta. TF-055 deja de ser requisito previo para desarrollar usuarios. El frontend aplica esta metodología desde TF-015.
 
 TF-054 añade `backend/tsconfig.json`, el comando `npm run --prefix backend typecheck` y las dependencias de desarrollo `typescript` y `@types/node` para Node 24. `NodeNext` adapta la resolución de módulos al entorno de Node. `allowJs` permite incluir JavaScript y `checkJs: false` mantiene la comprobación estricta centrada en TypeScript. `noEmit` permite comprobar tipos sin generar artefactos de ejecución. El arranque JavaScript y la CLI con archivos `.cjs` mantienen sus puntos de entrada.
 
@@ -359,15 +386,24 @@ El roadmap no supone que todas las tarjetas estén creadas o aprobadas en Trello
 
 ## 14. Punto de continuidad (actualizar por hito)
 
-**13/12/2026 · [TF-056](https://trello.com/c/HN87tKzf) pendiente de integración.** La rama `feature/TF-056-aislamiento-datos-usuario` parte de `affe667` (TF-038, PR #31), igual que `develop` local. Implementación validada en development y documentación preparada. Revisar el diff y los archivos nuevos antes de autorizar commit, push y PR a develop. Quedan pendientes el merge, su verificación y el cierre en Trello. Conservar el riesgo de dependencias de la sección 10 y el bloqueo de producción de la sección 6.
+**13/12/2026 · TF-015 pendiente de integración.** `feature/TF-015-registro-login` parte de `fe1d42c`, cabeza local de `develop` tras la integración de [TF-056](https://trello.com/c/HN87tKzf) por PR #32. Revisar cambios y archivos nuevos antes de autorizar staging, commit, push y PR a develop. Quedan pendientes el merge, su verificación y el cierre en Trello. Mantener las precauciones de producción de la sección 6.
 
-**Orden aprobado tras el cierre**
+### TF-016 · Decisiones aprobadas, pendientes de implementación
 
-1. TF-015 · Pantallas de registro e inicio de sesión.
-2. TF-016 · Gestión de sesión, renovación y rutas protegidas en React.
-3. TF-057 · Perfil de usuario.
-4. TF-023 · Ampliación del historial deportivo y personalización.
-5. Resto del roadmap según dependencias. Contrastar las referencias históricas con Trello antes de abrir nuevas tareas, pues hay diferencias de numeración fuera de TF-056.
+1. Tras cerrar TF-015, empezar por `AuthContext`, `AuthProvider` y un hook reutilizable. Recuperar la identidad con `getCurrentUser()` al recargar y distinguir la comprobación inicial de una sesión ausente. El estado de React permanece en memoria.
+2. Integrar `refreshSession()` para renovación automática. Coordinar las peticiones simultáneas para evitar rotaciones duplicadas. Gestionar la caducidad y evitar bucles de renovación.
+3. Proteger `/`, `/plan`, `/workouts/:id` y `/history`. Ocultar la navegación deportiva sin autenticación. Conservar el acceso público a registro y login.
+4. Integrar `logout()` con el backend. Tras la revocación correcta, limpiar identidad y datos personales. Si falla, mostrar el error sin confirmar el cierre.
+5. Crear `UserMenu.tsx` independiente. Situar el icono de usuario arriba a la derecha junto al selector de tema. Desplegar debajo un menú compacto superpuesto, sin desplazar el contenido. Mostrar nombre de usuario, suscripción y cierre de sesión. Cerrar al pulsar fuera o presionar Escape. Prever perfil, avatar, configuración y gestión de suscripción sin enlaces a funciones inexistentes.
+
+Los métodos HTTP ya existen en `frontend/src/services/auth.service.ts`. TF-015 solo conecta `register` y `login` a los formularios. La protección del backend sigue vigente con independencia de las rutas de React.
+
+### Continuación y mejoras pendientes
+
+- Tras TF-016, TF-057 (perfil y fotografía opcional) y TF-023 (historial y personalización). TF-061 definirá restricciones Free/Premium y modo demo.
+- TF-063 debe comprobar cookies entre dominios, CORS, SameSite, acceso de Axios a la cookie CSRF y disponibilidad en producción. Evaluar cron-job.org con `GET /api/health` para reducir arranques en frío de Render, sujeto a condiciones y cuotas. No hay decisión de activarlo.
+- TF-066 abarca mantenimiento, auditoría de dependencias y futura actualización compatible de TypeScript. Extender el indicador deportivo al resto de pantallas y revisar si se necesita conservar `react-loader-spinner`.
+- Revisar transversalmente validación de entradas, centralización de las reglas de correo y pruebas de seguridad. Mantener por ahora el límite de 255 caracteres.
 
 ### Antecedentes hasta el 11/12/2026
 

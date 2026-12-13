@@ -20,13 +20,13 @@ Demo compartida, sin autenticación: los cambios afectan a los datos comunes. No
 
 ## Estado del proyecto
 
-En TF-056 el backend exige una sesión para acceder a los datos deportivos. React aún no gestiona autenticación ni renovación. Para probar estas operaciones en local, usa un cliente HTTP que conserve las cookies de registro o login.
+En TF-015 puedes registrarte e iniciar sesión desde React. El backend protege los datos deportivos por usuario. El contexto de sesión, la renovación automática, el logout y la protección de rutas de React siguen pendientes en TF-016.
 
 | Entorno | Alcance |
 | --- | --- |
 | Producción (main) | Demo deportiva compartida, sin autenticación. |
-| Desarrollo (`develop` local) | TF-038 integrada mediante PR #31 (`affe667`). |
-| `feature/TF-056-aislamiento-datos-usuario` | Aislamiento validado en development, pendiente de revisión e integración. |
+| Desarrollo (`develop` local) | TF-056 integrada mediante PR #32 (`fe1d42c`). |
+| `feature/TF-015-registro-login` | Registro y login validados en development, pendientes de integración. |
 
 ## Documentación del proyecto
 
@@ -39,6 +39,14 @@ En TF-056 el backend exige una sesión para acceder a los datos deportivos. Reac
 La evolución se organiza mediante tarjetas Trello y ramas Git por objetivo, aplicando Spec-Driven Development (SDD).
 
 ## Funcionalidades
+
+### Registro e inicio de sesión en desarrollo
+
+1. Abre [Registro local](http://localhost:5173/register) e introduce nombre de usuario, correo, contraseña y confirmación. Puedes mostrar u ocultar las contraseñas.
+2. Al crear la cuenta, la sesión comienza automáticamente. Si ya tienes cuenta, abre [Inicio de sesión local](http://localhost:5173/login) y usa tu nombre de usuario o correo y tu contraseña.
+3. Tras el acceso vuelves a Inicio, donde puedes generar un plan o recuperar el activo.
+
+Los formularios muestran errores de validación y de la API, y bloquean envíos simultáneos. Mientras esperas, los botones e Inicio muestran un indicador deportivo que respeta el tema y la preferencia de movimiento reducido. Consulta el [README del frontend](frontend/README.md) para conocer las reglas y los comandos.
 
 ### Planificación deportiva
 
@@ -111,8 +119,12 @@ La evolución se organiza mediante tarjetas Trello y ramas Git por objetivo, apl
 TrainFlow utiliza una arquitectura Full Stack con separación de responsabilidades entre presentación, comunicación HTTP, lógica de negocio y persistencia de datos.
 ```mermaid
 flowchart LR
-    A[React: componentes y estado] --> B[Servicios frontend / Axios]
-    B -->|HTTP / JSON| C[Express: rutas y validadores]
+    A[React Router / Main] --> R[Registro y login]
+    R --> V[Validación local y auth.service.ts]
+    V --> B[api.js / Axios]
+    A --> P[Pantallas y servicios deportivos]
+    P --> B
+    B -->|HTTP / JSON y cookies| C[Express: rutas y validadores]
     C --> D[Controladores]
     D --> E[Servicios: lógica de negocio]
     E --> F[Modelos y asociaciones Sequelize]
@@ -121,7 +133,7 @@ flowchart LR
 
 | Capa | Tecnologías |
 | --- | --- |
-| Frontend | React, Vite, JavaScript, CSS, Axios, React Router, Lucide React |
+| Frontend | React, Vite, JavaScript, TypeScript incremental, CSS, Axios, React Router, Lucide React |
 | Backend | Node.js 24, Express 5, Sequelize 6, pg, JavaScript y TypeScript incremental, Argon2id, jsonwebtoken y express-rate-limit |
 | Base de datos | PostgreSQL, Neon |
 | Seguridad y validación | Helmet, CORS, express-validator, dotenv |
@@ -135,6 +147,8 @@ flowchart LR
 | --- | --- |
 | components/ — Header, Main, Footer | Estructura, navegación y presentación. |
 | Pantallas de Inicio, Mi plan, Entrenamiento e Historial | Configurar planes, consultar rutinas, registrar series y visualizar progreso. |
+| Register y Login | Formularios de acceso, validación local y navegación a Inicio. |
+| LoadingIndicator | Estado de carga reutilizable en Inicio y formularios. |
 | ExerciseCard | Presentación y registro del ejercicio programado. |
 | ExerciseDetail | Visualización de la ficha detallada del ejercicio mediante ventana modal. |
 | services/ | Centralizar peticiones HTTP a la API; plan.service.js gestiona operaciones sobre planes. |
@@ -454,12 +468,14 @@ Los validadores y los nuevos middlewares de identidad y roles usan TypeScript. L
 
 Registro, login y renovación devuelven `message` y un `user` más amplio con correo, imagen, estado, verificación y fechas. Ninguna respuesta JSON incluye tokens, hash de contraseña, Google ID ni identificador de sesión.
 
-Las tres cookies usan `Path=/`, `SameSite=Lax` y `Secure` solo en producción. `trainflow_access` contiene un JWT HS256 HttpOnly de 15 minutos. `trainflow_refresh` es opaca, HttpOnly y dura siete días. PostgreSQL conserva su hash SHA-256. `trainflow_csrf` dura siete días y el cliente debe copiar su valor en `X-CSRF-Token` para renovar o salir. No guardar credenciales ni tokens en almacenamiento web.
+Las tres cookies usan `Path=/`, `SameSite=Lax` y `Secure` solo en producción. `trainflow_access` contiene un JWT HS256 HttpOnly de 15 minutos. `trainflow_refresh` es opaca, HttpOnly y dura siete días. PostgreSQL conserva su hash SHA-256. `trainflow_csrf` dura siete días y Axios copia su valor en `x-csrf-token` cuando puede leerla. Se exige en renovación, logout y escrituras deportivas. No guardar credenciales ni tokens en almacenamiento web.
 
 ```mermaid
 flowchart TD
-    A[Registro o login correcto] --> B[Sesión persistente y tres cookies]
-    B --> C[GET /api/auth/me]
+    R[React valida el formulario] --> A[Registro o login correcto]
+    A --> B[Sesión persistente y tres cookies]
+    B -->|TF-015| M[Inicio consulta el plan activo]
+    B -->|API disponible para TF-016| C[GET /api/auth/me]
     C --> D{Firma, expiración, sub y sid válidos}
     D -->|Sí| E{Sesión propia vigente y usuario activo}
     D -->|No| F[401]
@@ -467,9 +483,9 @@ flowchart TD
     E -->|Sí| G[Leer rol y suscripción actuales]
     G -->|Válidos| H[200 con identidad]
     G -->|Inválidos| I[403]
-    B --> J[Refresh con CSRF y bloqueo de fila]
+    B -->|TF-016| J[Refresh con CSRF y bloqueo de fila]
     J -->|Rotación confirmada| B
-    B --> K[Logout con CSRF y refresh]
+    B -->|TF-016| K[Logout con CSRF y refresh]
     K --> L[Revocar sesión y expirar cookies]
 ```
 
@@ -604,8 +620,9 @@ npm run dev
 | `npm run dev` | Arrancar frontend y backend simultáneamente. |
 | `npm test` | Ejecutar las pruebas ordinarias del backend. |
 | `npm run --prefix backend typecheck` | Comprobar tipos del backend sin generar JavaScript. |
-| `npm run --prefix backend test` | Ejecutar los 40 tests ordinarios directamente. |
-| `npm run --prefix backend test:integration` | Ejecutar las 30 pruebas de integración solo en development autorizado. |
+| `npm run --prefix backend test` | Ejecutar las pruebas ordinarias directamente. |
+| `npm run --prefix backend test:integration` | Ejecutar las pruebas de integración solo en development autorizado. |
+| `npm run --prefix frontend typecheck` | Comprobar TypeScript y TSX sin emitir archivos. |
 | `npm run lint` | Ejecutar ESLint en el frontend. |
 | `npm run build` | Compilar el frontend. |
 | `npm run --prefix backend db:status` | Consultar el estado de las migraciones. |
@@ -707,7 +724,11 @@ Las futuras migraciones de producción deberán ejecutarse de forma controlada y
 
 ## Testing y validaciones
 
-### Pruebas automatizadas
+### Frontend (TF-015)
+
+Pasaron lint, comprobación de tipos y build. Erik validó manualmente el registro, el login por usuario y correo y la generación y recuperación de un plan en development. No hay pruebas automatizadas específicas de estos formularios. El [SDD](docs/SDD.md) distingue los resultados manuales de las comprobaciones locales.
+
+### Pruebas automatizadas del backend
 
 Erik confirmó **178/178** en TF-056, sin fallos, cancelaciones ni omisiones.
 
@@ -836,13 +857,10 @@ TrainFlow parte de un MVP monousuario con datos compartidos y una arquitectura p
 
 ### Próximas mejoras
 
-- Tras cerrar TF-056, abordar registro e inicio de sesión (TF-015), renovación y rutas protegidas (TF-016), perfil (TF-057) e historial y personalización (TF-023).
+- TF-016 integrará sesión, renovación, rutas protegidas y menú de usuario con logout. Seguirán TF-057 (perfil y fotografía opcional) y TF-023 (historial y personalización).
 - Verificación de correo y recuperación de cuenta (TF-051).
 - Adopción gradual de TypeScript en los módulos que se amplíen o modifiquen (TF-055).
 - Acceso con Google y refuerzo de seguridad.
-- Perfiles individuales.
-- Planes y entrenamientos asociados a cada usuario.
-- Historial deportivo individual.
 - Finalización y abandono de planes desde la interfaz.
 - Historial detallado de series.
 - Estadísticas y métricas deportivas.

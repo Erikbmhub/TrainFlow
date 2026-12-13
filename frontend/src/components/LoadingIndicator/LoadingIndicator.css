@@ -1,0 +1,95 @@
+/* ========================================
+   1. CONTENEDOR DEL INDICADOR DE CARGA
+======================================== */
+
+.loading-indicator {
+  --loader-size: 64px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg);
+  color: var(--color-primary);
+}
+
+/* ========================================
+   2. ANIMACIÓN DEPORTIVA
+======================================== */
+
+.loading-indicator__animation {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--loader-size);
+  height: var(--loader-size);
+  flex-shrink: 0;
+}
+
+.loading-indicator__ring {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: loading-indicator-spin 1.2s linear infinite;
+}
+
+.loading-indicator__icon {
+  width: 48%;
+  height: 48%;
+}
+
+.loading-indicator__message {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+/* ========================================
+   3. VARIANTES DE TAMAÑO
+======================================== */
+
+.loading-indicator--sm {
+  --loader-size: 24px;
+}
+
+.loading-indicator--md {
+  --loader-size: 64px;
+}
+
+.loading-indicator--lg {
+  --loader-size: 96px;
+}
+
+/* Variante horizontal y compacta. */
+.loading-indicator--inline {
+  display: inline-flex;
+  flex-direction: row;
+  gap: var(--spacing-sm);
+  padding: 0;
+  color: inherit;
+}
+
+.loading-indicator--inline .loading-indicator__message {
+  color: inherit;
+}
+
+/* ========================================
+   4. ANIMACIÓN Y ACCESIBILIDAD
+======================================== */
+
+@keyframes loading-indicator-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Respetamos la preferencia de movimiento reducido. */
+@media (prefers-reduced-motion: reduce) {
+  .loading-indicator__ring {
+    animation: none;
+  }
+}

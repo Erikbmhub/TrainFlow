@@ -1,0 +1,225 @@
+/* ========================================
+   1. CONTENEDOR PRINCIPAL — MOBILE FIRST
+======================================== */
+
+.register {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: var(--spacing-lg) 0;
+}
+
+.register__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  width: 100%;
+  max-width: 480px;
+  padding: var(--spacing-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* ========================================
+   2. PRESENTACIÓN DEL FORMULARIO
+======================================== */
+
+.register__intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+  text-align: center;
+}
+
+.register__title-icon {
+  width: 48px;
+  height: 48px;
+  color: var(--color-primary);
+}
+
+.register__title {
+  font-size: var(--font-size-xxl);
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.register__description {
+  color: var(--color-text-secondary);
+}
+
+/* ========================================
+   3. ESTRUCTURA DEL FORMULARIO
+======================================== */
+
+.register__form,
+.register__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.register__fields {
+  min-width: 0;
+  border: none;
+}
+
+.register__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.register__group label {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+/* ========================================
+   4. CAMPOS DE ENTRADA
+======================================== */
+
+.register__input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-height: 48px;
+  padding: 0 var(--spacing-md);
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.register__input-wrapper:focus-within {
+  border-color: var(--color-primary);
+  outline: 1px solid var(--color-primary);
+}
+
+.register__input-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.register__input-wrapper input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: var(--spacing-md) 0;
+  background: transparent;
+  border: none;
+  color: var(--color-text);
+  outline: none;
+}
+
+.register__input-wrapper input::placeholder {
+  color: var(--color-text-secondary);
+}
+
+/* ========================================
+   5. VISIBILIDAD DE LAS CONTRASEÑAS
+======================================== */
+
+.register__password-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.register__password-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ========================================
+   6. MENSAJES DE AYUDA Y ERROR
+======================================== */
+
+.register__help {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.register__field-error {
+  font-size: var(--font-size-sm);
+  color: var(--color-error);
+}
+
+.register__input-wrapper:has(input[aria-invalid="true"]) {
+  border-color: var(--color-error);
+}
+
+.register__error {
+  padding: var(--spacing-md);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-md);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}
+
+/* ========================================
+   7. BOTÓN DE REGISTRO
+======================================== */
+
+.register__submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: var(--spacing-md);
+  border: none;
+  border-radius: var(--radius-md);
+  background-color: var(--color-accent);
+  color: var(--color-button-text);
+  font-weight: 700;
+  transition: opacity 0.2s ease;
+}
+
+.register__submit:disabled {
+  opacity: 0.7;
+}
+
+@media (hover: hover) {
+  .register__submit:not(:disabled):hover {
+    opacity: 0.85;
+  }
+}
+
+/* ========================================
+   8. ENLACE AL INICIO DE SESIÓN
+======================================== */
+
+.register__login {
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.register__login a {
+  color: var(--color-primary);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* ========================================
+   9. RESPONSIVE — TABLET Y DESKTOP
+======================================== */
+
+@media (min-width: 768px) {
+  .register {
+    padding: var(--spacing-xl) 0;
+  }
+
+  .register__card {
+    padding: var(--spacing-xl);
+  }
+}
