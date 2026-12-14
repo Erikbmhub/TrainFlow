@@ -12,19 +12,19 @@ import {
   getWorkoutById,
   getWorkoutProgress,
 } from "../../../services/workout.service";
+import LoadingIndicator from "../../LoadingIndicator";
 import ExerciseCard from "./ExerciseCard";
 import "./Workout.css";
 
 // Página de ejecución del entrenamiento.
 const Workout = () => {
-  // ========================================
-  // 1. PARÁMETROS DE LA RUTA
-  // ========================================
-
-  // Recuperamos el identificador del entrenamiento.
   const { id } = useParams();
+  // Cada entrenamiento tiene su propio progreso, formularios y consultas.
+  return <WorkoutSession key={id} id={id} />;
+};
 
-  // Inicializamos la navegación entre pantallas.
+const WorkoutSession = ({ id }) => {
+  const [attempt, setAttempt] = useState(0);
   const navigate = useNavigate();
 
   // ========================================
@@ -110,7 +110,7 @@ const Workout = () => {
     return () => {
       ignore = true;
     };
-  }, [id]);
+  }, [id, attempt]);
 
   // ========================================
   // 4. INICIAR LA SESIÓN DE ENTRENAMIENTO
@@ -178,7 +178,7 @@ const Workout = () => {
   // ========================================
 
   return (
-    <section className="workout">
+    <section className="workout" aria-busy={loading}>
       {/* Enlace para regresar al plan. */}
       <Link to="/plan" className="workout__back">
         <ArrowLeft className="workout__back-icon" aria-hidden="true" />
@@ -196,15 +196,24 @@ const Workout = () => {
 
       {/* Estado de carga. */}
       {loading && (
-        <div className="workout__loading" role="status">
-          <p>Consultando tu entrenamiento...</p>
-        </div>
+        <LoadingIndicator message="Consultando entrenamiento y progreso..." />
       )}
 
       {/* Mensaje de error. */}
       {error && (
         <div className="workout__error" role="alert">
           <p>{error}</p>
+          <button
+            type="button"
+            className="workout__retry"
+            onClick={() => {
+              setError(null);
+              setLoading(true);
+              setAttempt((previous) => previous + 1);
+            }}
+          >
+            Reintentar consulta
+          </button>
         </div>
       )}
 

@@ -1,12 +1,41 @@
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   getMuscleLabel,
   getEquipmentLabel,
   getCategoryLabel,
   getMovementLabel,
 } from "../../../../../utils/exerciseLabels";
+import LoadingIndicator from "../../../../LoadingIndicator";
 import "./ExerciseDetail.css";
+
+// La clave por URL aísla los eventos de imágenes anteriores.
+const ExerciseImage = ({ src, name }) => {
+  const [status, setStatus] = useState("loading");
+
+  return (
+    <div className="exercise-detail__media" aria-busy={status === "loading"}>
+      {status === "loading" && (
+        <LoadingIndicator size="sm" message="Cargando imagen..." />
+      )}
+      {status === "error" ? (
+        <p role="status">No se ha podido cargar la imagen.</p>
+      ) : (
+        <img
+          src={src}
+          alt={name}
+          hidden={status !== "ready"}
+          ref={(image) => {
+            // Una imagen en caché puede estar completa al montar el elemento.
+            if (image?.complete && image.naturalWidth > 0) setStatus("ready");
+          }}
+          onLoad={() => setStatus("ready")}
+          onError={() => setStatus("error")}
+        />
+      )}
+    </div>
+  );
+};
 
 // Componente que muestra los detalles del ejercicio.
 const ExerciseDetail = ({ exercise, onClose }) => {
@@ -18,11 +47,12 @@ const ExerciseDetail = ({ exercise, onClose }) => {
   const dialogRef = useRef(null);
 
   // Abrimos la ventana modal al montar el componente.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
 
     if (dialog && !dialog.open) {
       dialog.showModal();
+      dialog.querySelector("h3").focus();
     }
 
     // Cerramos el modal al desmontar el componente.
@@ -51,19 +81,16 @@ const ExerciseDetail = ({ exercise, onClose }) => {
       aria-label={exercise.name}
     >
       {/* Nombre del ejercicio. */}
-      <h3>{exercise.name}</h3>
+      <h3 tabIndex={-1}>{exercise.name}</h3>
 
       {/* Imagen del ejercicio. */}
-      <div className="exercise-detail__media">
-        {exercise.image_url ? (
-          <img
-            src={exercise.image_url}
-            alt={exercise.name}
-          />
-        ) : (
+      {exercise.image_url?.trim() ? (
+        <ExerciseImage key={exercise.image_url} src={exercise.image_url} name={exercise.name} />
+      ) : (
+        <div className="exercise-detail__media">
           <p>Imagen pendiente de incorporar</p>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Descripción general. */}
       <h4>Descripción</h4>

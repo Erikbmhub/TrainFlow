@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Save, CheckCircle } from "lucide-react";
 import { registerSet } from "../../../../../services/workout.service";
+import LoadingIndicator from "../../../../LoadingIndicator";
 import "./SetForm.css";
 // ========================================
 // 1. CONFIGURACIÓN DE TIPOS DE REGISTRO
@@ -81,6 +82,16 @@ const SetForm = ({
   );
 
   // Controlamos la carga durante el registro.
+  const submitting = useRef(false);
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const [loading, setLoading] = useState(false);
 
   // Almacenamos posibles errores.
@@ -142,12 +153,14 @@ const SetForm = ({
     event.preventDefault();
 
     // Comprobamos que podemos registrar una serie.
-    if (loading || !sessionUuid || isCompleted) return;
+    if (submitting.current || !sessionUuid || isCompleted) return;
+    submitting.current = true;
 
     // Activamos la carga y limpiamos los errores.
     setLoading(true);
     setError(null);
 
+    let response;
     try {
       // Creamos el objeto que enviaremos al backend.
       const setData = {
@@ -184,29 +197,27 @@ const SetForm = ({
       }
 
       // Registramos la serie mediante POST.
-      const response = await registerSet(workoutExercise.id, setData);
-
-      // Construimos el array actualizado de series.
-      const updatedSets = [...registeredSets, response.exerciseHistory];
-
-      // Guardamos las series en el estado.
-      setRegisteredSets(updatedSets);
-
-      // Comprobamos si hemos completado el ejercicio.
-      if (updatedSets.length >= workoutExercise.sets) {
-        // Informamos al componente padre.
-        onExerciseCompleted(workoutExercise.id);
-      }
+      response = await registerSet(workoutExercise.id, setData);
     } catch (error) {
+      if (!mounted.current) return;
       // Mostramos los errores de validación o del backend.
       setError(
         error.response?.data?.message ||
           error.message ||
           "No se ha podido registrar la serie.",
       );
+      return;
     } finally {
-      // Finalizamos el estado de carga.
-      setLoading(false);
+      submitting.current = false;
+      if (mounted.current) setLoading(false);
+    }
+
+    // El POST ya devuelve la serie confirmada. El historial se consulta por separado.
+    if (!mounted.current) return;
+    const updatedSets = [...registeredSets, response.exerciseHistory];
+    setRegisteredSets(updatedSets);
+    if (updatedSets.length >= workoutExercise.sets) {
+      onExerciseCompleted(workoutExercise.id);
     }
   };
 
@@ -215,7 +226,7 @@ const SetForm = ({
   // ========================================
 
   return (
-    <form className="set-form" onSubmit={handleSubmit}>
+    <form className="set-form" onSubmit={handleSubmit} aria-busy={loading}>
       {/* Cabecera del registro. */}
       <h5 className="set-form__title">
         Series realizadas: {registeredSets.length}/{workoutExercise.sets}
@@ -307,10 +318,16 @@ const SetForm = ({
             type="submit"
             className="set-form__submit"
             disabled={loading || !sessionUuid}
+            aria-label={loading ? "Guardando serie..." : undefined}
           >
-            <Save className="set-form__submit-icon" aria-hidden="true" />
-
-            <span>{loading ? "Guardando..." : "Guardar serie"}</span>
+            {loading ? (
+              <LoadingIndicator inline size="sm" message="Guardando serie..." />
+            ) : (
+              <>
+                <Save className="set-form__submit-icon" aria-hidden="true" />
+                <span>Guardar serie</span>
+              </>
+            )}
           </button>
         </>
       )}

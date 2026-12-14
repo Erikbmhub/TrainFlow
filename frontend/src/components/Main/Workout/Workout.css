@@ -293,10 +293,11 @@
    11. ESTADOS DE CARGA Y ERROR
 ======================================== */
 
-.workout__loading {
-  padding: var(--spacing-lg);
-  color: var(--color-text-secondary);
-  text-align: center;
+.workout__retry {
+  min-height: 44px;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: underline;
 }
 
 .workout__error {

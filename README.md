@@ -20,13 +20,13 @@ Demo compartida, sin autenticación: los cambios afectan a los datos comunes. No
 
 ## Estado del proyecto
 
-En la rama de TF-016, React recupera la sesión al recargar, renueva el acceso y protege las rutas deportivas. El backend comprueba la identidad y la propiedad de los datos en cada operación protegida.
+Desde TF-016, React recupera la sesión al recargar, renueva el acceso y protege las rutas deportivas. El backend comprueba la identidad y la propiedad de los datos en cada operación protegida.
 
 | Entorno | Alcance |
 | --- | --- |
 | Producción (main) | Demo deportiva compartida, sin autenticación. |
-| Desarrollo (`develop` local) | TF-015 integrada mediante PR #33 (`035a569`). |
-| `feature/TF-016-gestion-sesion` | Gestión de sesión y rutas privadas implementadas, pendientes de integración. |
+| Desarrollo (`develop` local) | TF-016 integrada mediante PR #34 (`316e476`). |
+| `feature/TF-067-indicadores-carga` | TF-067 validada funcionalmente, pendiente de integración y cierre en Trello. |
 
 ## Documentación del proyecto
 
@@ -49,6 +49,12 @@ La evolución se organiza mediante tarjetas Trello y ramas Git por objetivo, apl
 5. En la cabecera verás tu nombre de usuario y la opción de cerrar sesión. El cierre se comunica a las demás pestañas. Si cambias de cuenta, la pestaña anterior invalida la identidad previa.
 
 Los formularios muestran errores de validación y de la API, y bloquean envíos simultáneos. Mientras esperas, los botones e Inicio muestran un indicador deportivo que respeta el tema y la preferencia de movimiento reducido. Consulta el [README del frontend](frontend/README.md) para conocer las reglas y los comandos.
+
+### Indicadores de carga y recuperación (TF-067)
+
+La mancuerna señala la operación en curso. Al generar, pausar o reanudar un plan, guardar una serie o cerrar sesión, el botón indica la espera. El historial y el progreso se consultan por separado. En un entrenamiento puedes registrar series mientras se carga el historial de cada ejercicio. La ficha muestra los datos disponibles aunque la imagen tarde o falle.
+
+Si el servidor confirmó el cambio y falla la consulta posterior, usa **Reintentar consulta** para actualizar los datos. Si pierdes la conexión durante el envío, el servidor podría haber guardado el cambio aunque aparezca un error. Recupera la conexión y comprueba el plan, la sesión o las series registradas antes de repetir la acción.
 
 ### Planificación deportiva
 
@@ -730,19 +736,23 @@ Las futuras migraciones de producción deberán ejecutarse de forma controlada y
 
 ## Testing y validaciones
 
-### Frontend y sesión (TF-016)
+### Frontend y sesión (TF-016 y TF-067)
 
-Con Chrome instalado, frontend en `http://localhost:5173`, backend de desarrollo activo y dos cuentas de prueba distintas, define temporalmente `E2E_USER_A`, `E2E_PASSWORD_A`, `E2E_USER_B` y `E2E_PASSWORD_B` en la terminal. No guardes las credenciales en el repositorio. Desde `frontend/`, tras instalar las dependencias de desarrollo, ejecuta el comando que corresponda.
+Con Chrome instalado y Vite en `http://localhost:5173`, ejecuta desde `frontend/` el comando de la suite que quieras validar.
 
 | Comando | Uso |
 | --- | --- |
-| `npm run test:e2e` | Ejecutar Playwright en Chrome sin ventana. |
+| `npm run test:e2e -- loading.spec.ts` | LOAD-01 a LOAD-15 con respuestas simuladas, sin cuentas reales. |
+| `npm run test:e2e -- auth.spec.ts` | Nueve pruebas de autenticación con backend local, dos cuentas de desarrollo y escritura de sesiones. |
+| `npm run test:e2e` | Ambas suites, con los requisitos de autenticación real. |
 | `npm run test:e2e:headed` | Ejecutar con el navegador visible. |
 | `npm run test:e2e:report` | Abrir el informe HTML de la última ejecución. |
 
-Playwright usa un trabajador, sin reintentos automáticos, trazas, capturas ni vídeo. Git ignora informes y resultados. Repetir el login puede agotar el límite de 10 intentos por IP cada 15 minutos.
+Para la autenticación real, comprueba el destino de desarrollo antes de arrancar la API en `http://localhost:3001`. Define temporalmente `E2E_USER_A`, `E2E_PASSWORD_A`, `E2E_USER_B` y `E2E_PASSWORD_B` en la terminal. Usa cuentas distintas y evita guardar las credenciales en el repositorio. La suite puede consumir los 10 intentos de login por IP cada 15 minutos. Playwright usa un trabajador y desactiva reintentos, trazas, capturas y vídeo. Git ignora informes y resultados.
 
-Erik confirmó lint y build del frontend, TypeScript de ambos proyectos y **105/105 pruebas acumuladas** (96 ordinarias de backend y 9 E2E en varias ejecuciones de Chrome). La sección 11 del [SDD](docs/SDD.md) detalla las incidencias y la cobertura. Quedan por validar la integración completa con PostgreSQL en esta tarjeta, otros navegadores, el funcionamiento sin Web Locks y las cookies entre dominios en el despliegue.
+**TF-067 superó 120/120 pruebas en tres suites independientes.** Pasaron 96/96 pruebas ordinarias de backend, 15/15 de indicadores con API simulada y 9/9 de autenticación real en una única ejecución de 24,5 s. Erik también completó satisfactoriamente la validación visual local.
+
+Quedan pendientes la integración exhaustiva con PostgreSQL y la verificación en otros navegadores y lectores de pantalla. Una futura tarjeta de resiliencia de red e idempotencia, pendiente de creación en Trello, abordará las escrituras de resultado incierto por pérdida de conexión y las peticiones sin tiempo máximo explícito. Consulta la sección 14 del [SDD](docs/SDD.md) para conocer la evidencia.
 
 ### Pruebas automatizadas del backend
 
@@ -873,7 +883,7 @@ TrainFlow parte de un MVP monousuario con datos compartidos y una arquitectura p
 
 ### Próximas mejoras
 
-- Tras el cierre de TF-016 seguirán TF-057 (perfil y fotografía opcional) y TF-023 (historial y personalización).
+- Tras el cierre de TF-067 seguirán TF-057 (perfil, fotografía opcional y menú avanzado de usuario) y TF-023 (historial y personalización).
 - Verificación de correo y recuperación de cuenta (TF-051).
 - Adopción gradual de TypeScript en los módulos que se amplíen o modifiquen (TF-055).
 - Acceso con Google y refuerzo de seguridad.

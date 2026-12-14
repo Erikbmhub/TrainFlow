@@ -1,6 +1,6 @@
 # TrainFlow — Directrices de IA y estrategia de producto
 
-**Versión:** 1.6 · **Fecha:** 14/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
+**Versión:** 1.13 · **Fecha:** 14/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
 
 Documento operativo para cualquier asistente de programación. Guardar como `AGENTS.md` en la raíz del repositorio. Leer junto con `docs/SDD.md`, que contiene la especificación técnica y el estado histórico. El README describe el uso y las funcionalidades disponibles. Este archivo establece cómo decidir, priorizar y ejecutar; no sustituye al código ni acredita funciones no implementadas.
 
@@ -63,7 +63,7 @@ La prioridad aprobada es completar TrainFlow como aplicación deportiva multiusu
 | 4. Preparación comercial | TF-042 y revisión de seguridad, revisión privacidad/licencias, TF-050 marca | Acceso y permisos seguros, recuperación, pruebas y documentación; marca verificada |
 | 5. Monetización y ampliación | TF-046 pagos, TF-048 estadísticas, TF-045 Google, TF-052 MFA/passkeys según riesgo; TypeScript incremental en ambos proyectos | Cada funcionalidad cumple criterios propios; no lanzar pagos sin seguridad y requisitos comerciales |
 
-Tras integrar TF-015 (registro y login) y cerrar TF-016 (sesión y rutas protegidas), seguir el orden TF-057 (perfil) y TF-023 (historial y personalización). El estado de las tarjetas se verifica en Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
+TF-016 quedó integrada en `develop` por la PR #34 (`316e476`) y cerrada en Trello. Seguir el orden TF-067 (indicadores de carga y estados asíncronos del frontend, validada funcionalmente y pendiente de integración y cierre en Trello), TF-057 (perfil y menú avanzado `UserMenu.tsx`) y TF-023 (historial y personalización). TF-066 mantiene su objetivo de mantenimiento y auditoría de dependencias. El estado de las tarjetas se verifica en Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
 
 ### Filtro para nuevas ideas
 
@@ -72,6 +72,12 @@ Antes de añadir una mejora, definir: problema real, usuario beneficiado, result
 ## 5. Diseño visual y experiencia de usuario
 
 Conservar la identidad actual mientras se decide el rebranding: azul marino y verde lima, tema claro/oscuro, Lucide React y recursos anatómicos grises con músculos activos naranja/rojo. Consultar tokens CSS reales antes de tocar colores.
+
+Para las operaciones asíncronas reales, reutilizar `LoadingIndicator` en la pantalla, sección o acción afectada. Evitar esperas artificiales, avisos duplicados y bloqueos globales innecesarios. Distinguir carga, éxito, vacío y error. Proteger las escrituras contra envíos repetidos. Mantener el foco, los mensajes accesibles, `aria-busy` cuando proceda, el movimiento reducido, ambos temas y el diseño responsive.
+
+Si se pierde la respuesta de una escritura, tratar el resultado como incierto y comprobar el estado persistido antes de repetirla. Cuando el servidor confirma una escritura y falla la consulta posterior, comunicar ambos resultados y reintentar únicamente la lectura. Descartar respuestas de vistas anteriores. Aislar la carga y los errores de historial por ejercicio. Actualizar el progreso con series confirmadas y conservar los valores ante fallos de guardado. Al cambiar de plan, descartar también errores y cierres de carga de consultas anteriores. Mostrar los datos de detalle disponibles mientras carga la imagen y reservar su espacio. Conservar el foco durante el cierre de sesión y evitar duplicar indicadores durante la renovación automática.
+
+**TF-067.** Erik confirmó la validación visual local y 120/120 pruebas superadas en tres suites independientes (backend 96/96, indicadores 15/15 y autenticación real 9/9 en una ejecución de 24,5 s). La futura tarjeta de resiliencia de red e idempotencia, pendiente de creación en Trello, abordará las escrituras de resultado incierto y las peticiones sin tiempo máximo explícito. Quedan pendientes la integración exhaustiva con PostgreSQL y la compatibilidad con otros navegadores y lectores de pantalla.
 
 Backlog visual propuesto, todavía no aprobado como diseño definitivo:
 
@@ -121,6 +127,14 @@ No cambiar simultáneamente estructura, lógica y apariencia salvo necesidad. Pr
 
 Este apartado tiene prioridad sobre la tendencia a dividir artificialmente cada acción en una conversación distinta. Se conserva el aprendizaje y la validación por hitos.
 
+### Metodología permanente de aprendizaje tras TF-067
+
+La prioridad es el aprendizaje de Erik como desarrollador Full Stack por encima de la velocidad de implementación. TF-067 constituye una excepción autorizada. A partir de la siguiente tarjeta se aplica este acuerdo.
+
+- Erik participa directamente en la escritura del código y lo incorpora mediante VS Code y Git Bash. ChatGPT entrega el código por bloques funcionales y explica qué archivos cambian, sus responsabilidades y relaciones, las funciones, hooks, tipos, consultas, endpoints y conceptos utilizados.
+- Erik y ChatGPT validan el comportamiento de cada bloque antes de avanzar. Mantener Spec-Driven Development, TypeScript progresivo y commits en español según Conventional Commits. `AGENTS.md` y `docs/SDD.md` son las fuentes de continuidad.
+- Evitar delegar automáticamente el desarrollo completo en Codex. Reservarlo principalmente para auditorías, revisión de seguridad, pruebas, detección de errores y tareas repetitivas. Cualquier implementación autónoma de Codex requiere autorización expresa de Erik para el alcance concreto.
+
 ### Flujo estándar por tarjeta
 
 1. **Contexto mínimo:** comprobar rama, cambios locales y archivos relevantes una vez al inicio o cuando cambien. Si ya hay evidencia reciente, reutilizarla. Leer SDD y requisitos de la tarjeta. No repetir preguntas respondidas.
@@ -137,7 +151,7 @@ Este apartado tiene prioridad sobre la tendencia a dividir artificialmente cada 
 - No repetir pruebas manuales que ya cubren tests automatizados fiables, salvo diagnóstico, exploración o verificación específica. No repetir un test sin un motivo (cambio, regresión, cierre o resultado ambiguo).
 - No volver a enumerar todo el roadmap, checklist, diagrama o porcentaje en cada mensaje. Mostrar siguiente paso, resultado y pendientes relevantes; actualizar checklist completa en hitos.
 - Si un comando falla, leer el error exacto, identificar hipótesis, realizar la comprobación mínima y corregir causa raíz. No encadenar soluciones al azar.
-- Si hay acceso a herramientas para leer o editar código y la petición lo autoriza, utilizarlas. No simular acceso local/remoto. Si no existe acceso, proporcionar comandos reproducibles y solicitar solo la salida necesaria.
+- Utilizar las herramientas de lectura y validación autorizadas. Para implementar código de forma autónoma, aplicar el acuerdo de aprendizaje de esta sección. No simular acceso local/remoto. Si no existe acceso, proporcionar comandos reproducibles y solicitar solo la salida necesaria.
 - No declarar éxito por «Statement executed successfully» si no demuestra la regla probada. En errores esperados, comprobar código y restricción exacta. Una confirmación genérica no demuestra el número de tests.
 - Adaptar explicaciones: Erik quiere reforzar JavaScript, asincronía, SQL y TypeScript. Explicar el porqué, no repetir definiciones ya aprendidas. Ofrecer un modo detallado cuando lo pida.
 

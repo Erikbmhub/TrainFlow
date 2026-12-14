@@ -365,7 +365,12 @@ const Register = () => {
           </fieldset>
 
           {/* Bloqueamos el envío mientras se realiza el registro. */}
-          <button type="submit" className="register__submit" disabled={loading}>
+          <button
+            type="submit"
+            className="register__submit"
+            disabled={loading}
+            aria-label={loading ? "Creando tu cuenta..." : undefined}
+          >
             {loading ? (
               <LoadingIndicator
                 message="Creando tu cuenta..."

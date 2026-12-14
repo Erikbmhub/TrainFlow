@@ -22,13 +22,15 @@ Las rutas de esta tabla son relativas a `src/`.
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| `components/Main/Main.jsx` | Asocia `/register` y `/login` con los formularios y `/` con Home. Las rutas deportivas aún se renderizan sin una guarda de React. |
+| `components/Main/Main.jsx` | Protege las rutas deportivas y reserva `/register` y `/login` a invitados. |
 | `components/Main/Register/Register.tsx` y `Register.css` | Registro, confirmación local y visibilidad de contraseñas. Los estilos organizan campos, errores y botón según el tema. |
 | `components/Main/Login/Login.tsx` y `Login.css` | Identificador único para usuario o correo, contraseña con visibilidad conmutable y presentación de los estados de envío y error. |
 | `utils/authValidation.ts` | Valida cada formulario y devuelve errores por campo antes de llamar a la API. |
 | `types/auth.types.ts` | Define solicitudes, respuestas, identidad mínima, rol, suscripción y errores HTTP. |
-| `services/auth.service.ts` | Encapsula `register`, `login`, `getCurrentUser`, `refreshSession` y `logout` sobre el cliente compartido. |
-| `services/api.js` | Configura la URL base, credenciales y envío de la cabecera CSRF mediante Axios. |
+| `services/auth.service.ts` | Encapsula `register`, `login`, `getCurrentUser`, `refreshSession` y `logout` con los clientes Axios de la aplicación. |
+| `services/api.js` | Configura `api` y `authApi` con URL base, credenciales y CSRF compartidos. |
+| `context/AuthProvider.tsx`, `hooks/useAuth.ts` y `components/SessionGate/SessionGate.tsx` | Mantienen la identidad en memoria, comprueban la sesión inicial y ofrecen recuperación ante errores. |
+| `services/auth.interceptor.ts`, `services/session.service.ts` y `services/session.coordinator.ts` | Coordinan la renovación y los cambios de sesión entre pestañas. |
 | `components/Main/Home/Home.jsx` y `Home.css` | Home consulta el plan activo y muestra el indicador deportivo mientras espera. |
 
 ### Validación y envío
@@ -42,10 +44,27 @@ Las rutas de esta tabla son relativas a `src/`.
 
 Axios usa `withCredentials: true`, `xsrfCookieName: "trainflow_csrf"`, `xsrfHeaderName: "x-csrf-token"` y `withXSRFToken: true`. El navegador administra las cookies HttpOnly de acceso y renovación. Axios solo puede copiar la cookie CSRF si es legible desde el origen del frontend. La configuración entre dominios se revisará en TF-063.
 
-No guardar contraseñas, JWT ni datos de autenticación en localStorage, sessionStorage o IndexedDB. TF-015 conecta los dos formularios. TF-016 integrará la recuperación de identidad, renovación coordinada, protección de rutas, navegación condicional y logout. Consulta el [punto de continuidad del SDD](../docs/SDD.md#14-punto-de-continuidad-actualizar-por-hito).
+No guardar contraseñas, JWT ni datos de autenticación en localStorage, sessionStorage o IndexedDB. TF-015 conecta los dos formularios. TF-016 incorporó la recuperación de identidad, renovación coordinada, protección de rutas, navegación condicional y logout. Consulta el [punto de continuidad del SDD](../docs/SDD.md#14-punto-de-continuidad-actualizar-por-hito).
 
 ## Indicador de carga
 
 `src/components/LoadingIndicator/LoadingIndicator.tsx` muestra una mancuerna de Lucide dentro de un anillo animado en `LoadingIndicator.css`. Admite `message`, tamaños `sm`, `md` (predeterminado) y `lg`, y el modo `inline` para botones. El mensaje usa `role="status"` y la animación es decorativa.
 
-Las variables CSS adaptan el aspecto al tema claro u oscuro. Con `prefers-reduced-motion: reduce` se desactiva la animación. El indicador sigue la petición real sin esperas artificiales. Queda extenderlo a otras pantallas y revisar la dependencia `react-loader-spinner`.
+Las variables CSS adaptan el aspecto al tema claro u oscuro. Con `prefers-reduced-motion: reduce` se desactiva la animación. El indicador sigue la petición real sin esperas artificiales. TF-067 lo reutiliza en SessionGate, formularios, cierre de sesión, planificación, entrenamientos, registro de series, historial e imágenes. La renovación automática es transparente. La revisión de `react-loader-spinner` corresponde a TF-066.
+
+Los reintentos de consulta tras una escritura confirmada solo repiten lecturas. Una desconexión durante el envío puede dejar el resultado sin confirmar. Comprueba los datos del servidor antes de volver a enviar.
+
+### Pruebas de interfaz
+
+En TF-067 pasaron los 15/15 casos de indicadores con API simulada y los 9/9 de autenticación real en una única ejecución de 24,5 s. Junto con las 96/96 pruebas de backend suman **120/120 en tres suites independientes**. Erik completó satisfactoriamente la validación visual local. Queda por verificar la compatibilidad con otros navegadores y lectores de pantalla. El [SDD](../docs/SDD.md) recoge los límites de integración y el trabajo pendiente de resiliencia de red e idempotencia.
+
+Desde `frontend/`, con Chrome y Vite local en el puerto 5173, usa `npm run test:e2e -- loading.spec.ts` para los 15 casos simulados. Consulta el [README principal](../README.md#testing-y-validaciones) antes de ejecutar la suite real de autenticación.
+
+El `tsconfig.json` de la aplicación solo cubre `src/`. Para comprobar ambos archivos E2E sin ejecutarlos, desde Git Bash se pueden usar los tipos de Node ya instalados en el backend del repositorio.
+
+```bash
+./node_modules/.bin/tsc --ignoreConfig --noEmit --strict --target es2022 \
+  --moduleResolution bundler --module esnext \
+  --typeRoots ../backend/node_modules/@types --types node \
+  e2e/auth.spec.ts e2e/loading.spec.ts
+```
