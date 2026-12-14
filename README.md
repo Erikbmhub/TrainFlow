@@ -20,13 +20,13 @@ Demo compartida, sin autenticación: los cambios afectan a los datos comunes. No
 
 ## Estado del proyecto
 
-En TF-015 puedes registrarte e iniciar sesión desde React. El backend protege los datos deportivos por usuario. El contexto de sesión, la renovación automática, el logout y la protección de rutas de React siguen pendientes en TF-016.
+En la rama de TF-016, React recupera la sesión al recargar, renueva el acceso y protege las rutas deportivas. El backend comprueba la identidad y la propiedad de los datos en cada operación protegida.
 
 | Entorno | Alcance |
 | --- | --- |
 | Producción (main) | Demo deportiva compartida, sin autenticación. |
-| Desarrollo (`develop` local) | TF-056 integrada mediante PR #32 (`fe1d42c`). |
-| `feature/TF-015-registro-login` | Registro y login validados en development, pendientes de integración. |
+| Desarrollo (`develop` local) | TF-015 integrada mediante PR #33 (`035a569`). |
+| `feature/TF-016-gestion-sesion` | Gestión de sesión y rutas privadas implementadas, pendientes de integración. |
 
 ## Documentación del proyecto
 
@@ -45,6 +45,8 @@ La evolución se organiza mediante tarjetas Trello y ramas Git por objetivo, apl
 1. Abre [Registro local](http://localhost:5173/register) e introduce nombre de usuario, correo, contraseña y confirmación. Puedes mostrar u ocultar las contraseñas.
 2. Al crear la cuenta, la sesión comienza automáticamente. Si ya tienes cuenta, abre [Inicio de sesión local](http://localhost:5173/login) y usa tu nombre de usuario o correo y tu contraseña.
 3. Tras el acceso vuelves a Inicio, donde puedes generar un plan o recuperar el activo.
+4. Al recargar, espera a que se compruebe la sesión. Si falla la conexión, pulsa **Reintentar**. Sin sesión, Inicio, plan, entrenamiento e historial te llevan al login. Si ya tienes sesión, registro y login te llevan a Inicio.
+5. En la cabecera verás tu nombre de usuario y la opción de cerrar sesión. El cierre se comunica a las demás pestañas. Si cambias de cuenta, la pestaña anterior invalida la identidad previa.
 
 Los formularios muestran errores de validación y de la API, y bloquean envíos simultáneos. Mientras esperas, los botones e Inicio muestran un indicador deportivo que respeta el tema y la preferencia de movimiento reducido. Consulta el [README del frontend](frontend/README.md) para conocer las reglas y los comandos.
 
@@ -137,7 +139,7 @@ flowchart LR
 | Backend | Node.js 24, Express 5, Sequelize 6, pg, JavaScript y TypeScript incremental, Argon2id, jsonwebtoken y express-rate-limit |
 | Base de datos | PostgreSQL, Neon |
 | Seguridad y validación | Helmet, CORS, express-validator, dotenv |
-| Testing y API | Node.js test runner, Supertest, Swagger/OpenAPI |
+| Testing y API | Node.js test runner, Supertest, Playwright (Chrome), Swagger/OpenAPI |
 | Recursos gráficos | WebP, ilustraciones anatómicas generadas mediante IA |
 | Despliegue y gestión | Render, Neon, Git, GitHub, Trello |
 
@@ -468,6 +470,10 @@ Los validadores y los nuevos middlewares de identidad y roles usan TypeScript. L
 
 Registro, login y renovación devuelven `message` y un `user` más amplio con correo, imagen, estado, verificación y fechas. Ninguna respuesta JSON incluye tokens, hash de contraseña, Google ID ni identificador de sesión.
 
+React mantiene la identidad en memoria. Axios usa `api` con interceptores para las peticiones protegidas y `authApi` para gestionar la sesión sin encadenar renovaciones. Web Locks coordina las operaciones entre pestañas y BroadcastChannel comunica los cambios de sesión.
+
+En `/api/auth/me`, refresh, logout y rutas deportivas, la cabecera opcional `x-expected-user-id` permite detectar un cambio de cuenta. No es una credencial ni concede permisos. Un HTTP 409 con `code: SESSION_IDENTITY_CHANGED` indica que la identidad ya no coincide. El servidor comprueba la identidad antes de rotar o revocar la sesión. Los conflictos deportivos conservan sus respuestas 409.
+
 Las tres cookies usan `Path=/`, `SameSite=Lax` y `Secure` solo en producción. `trainflow_access` contiene un JWT HS256 HttpOnly de 15 minutos. `trainflow_refresh` es opaca, HttpOnly y dura siete días. PostgreSQL conserva su hash SHA-256. `trainflow_csrf` dura siete días y Axios copia su valor en `x-csrf-token` cuando puede leerla. Se exige en renovación, logout y escrituras deportivas. No guardar credenciales ni tokens en almacenamiento web.
 
 ```mermaid
@@ -475,7 +481,7 @@ flowchart TD
     R[React valida el formulario] --> A[Registro o login correcto]
     A --> B[Sesión persistente y tres cookies]
     B -->|TF-015| M[Inicio consulta el plan activo]
-    B -->|API disponible para TF-016| C[GET /api/auth/me]
+    B -->|Al recargar| C[GET /api/auth/me]
     C --> D{Firma, expiración, sub y sid válidos}
     D -->|Sí| E{Sesión propia vigente y usuario activo}
     D -->|No| F[401]
@@ -483,9 +489,9 @@ flowchart TD
     E -->|Sí| G[Leer rol y suscripción actuales]
     G -->|Válidos| H[200 con identidad]
     G -->|Inválidos| I[403]
-    B -->|TF-016| J[Refresh con CSRF y bloqueo de fila]
+    B -->|Renovación automática| J[Refresh con CSRF y bloqueo de fila]
     J -->|Rotación confirmada| B
-    B -->|TF-016| K[Logout con CSRF y refresh]
+    B -->|Desde la cabecera| K[Logout con CSRF y refresh]
     K --> L[Revocar sesión y expirar cookies]
 ```
 
@@ -724,9 +730,19 @@ Las futuras migraciones de producción deberán ejecutarse de forma controlada y
 
 ## Testing y validaciones
 
-### Frontend (TF-015)
+### Frontend y sesión (TF-016)
 
-Pasaron lint, comprobación de tipos y build. Erik validó manualmente el registro, el login por usuario y correo y la generación y recuperación de un plan en development. No hay pruebas automatizadas específicas de estos formularios. El [SDD](docs/SDD.md) distingue los resultados manuales de las comprobaciones locales.
+Con Chrome instalado, frontend en `http://localhost:5173`, backend de desarrollo activo y dos cuentas de prueba distintas, define temporalmente `E2E_USER_A`, `E2E_PASSWORD_A`, `E2E_USER_B` y `E2E_PASSWORD_B` en la terminal. No guardes las credenciales en el repositorio. Desde `frontend/`, tras instalar las dependencias de desarrollo, ejecuta el comando que corresponda.
+
+| Comando | Uso |
+| --- | --- |
+| `npm run test:e2e` | Ejecutar Playwright en Chrome sin ventana. |
+| `npm run test:e2e:headed` | Ejecutar con el navegador visible. |
+| `npm run test:e2e:report` | Abrir el informe HTML de la última ejecución. |
+
+Playwright usa un trabajador, sin reintentos automáticos, trazas, capturas ni vídeo. Git ignora informes y resultados. Repetir el login puede agotar el límite de 10 intentos por IP cada 15 minutos.
+
+Erik confirmó lint y build del frontend, TypeScript de ambos proyectos y **105/105 pruebas acumuladas** (96 ordinarias de backend y 9 E2E en varias ejecuciones de Chrome). La sección 11 del [SDD](docs/SDD.md) detalla las incidencias y la cobertura. Quedan por validar la integración completa con PostgreSQL en esta tarjeta, otros navegadores, el funcionamiento sin Web Locks y las cookies entre dominios en el despliegue.
 
 ### Pruebas automatizadas del backend
 
@@ -857,7 +873,7 @@ TrainFlow parte de un MVP monousuario con datos compartidos y una arquitectura p
 
 ### Próximas mejoras
 
-- TF-016 integrará sesión, renovación, rutas protegidas y menú de usuario con logout. Seguirán TF-057 (perfil y fotografía opcional) y TF-023 (historial y personalización).
+- Tras el cierre de TF-016 seguirán TF-057 (perfil y fotografía opcional) y TF-023 (historial y personalización).
 - Verificación de correo y recuperación de cuenta (TF-051).
 - Adopción gradual de TypeScript en los módulos que se amplíen o modifiquen (TF-055).
 - Acceso con Google y refuerzo de seguridad.

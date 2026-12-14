@@ -1,6 +1,6 @@
 # TrainFlow — Directrices de IA y estrategia de producto
 
-**Versión:** 1.5 · **Fecha:** 13/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
+**Versión:** 1.6 · **Fecha:** 14/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
 
 Documento operativo para cualquier asistente de programación. Guardar como `AGENTS.md` en la raíz del repositorio. Leer junto con `docs/SDD.md`, que contiene la especificación técnica y el estado histórico. El README describe el uso y las funcionalidades disponibles. Este archivo establece cómo decidir, priorizar y ejecutar; no sustituye al código ni acredita funciones no implementadas.
 
@@ -63,7 +63,7 @@ La prioridad aprobada es completar TrainFlow como aplicación deportiva multiusu
 | 4. Preparación comercial | TF-042 y revisión de seguridad, revisión privacidad/licencias, TF-050 marca | Acceso y permisos seguros, recuperación, pruebas y documentación; marca verificada |
 | 5. Monetización y ampliación | TF-046 pagos, TF-048 estadísticas, TF-045 Google, TF-052 MFA/passkeys según riesgo; TypeScript incremental en ambos proyectos | Cada funcionalidad cumple criterios propios; no lanzar pagos sin seguridad y requisitos comerciales |
 
-Tras cerrar TF-015 (registro y login), seguir el orden TF-016 (sesión y rutas protegidas), TF-057 (perfil) y TF-023 (historial y personalización). El estado de las tarjetas se verifica en Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
+Tras integrar TF-015 (registro y login) y cerrar TF-016 (sesión y rutas protegidas), seguir el orden TF-057 (perfil) y TF-023 (historial y personalización). El estado de las tarjetas se verifica en Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
 
 ### Filtro para nuevas ideas
 
@@ -191,7 +191,9 @@ Erik y ChatGPT realizan la implementación funcional. Codex consolida documentac
 
 ### Política permanente de almacenamiento y logout
 
-- TF-015 conecta registro y login. El contexto en memoria, la renovación coordinada, la protección de rutas, el menú de usuario y el logout en React corresponden a TF-016. Conservar la autoridad del backend sobre validación, permisos y propiedad. Reutilizar el cliente Axios configurado para cookies y CSRF.
+- Mantener la identidad en memoria con `AuthProvider` y `useAuth`. Usar `api` para peticiones protegidas y `authApi` para operaciones de sesión sin renovación recursiva. Ambos comparten la configuración de cookies y CSRF.
+- Conservar la recuperación compartida de peticiones concurrentes, la coordinación entre pestañas y el descarte de respuestas de ciclos anteriores. Ante `409 SESSION_IDENTITY_CHANGED`, invalidar la identidad local sin reintentar la operación con otra cuenta. La cabecera opcional `x-expected-user-id` solo comprueba coherencia. El servidor determina identidad, permisos y propiedad.
+- En pruebas E2E usar cuentas de desarrollo y credenciales temporales de entorno. Mantener los informes fuera de Git y distinguir resultados acumulados de ejecuciones completas.
 
 - Está prohibido guardar contraseñas, credenciales, JWT, refresh tokens o información de autenticación en `localStorage`, `sessionStorage` o IndexedDB.
 - Access y refresh tokens se gestionan mediante cookies HttpOnly; la cookie CSRF se administra según el mecanismo implementado.

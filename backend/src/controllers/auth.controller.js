@@ -128,6 +128,7 @@ const refresh = async (req, res) => {
     const result = await authService.rotateSession(
       req.cookies?.[authService.REFRESH_COOKIE_NAME],
       metadata(req),
+      req.headers["x-expected-user-id"],
     );
 
     setSessionCookies(res, result);
@@ -137,6 +138,13 @@ const refresh = async (req, res) => {
       user: result.user,
     });
   } catch (error) {
+    if (error.code === "SESSION_IDENTITY_CHANGED") {
+      return res.status(409).json({
+        code: "SESSION_IDENTITY_CHANGED",
+        message: "La identidad de la sesión ha cambiado.",
+      });
+    }
+
     if (error.code === "INVALID_SESSION") {
       return res.status(401).json({
         message: "Sesión no válida.",
@@ -156,12 +164,20 @@ const logout = async (req, res) => {
   try {
     await authService.revokeSession(
       req.cookies?.[authService.REFRESH_COOKIE_NAME],
+      req.headers["x-expected-user-id"],
     );
 
     clearSessionCookies(res);
 
     return res.status(204).send();
-  } catch {
+  } catch (error) {
+    if (error.code === "SESSION_IDENTITY_CHANGED") {
+      return res.status(409).json({
+        code: "SESSION_IDENTITY_CHANGED",
+        message: "La identidad de la sesión ha cambiado.",
+      });
+    }
+
     console.error("[AUTH] Error interno durante el logout.");
 
     return res.status(500).json({

@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 
 import LoadingIndicator from "../../LoadingIndicator";
-import { register } from "../../../services/auth.service";
+import { useAuth } from "../../../hooks/useAuth";
 import { validateRegisterForm } from "../../../utils/authValidation";
 
 import type {
@@ -30,6 +30,7 @@ import "./Register.css";
 // Página de registro de TrainFlow.
 const Register = () => {
   const navigate = useNavigate();
+  const { register } = useAuth();
 
   // ========================================
   // 1. ESTADOS DEL FORMULARIO

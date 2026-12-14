@@ -5,7 +5,7 @@ import { isAxiosError } from "axios";
 import { LogIn, UserRound, LockKeyhole, Eye, EyeOff } from "lucide-react";
 
 import LoadingIndicator from "../../LoadingIndicator";
-import { login } from "../../../services/auth.service";
+import { useAuth } from "../../../hooks/useAuth";
 import { validateLoginForm } from "../../../utils/authValidation";
 
 import type { LoginData, AuthErrorResponse } from "../../../types/auth.types";
@@ -17,6 +17,7 @@ import "./Login.css";
 // Página de inicio de sesión de TrainFlow.
 const Login = () => {
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   // ========================================
   // 1. ESTADOS DEL FORMULARIO

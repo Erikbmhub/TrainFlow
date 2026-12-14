@@ -122,3 +122,85 @@
     padding: var(--spacing-sm) var(--spacing-xl);
   }
 }
+
+/* ========================================
+   6. USUARIO Y CIERRE DE SESIÓN
+======================================== */
+
+.header__session,
+.header__user {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.header__username {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.header__user svg {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.header__logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.header__logout:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.header__logout:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.header__logout:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.header__session-error {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 8px 16px;
+  color: #b91c1c;
+  background-color: #fee2e2;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 767px) {
+  .header__container {
+    flex-wrap: wrap;
+  }
+
+  .header__actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-left: auto;
+  }
+
+  .header__session {
+    flex-wrap: wrap;
+  }
+
+  .header__logout {
+    padding: 8px;
+  }
+}
