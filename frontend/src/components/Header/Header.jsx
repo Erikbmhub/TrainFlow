@@ -1,9 +1,39 @@
+import { useState, useRef } from "react";
 import { Link } from "react-router-dom";
+import { UserRound, LogOut } from "lucide-react";
+import { useAuth } from "../../hooks/useAuth";
 import ThemeToggle from "./ThemeToggle";
 import "./Header.css";
 
 // Componente de cabecera de TrainFlow.
 const Header = ({ theme, toggleTheme }) => {
+  // Consultamos la identidad autenticada.
+  const { user, isAuthenticated, logout } = useAuth();
+
+  // Controlamos el cierre de sesion.
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState(null);
+
+  const logoutPending = useRef(false);
+
+  const handleLogout = async () => {
+    if (logoutPending.current) return;
+
+    logoutPending.current = true;
+    setLoggingOut(true);
+    setLogoutError(null);
+
+    try {
+      await logout();
+    } catch {
+      setLogoutError(
+        "No se ha podido cerrar la sesión. Inténtalo de nuevo."
+      );
+    } finally {
+      logoutPending.current = false;
+      setLoggingOut(false);
+    }
+  };
   return (
     <header className="header">
       <div className="header__container">
@@ -41,12 +71,42 @@ const Header = ({ theme, toggleTheme }) => {
 
         {/* Selector del tema visual. */}
         <div className="header__actions">
+          {isAuthenticated && user && (
+            <div className="header__session">
+              <div className="header__user">
+                <UserRound aria-hidden="true" size={20} />
+
+                <span className="header__username">
+                  {user.username}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                className="header__logout"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                aria-label="Cerrar sesión"
+                aria-busy={loggingOut}
+              >
+                <LogOut aria-hidden="true" size={18} />
+                <span>
+                  {loggingOut ? "Cerrando..." : "Cerrar sesión"}
+                </span>
+              </button>
+            </div>
+          )}
           <ThemeToggle
             theme={theme}
             toggleTheme={toggleTheme}
           />
         </div>
       </div>
+      {isAuthenticated && logoutError && (
+        <p className="header__session-error" role="alert">
+          {logoutError}
+        </p>
+      )}
     </header>
   );
 };

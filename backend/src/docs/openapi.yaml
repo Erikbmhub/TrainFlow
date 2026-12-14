@@ -162,10 +162,12 @@ paths:
         renovación simultánea del mismo token puede prosperar. El acceso anterior
         deja de servir en requireAuth tras confirmar la revocación.
       parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       - $ref: '#/components/parameters/RefreshTokenCookie'
       - $ref: '#/components/parameters/CsrfCookie'
       - $ref: '#/components/parameters/CsrfToken'
       responses:
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '200':
           description: Sesión renovada.
           headers:
@@ -190,6 +192,7 @@ paths:
         coincidentes. La cookie trainflow_refresh se utiliza si está presente
         para revocar la sesión correspondiente. Sin ella no hay revocación persistente.
       parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       - name: trainflow_refresh
         in: cookie
         required: false
@@ -197,6 +200,7 @@ paths:
       - $ref: '#/components/parameters/CsrfCookie'
       - $ref: '#/components/parameters/CsrfToken'
       responses:
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '204':
           description: Operación correcta sin cuerpo.
           headers:
@@ -217,7 +221,10 @@ paths:
       summary: Consultar la identidad vigente
       security:
       - cookieAuth: []
+      parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       responses:
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '200':
           description: Identidad de PostgreSQL sin identificador de sesión.
           headers:
@@ -264,6 +271,7 @@ paths:
       description: Genera y persiste un plan activo a partir de ocho plantillas. Solo se admite un plan activo por usuario. El servidor obtiene el propietario de req.user.id e ignora cualquier user_id del cliente.
         Devuelve el plan creado sin las sesiones anidadas.
       parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       - $ref: '#/components/parameters/CsrfCookie'
       - $ref: '#/components/parameters/CsrfToken'
       responses:
@@ -280,11 +288,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ValidationError'
         '409':
-          description: Ya existe un plan de entrenamiento activo.
+          description: Conflicto de identidad (SESSION_IDENTITY_CHANGED) o conflicto deportivo. Ya existe un plan de entrenamiento activo.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                anyOf:
+                  - $ref: '#/components/schemas/Error'
+                  - $ref: '#/components/schemas/SessionIdentityChanged'
               example:
                 message: Ya existe un plan de entrenamiento activo.
         '401':
@@ -325,7 +335,10 @@ paths:
       - Plans
       summary: Listar planes propios
       description: Ordenados por fecha de creación descendente.
+      parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       responses:
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '200':
           description: Operación correcta.
           content:
@@ -354,7 +367,10 @@ paths:
       - Plans
       summary: Consultar plan activo
       description: Devuelve null con HTTP 200 si no existe un plan activo.
+      parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       responses:
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '200':
           description: Operación correcta.
           content:
@@ -387,6 +403,7 @@ paths:
       summary: Consultar plan completo
       description: Incluye entrenamientos y ejercicios ordenados.
       responses:
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '200':
           description: Operación correcta.
           content:
@@ -420,6 +437,7 @@ paths:
               example:
                 message: Error interno del servidor.
       parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       - name: id
         in: path
         required: true
@@ -436,6 +454,7 @@ paths:
       summary: Eliminar un plan propio
       description: Una transacción elimina en orden el historial, los ejercicios programados, los entrenamientos y el plan. Si falla, se revierte todo. Se conserva el catálogo.
       parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       - $ref: '#/components/parameters/CsrfCookie'
       - $ref: '#/components/parameters/CsrfToken'
       - name: id
@@ -443,6 +462,7 @@ paths:
         required: true
         schema: { type: string, format: uuid }
       responses:
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '204':
           description: Eliminación completada sin cuerpo de respuesta.
         '400':
@@ -474,6 +494,7 @@ paths:
       description: Cuenta sesiones completas en orden; al terminar todos los días avanza al siguiente ciclo. Puede
         devolver una sesión pendiente.
       responses:
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '200':
           description: Operación correcta.
           content:
@@ -507,6 +528,7 @@ paths:
               example:
                 message: Error interno del servidor.
       parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       - name: id
         in: path
         required: true
@@ -546,11 +568,13 @@ paths:
               example:
                 message: Plan de entrenamiento no encontrado.
         '409':
-          description: Cambio de estado no permitido o ya existe un plan activo.
+          description: Conflicto de identidad (SESSION_IDENTITY_CHANGED) o conflicto deportivo. Cambio de estado no permitido o ya existe un plan activo.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                anyOf:
+                  - $ref: '#/components/schemas/Error'
+                  - $ref: '#/components/schemas/SessionIdentityChanged'
               example:
                 message: Cambio de estado no permitido o ya existe un plan activo.
         '401':
@@ -566,6 +590,7 @@ paths:
               example:
                 message: Error interno del servidor.
       parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       - $ref: '#/components/parameters/CsrfCookie'
       - $ref: '#/components/parameters/CsrfToken'
       - name: id
@@ -598,6 +623,7 @@ paths:
       summary: Consultar entrenamiento
       description: Incluye plan asociado y ejercicios ordenados.
       responses:
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '200':
           description: Operación correcta.
           content:
@@ -631,6 +657,7 @@ paths:
               example:
                 message: Error interno del servidor.
       parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       - name: id
         in: path
         required: true
@@ -649,6 +676,7 @@ paths:
       description: Agrupa series por session_uuid; un ejercicio se completa cuando están registradas todas sus series
         programadas.
       responses:
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '200':
           description: Operación correcta.
           content:
@@ -682,6 +710,7 @@ paths:
               example:
                 message: Error interno del servidor.
       parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       - name: id
         in: path
         required: true
@@ -699,6 +728,7 @@ paths:
       summary: Consultar ejercicio programado
       description: Incluye ejercicio del catálogo, entrenamiento y plan.
       responses:
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '200':
           description: Operación correcta.
           content:
@@ -732,6 +762,7 @@ paths:
               example:
                 message: Error interno del servidor.
       parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       - name: id
         in: path
         required: true
@@ -791,11 +822,13 @@ paths:
               example:
                 message: Ejercicio programado no encontrado.
         '409':
-          description: Serie duplicada, plan no activo o sesión perteneciente a otro entrenamiento.
+          description: Conflicto de identidad (SESSION_IDENTITY_CHANGED) o conflicto deportivo. Serie duplicada, plan no activo o sesión perteneciente a otro entrenamiento.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                anyOf:
+                  - $ref: '#/components/schemas/Error'
+                  - $ref: '#/components/schemas/SessionIdentityChanged'
               example:
                 message: Serie duplicada, plan no activo o sesión perteneciente a otro entrenamiento.
         '401':
@@ -811,6 +844,7 @@ paths:
               example:
                 message: Error interno del servidor.
       parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       - $ref: '#/components/parameters/CsrfCookie'
       - $ref: '#/components/parameters/CsrfToken'
       - name: id
@@ -899,6 +933,7 @@ paths:
       summary: Consultar historial del ejercicio programado
       description: Ordenado por fecha descendente y número de serie ascendente.
       responses:
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '200':
           description: Operación correcta.
           content:
@@ -934,6 +969,7 @@ paths:
               example:
                 message: Error interno del servidor.
       parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       - name: id
         in: path
         required: true
@@ -951,6 +987,7 @@ paths:
       summary: Consultar historial personal del ejercicio
       description: Recupera registros del ejercicio del catálogo en todos los planes propios. Si existe en el catálogo pero no hay registros propios, devuelve [].
       responses:
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '200':
           description: Operación correcta.
           content:
@@ -986,6 +1023,7 @@ paths:
               example:
                 message: Error interno del servidor.
       parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       - name: id
         in: path
         required: true
@@ -1003,6 +1041,7 @@ paths:
       summary: Eliminar una serie propia
       description: El UUID identifica un registro del historial. Se conservan el ejercicio programado, el entrenamiento, el plan y el catálogo.
       parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
       - $ref: '#/components/parameters/CsrfCookie'
       - $ref: '#/components/parameters/CsrfToken'
       - name: id
@@ -1010,6 +1049,7 @@ paths:
         required: true
         schema: { type: string, format: uuid }
       responses:
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '204':
           description: Eliminación completada sin cuerpo de respuesta.
         '400':
@@ -1052,6 +1092,12 @@ components:
       description: Límite y ventana aplicables.
       schema: { type: string }
   responses:
+    SessionIdentityChanged:
+      description: La identidad de la sesión difiere de la esperada. Se rechaza la operación antes de rotar o revocar la sesión o de ejecutar el controlador protegido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SessionIdentityChanged'
     SportsUnauthorized:
       description: Autenticación ausente, inválida o sesión no vigente.
       content:
@@ -1089,6 +1135,14 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   parameters:
+    ExpectedUserId:
+      name: x-expected-user-id
+      in: header
+      required: false
+      description: UUID del usuario que espera el cliente. Se compara con la identidad de la sesión. No es una credencial ni concede permisos. Se mantienen los requisitos de cookies y CSRF de cada operación.
+      schema:
+        type: string
+        format: uuid
     RefreshTokenCookie:
       name: trainflow_refresh
       in: cookie
@@ -1656,6 +1710,16 @@ components:
       required:
       - status
       - message
+    SessionIdentityChanged:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [SESSION_IDENTITY_CHANGED]
+        message:
+          type: string
+          example: La identidad de la sesión ha cambiado.
     Error:
       type: object
       properties:

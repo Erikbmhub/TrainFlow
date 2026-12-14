@@ -82,7 +82,11 @@ const createSession = async (user, metadata = {}, transaction) => {
 };
 
 // Renovamos la sesión mediante una transacción.
-const rotateSession = async (refreshToken, metadata = {}) => {
+const rotateSession = async (
+  refreshToken,
+  metadata = {},
+  expectedUserId,
+) => {
   return sequelize.transaction(async (transaction) => {
     const session = await UserSession.findOne({
       where: {
@@ -104,6 +108,16 @@ const rotateSession = async (refreshToken, metadata = {}) => {
       throw error;
     }
 
+    // Comprobamos la identidad antes de modificar la sesión.
+    if (
+      expectedUserId !== undefined &&
+      expectedUserId !== session.user_id
+    ) {
+      const error = new Error("La identidad de la sesión ha cambiado.");
+      error.code = "SESSION_IDENTITY_CHANGED";
+      throw error;
+    }
+
     // Revocamos la sesión anterior.
     await session.update({ revoked_at: new Date() }, { transaction });
 
@@ -118,12 +132,36 @@ const rotateSession = async (refreshToken, metadata = {}) => {
   });
 };
 
-const revokeSession = async (refreshToken) => {
+const revokeSession = async (refreshToken, expectedUserId) => {
   if (!refreshToken) return;
-  await UserSession.update(
-    { revoked_at: new Date() },
-    { where: { token_hash: hashRefreshToken(refreshToken), revoked_at: null } },
-  );
+
+  return sequelize.transaction(async (transaction) => {
+    const session = await UserSession.findOne({
+      where: {
+        token_hash: hashRefreshToken(refreshToken),
+        revoked_at: null,
+      },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    if (!session) return;
+
+    // Impedimos revocar la sesión de otra cuenta.
+    if (
+      expectedUserId !== undefined &&
+      expectedUserId !== session.user_id
+    ) {
+      const error = new Error("La identidad de la sesión ha cambiado.");
+      error.code = "SESSION_IDENTITY_CHANGED";
+      throw error;
+    }
+
+    await session.update(
+      { revoked_at: new Date() },
+      { transaction },
+    );
+  });
 };
 
 const register = async ({ username, email, password }, metadata) => {

@@ -67,3 +67,38 @@ export interface AuthErrorResponse {
   message: string;
   errors?: AuthFieldError[];
 }
+// ========================================
+// 6. CONTEXTO DE AUTENTICACIÓN
+// ========================================
+
+// Estados posibles durante el ciclo de vida de la sesión.
+export type AuthStatus =
+  | "loading"
+  | "authenticated"
+  | "unauthenticated"
+  | "error";
+
+// Contrato compartido por los componentes de autenticación.
+export interface AuthContextValue {
+  user: AuthenticatedUser | null;
+  status: AuthStatus;
+  isAuthenticated: boolean;
+  loading: boolean;
+  login: (data: LoginData) => Promise<void>;
+  register: (data: RegisterData) => Promise<void>;
+  logout: () => Promise<void>;
+  restoreSession: () => Promise<void>;
+}
+// ========================================
+// 7. RESULTADO DE RECUPERACIÓN DE SESIÓN
+// ========================================
+
+// Identificamos cómo se ha recuperado la autenticación.
+export type SessionRecoverySource = "renewed" | "reused";
+
+// Resultado común de una renovación real o
+// de la reutilización de una sesión válida.
+export interface SessionRecoveryResult {
+  user: AuthenticatedUser;
+  source: SessionRecoverySource;
+}

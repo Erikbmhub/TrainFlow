@@ -1,4 +1,4 @@
-import api from "./api";
+import api, { authApi } from "./api";
 
 import type {
   RegisterData,
@@ -11,9 +11,9 @@ import type {
 // 1. REGISTRO DE USUARIO
 // ========================================
 
-// Enviamos los datos de registro y recibimos la identidad del usuario.
+// Creamos el usuario y su sesión de autenticación.
 export const register = async (data: RegisterData): Promise<AuthResponse> => {
-  const response = await api.post<AuthResponse>("/auth/register", data);
+  const response = await authApi.post<AuthResponse>("/auth/register", data);
 
   return response.data;
 };
@@ -24,7 +24,7 @@ export const register = async (data: RegisterData): Promise<AuthResponse> => {
 
 // Enviamos las credenciales de acceso del usuario.
 export const login = async (data: LoginData): Promise<AuthResponse> => {
-  const response = await api.post<AuthResponse>("/auth/login", data);
+  const response = await authApi.post<AuthResponse>("/auth/login", data);
 
   return response.data;
 };
@@ -33,7 +33,8 @@ export const login = async (data: LoginData): Promise<AuthResponse> => {
 // 3. CONSULTA DEL USUARIO AUTENTICADO
 // ========================================
 
-// Recuperamos la identidad asociada a la sesión actual.
+// Utilizamos el cliente protegido para permitir
+// la renovación automática cuando sea necesaria.
 export const getCurrentUser = async (): Promise<CurrentUserResponse> => {
   const response = await api.get<CurrentUserResponse>("/auth/me");
 
@@ -41,21 +42,53 @@ export const getCurrentUser = async (): Promise<CurrentUserResponse> => {
 };
 
 // ========================================
-// 4. RENOVACIÓN DE SESIÓN
+// 4. CONSULTA DIRECTA DE LA SESIÓN
 // ========================================
 
-// Solicitamos la renovación de las cookies de sesión.
-export const refreshSession = async (): Promise<AuthResponse> => {
-  const response = await api.post<AuthResponse>("/auth/refresh");
+// Comprobamos la identidad sin activar los
+// interceptores de renovación automática.
+//
+// Esta consulta podrá utilizarse dentro de un
+// bloqueo compartido sin solicitar otro bloqueo.
+export const getCurrentUserDirect = async (): Promise<CurrentUserResponse> => {
+  const response = await authApi.get<CurrentUserResponse>("/auth/me");
 
   return response.data;
 };
 
 // ========================================
-// 5. CIERRE DE SESIÓN
+// 5. RENOVACIÓN DE SESIÓN
+// ========================================
+
+// Renovamos las cookies sin activar el interceptor
+// de recuperación automática de autenticación.
+export const refreshSession = async (
+  expectedUserId: string | null = null,
+): Promise<AuthResponse> => {
+  const response = await authApi.post<AuthResponse>(
+    "/auth/refresh",
+    undefined,
+    {
+      headers: expectedUserId
+        ? { "x-expected-user-id": expectedUserId }
+        : {},
+    },
+  );
+
+  return response.data;
+};
+
+// ========================================
+// 6. CIERRE DE SESIÓN
 // ========================================
 
 // Solicitamos la revocación de la sesión en el backend.
-export const logout = async (): Promise<void> => {
-  await api.post("/auth/logout");
+export const logout = async (
+  expectedUserId: string,
+): Promise<void> => {
+  await authApi.post("/auth/logout", undefined, {
+    headers: {
+      "x-expected-user-id": expectedUserId,
+    },
+  });
 };

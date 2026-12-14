@@ -354,3 +354,59 @@ test("requireRole permite el acceso a varios roles autorizados", () => {
     assert.equal(res.statusCode, null);
   }
 });
+
+// Comprobamos la identidad esperada por el cliente.
+test("requireAuth rechaza una identidad esperada diferente", async (t) => {
+  t.mock.method(UserSession, "findOne", async () => validSession());
+  t.mock.method(User, "findByPk", async () => validUser());
+
+  const req = request(createToken());
+
+  req.headers["x-expected-user-id"] =
+    "11111111-1111-4111-8111-111111111111";
+
+  const res = response();
+
+  await requireAuth(req, res, () => {
+    assert.fail("No debe ejecutar el controlador de otra cuenta");
+  });
+
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.body.code, "SESSION_IDENTITY_CHANGED");
+  assert.equal(req.user, undefined);
+});
+
+test("requireAuth acepta la identidad esperada correcta", async (t) => {
+  t.mock.method(UserSession, "findOne", async () => validSession());
+  t.mock.method(User, "findByPk", async () => validUser());
+
+  const req = request(createToken());
+  req.headers["x-expected-user-id"] = USER_ID;
+
+  const res = response();
+  let continued = false;
+
+  await requireAuth(req, res, () => {
+    continued = true;
+  });
+
+  assert.equal(continued, true);
+  assert.equal(req.user.id, USER_ID);
+});
+
+test("requireAuth rechaza una cabecera de identidad multiple", async (t) => {
+  t.mock.method(UserSession, "findOne", async () => validSession());
+  t.mock.method(User, "findByPk", async () => validUser());
+
+  const req = request(createToken());
+  req.headers["x-expected-user-id"] = [USER_ID, USER_ID];
+
+  const res = response();
+
+  await requireAuth(req, res, () => {
+    assert.fail("No debe aceptar una identidad ambigua");
+  });
+
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.body.code, "SESSION_IDENTITY_CHANGED");
+});

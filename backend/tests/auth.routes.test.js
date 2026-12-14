@@ -115,9 +115,21 @@ test("POST /api/auth/register - Bloquea el exceso de intentos", async () => {
 test("POST /api/auth/logout - Controla errores internos sin exponer información sensible", async (t) => {
   const { UserSession } = await import("../src/models/associations.js");
 
-  const updateMock = t.mock.method(UserSession, "update", async () => {
-    throw new Error("Información interna confidencial de prueba");
-  });
+  const transactionMock = t.mock.method(
+    sequelize,
+    "transaction",
+    async (callback) => {
+      return callback({ LOCK: { UPDATE: "UPDATE" } });
+    },
+  );
+
+  const findMock = t.mock.method(
+    UserSession,
+    "findOne",
+    async () => {
+      throw new Error("Información interna confidencial de prueba");
+    },
+  );
 
   const logMock = t.mock.method(console, "error", () => {});
 
@@ -137,10 +149,176 @@ test("POST /api/auth/logout - Controla errores internos sin exponer información
 
   assert.equal(response.headers["set-cookie"], undefined);
 
-  assert.equal(updateMock.mock.callCount(), 1);
+  assert.equal(transactionMock.mock.callCount(), 1);
+  assert.equal(findMock.mock.callCount(), 1);
   assert.equal(logMock.mock.callCount(), 1);
 
   assert.deepEqual(logMock.mock.calls[0].arguments, [
     "[AUTH] Error interno durante el logout.",
   ]);
+});
+
+// ========================================
+// IDENTIDAD ESPERADA DE SESION
+// ========================================
+
+const SESSION_OWNER_ID =
+  "2f5e3d8e-6b28-4c3a-a61c-5fd5fa9e7d25";
+
+const OTHER_USER_ID =
+  "11111111-1111-4111-8111-111111111111";
+
+const TEST_SESSION_ID =
+  "8a34c3bc-7c21-4c98-a4e1-1f93cb08c2d7";
+
+async function mockSessionOperations(t) {
+  const { User, UserSession } =
+    await import("../src/models/associations.js");
+
+  const transaction = {
+    LOCK: { UPDATE: "UPDATE" },
+  };
+
+  const transactionMock = t.mock.method(
+    sequelize,
+    "transaction",
+    async (callback) => callback(transaction),
+  );
+
+  const session = {
+    id: TEST_SESSION_ID,
+    user_id: SESSION_OWNER_ID,
+    update: async () => {},
+  };
+
+  const updateMock = t.mock.method(
+    session,
+    "update",
+    async () => {},
+  );
+
+  const user = {
+    id: SESSION_OWNER_ID,
+    username: "ErikFit",
+    role: "user",
+    subscription_type: "free",
+    is_active: true,
+    toJSON() {
+      return {
+        id: this.id,
+        username: this.username,
+        role: this.role,
+        subscription_type: this.subscription_type,
+      };
+    },
+  };
+
+  t.mock.method(
+    UserSession,
+    "findOne",
+    async () => session,
+  );
+
+  t.mock.method(
+    User,
+    "findByPk",
+    async () => user,
+  );
+
+  const createMock = t.mock.method(
+    UserSession,
+    "create",
+    async () => ({
+      id: "22222222-2222-4222-8222-222222222222",
+    }),
+  );
+
+  return {
+    transactionMock,
+    updateMock,
+    createMock,
+  };
+}
+
+// Construimos una petición con cookies simuladas.
+function sessionRequest(endpoint, expectedUserId) {
+  return request(app)
+    .post(endpoint)
+    .set(
+      "Cookie",
+      "trainflow_refresh=refresh-de-prueba; trainflow_csrf=csrf-de-prueba",
+    )
+    .set("x-csrf-token", "csrf-de-prueba")
+    .set("x-expected-user-id", expectedUserId);
+}
+
+// 1. Refresh con identidad incorrecta.
+test("Refresh rechaza la identidad de otra cuenta sin rotar la sesión", async (t) => {
+  const mocks = await mockSessionOperations(t);
+
+  const response = await sessionRequest(
+    "/api/auth/refresh",
+    OTHER_USER_ID,
+  );
+
+  assert.equal(response.status, 409);
+  assert.equal(response.body.code, "SESSION_IDENTITY_CHANGED");
+  assert.equal(response.headers["set-cookie"], undefined);
+
+  assert.equal(mocks.transactionMock.mock.callCount(), 1);
+  assert.equal(mocks.updateMock.mock.callCount(), 0);
+  assert.equal(mocks.createMock.mock.callCount(), 0);
+});
+
+// 2. Logout con identidad incorrecta.
+test("Logout rechaza la identidad de otra cuenta sin revocar la sesión", async (t) => {
+  const mocks = await mockSessionOperations(t);
+
+  const response = await sessionRequest(
+    "/api/auth/logout",
+    OTHER_USER_ID,
+  );
+
+  assert.equal(response.status, 409);
+  assert.equal(response.body.code, "SESSION_IDENTITY_CHANGED");
+  assert.equal(response.headers["set-cookie"], undefined);
+
+  assert.equal(mocks.transactionMock.mock.callCount(), 1);
+  assert.equal(mocks.updateMock.mock.callCount(), 0);
+  assert.equal(mocks.createMock.mock.callCount(), 0);
+});
+
+// 3. Refresh con identidad correcta.
+test("Refresh permite renovar la sesión del usuario esperado", async (t) => {
+  const mocks = await mockSessionOperations(t);
+
+  const response = await sessionRequest(
+    "/api/auth/refresh",
+    SESSION_OWNER_ID,
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.user.id, SESSION_OWNER_ID);
+  assert.equal(response.headers["set-cookie"].length, 3);
+
+  assert.equal(mocks.transactionMock.mock.callCount(), 1);
+  assert.equal(mocks.updateMock.mock.callCount(), 1);
+  assert.equal(mocks.createMock.mock.callCount(), 1);
+});
+
+// 4. Logout con identidad correcta.
+test("Logout permite revocar la sesión del usuario esperado", async (t) => {
+  const mocks = await mockSessionOperations(t);
+
+  const response = await sessionRequest(
+    "/api/auth/logout",
+    SESSION_OWNER_ID,
+  );
+
+  assert.equal(response.status, 204);
+  assert.equal(response.headers["set-cookie"].length, 3);
+
+  assert.equal(mocks.transactionMock.mock.callCount(), 1);
+  assert.equal(mocks.updateMock.mock.callCount(), 1);
+  assert.equal(mocks.createMock.mock.callCount(), 0);
 });

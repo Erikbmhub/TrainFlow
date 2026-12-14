@@ -1,6 +1,6 @@
 # TrainFlow — Especificación maestra de desarrollo (SDD)
 
-**Versión:** 1.5.0 · **Fecha de corte:** 13/12/2026 · **Responsable:** Erik Buitrago Martín
+**Versión:** 1.6.0 · **Fecha de corte:** 14/12/2026 · **Responsable:** Erik Buitrago Martín
 
 > Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar, comprobar mediante criterios de aceptación y mantener las decisiones versionadas. El código, las migraciones, los tests y el estado real de Git prevalecen sobre cualquier descripción desactualizada. Este documento no contiene credenciales.
 
@@ -260,7 +260,7 @@ Verificación de correo y recuperación segura de contraseñas corresponden a TF
 - Las respuestas públicas no incluyen `password_hash` ni `google_id`. El login devuelve un error genérico ante credenciales incorrectas. Los roles y suscripciones no se aceptan desde el cliente.
 - Dependencias incorporadas: `argon2`, `jsonwebtoken`, `express-rate-limit` y `@types/express`. `JWT_SECRET` se documenta en `backend/.env.example` y debe tener al menos 32 caracteres.
 - Validación real del cierre: 52/52 pruebas ordinarias y `npm run typecheck` pasaron. La evidencia previa de integración es 18/18 en Neon development; no se repitió en esta sesión por falta de `backend/.env`.
-- TF-015 conecta registro y login con React. La gestión de sesión queda en TF-016. Siguen pendientes Google OAuth, verificación de correo y recuperación.
+- TF-015 conecta registro y login con React. TF-016 incorpora la gestión de sesión. Siguen pendientes Google OAuth, verificación de correo y recuperación.
 
 ### TF-038 · Autorización y seguridad · 12/12/2026
 
@@ -301,6 +301,16 @@ Verificación de correo y recuperación segura de contraseñas corresponden a TF
 
 **Interfaz.** Home y los dos formularios reutilizan `LoadingIndicator` mientras esperan la respuesta, sin retardos artificiales. El [README del frontend](../frontend/README.md) detalla componentes, estilos, tipos, reglas y cliente HTTP.
 
+### TF-016 · Gestión de sesión y rutas privadas
+
+**Estado en React.** Login y Register comunican el usuario a `AuthProvider`. Los componentes consultan `AuthContext` mediante `useAuth`. Al recargar, `SessionGate` muestra un indicador mientras se recupera la identidad con `GET /api/auth/me`. Ante un error recuperable ofrece «Reintentar». Sin sesión, `/`, `/plan`, `/workouts/:id` y `/history` redirigen a `/login`. Con sesión, `/login` y `/register` redirigen a Inicio. `Header` muestra el usuario y permite cerrar sesión. Si falla la revocación, informa del error sin confirmar el cierre.
+
+**Peticiones concurrentes.** Los interceptores de `api` identifican las peticiones protegidas y limitan su reintento tras recuperar el acceso. `authApi` permite registrar, iniciar, renovar y cerrar sesión y consultar la identidad directamente sin volver a activar el interceptor. Ambas instancias Axios comparten cookies y CSRF. Single Flight comparte una promesa entre llamadas concurrentes de la misma pestaña. `epoch` distingue ciclos de sesión y permite descartar respuestas antiguas. `generation` identifica recuperaciones confirmadas para evitar otra renovación por un 401 tardío.
+
+**Pestañas.** Web Locks serializa las transiciones y la recuperación entre pestañas del mismo origen. Dentro del bloqueo se vuelve a consultar la identidad antes de rotar las cookies, por si otra pestaña ya renovó el acceso. BroadcastChannel comunica cambios de sesión. Si cambia la cuenta, la pestaña anterior invalida su identidad local.
+
+**Conflicto de identidad.** Cuando se conoce el usuario esperado, `x-expected-user-id` permite contrastar su UUID con la identidad verificada por `requireAuth` en `/me` y las rutas deportivas, o con el propietario de la sesión de renovación en refresh y logout. Estos últimos comprueban la identidad bajo bloqueo de fila antes de rotar o revocar. Una discrepancia devuelve HTTP 409 con `code: SESSION_IDENTITY_CHANGED` y `message`. Distinguirlo por código de los conflictos deportivos. La cabecera opcional no autentica ni autoriza. Se conservan cookies, CSRF y propiedad derivada de `req.user.id`.
+
 ## 11. Testing y criterios de aceptación
 
 Desde backend:
@@ -311,9 +321,16 @@ npm run test:integration    # node --test --test-concurrency=1 tests/integration
 npm run db:status
 ```
 
+### TF-016 · Validación en desarrollo del 14/12/2026
+
+- Erik confirmó ESLint, TypeScript y build del frontend, TypeScript del backend y **96/96** pruebas ordinarias de Node Test y Supertest, incluidas las de Swagger. Las pruebas nuevas comprueban identidad esperada y operaciones de sesión con dobles de prueba.
+- Playwright en Chrome instalado, un trabajador y cero reintentos automáticos. E2E-01 a 03 cubren rutas privadas, login incorrecto y correcto y persistencia al recargar. E2E-04 a 06 cubren renovación automática, una sola renovación entre tres pestañas y sesión compartida. E2E-07 a 09 cubren logout sincronizado, invalidación de la pestaña antigua al cambiar de cuenta y recuperación tras un error de red.
+- **9/9 E2E en varias ejecuciones y 105/105 acumuladas**. Cada caso validado pasó sin intervención manual durante la prueba. La primera aparición de «Reintentar» en E2E-02 sigue sin causa confirmada. El límite de 10 intentos de login por IP cada 15 minutos bloqueó una repetición. Tras reiniciar el backend de desarrollo, E2E-02 pasó por separado en 3,9 segundos. Se mantuvo el límite.
+- No se ejecutó la suite completa de integración PostgreSQL ni se verificó exhaustivamente por E2E el aislamiento de cada registro deportivo. Quedan por validar otros navegadores, carreras adicionales y entornos sin Web Locks, donde el coordinador lanza un error al solicitar el bloqueo. TF-063 debe verificar despliegue y cookies entre dominios antes de considerar producción.
+
 ### TF-015 · Evidencia del frontend
 
-- En la revisión documental pasaron `npm run lint`, `npm run typecheck` y `npm run build` desde `frontend/`. No hay una suite automatizada específica de los formularios en el proyecto. Las 178 pruebas de TF-056 corresponden al backend.
+- En la revisión documental pasaron `npm run lint`, `npm run typecheck` y `npm run build` desde `frontend/`. En TF-015 no había una suite automatizada específica de los formularios en el proyecto. Las 178 pruebas de TF-056 corresponden al backend.
 - Erik informó de `git diff --check` correcto y cero vulnerabilidades conocidas detectadas por `npm audit` y `npm audit --omit=dev` tras instalar las dependencias. Se trata de resultados de aquella ejecución.
 - Validación manual comunicada por Erik desde React contra development: registro con sesión automática (`POST /api/auth/register`, 201), generación de plan autenticado (`POST /api/plans`, 201) y recuperación del plan y progreso (200 y 304). Confirmó login por usuario y por correo.
 - El primer intento de registro falló según Erik. Los registros disponibles muestran un reinicio de Node en modo watch y un registro posterior correcto. La causa inicial sigue sin confirmarse.
@@ -365,8 +382,8 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | TF-051 | Verificación de email y recuperación | Pendiente |
 | TF-052 | MFA/passkeys | Pendiente |
 | TF-056 | Propiedad y aislamiento de datos por usuario | Integrada en develop por PR #32 (`fe1d42c`) |
-| TF-015 | Registro y login en React | Validada en development, pendiente de integración |
-| TF-016 | Sesión y rutas protegidas en React | Siguiente bloque aprobado |
+| TF-015 | Registro y login en React | Integrada en develop por PR #33 |
+| TF-016 | Sesión y rutas protegidas en React | Implementada, pendiente de integración |
 | TF-063 | Preparación de producción y disponibilidad | Pendiente |
 | TF-066 | Mantenimiento y auditoría de dependencias | Pendiente |
 | TF-057 | Perfil y configuración personal | Pendiente |
@@ -386,17 +403,11 @@ El roadmap no supone que todas las tarjetas estén creadas o aprobadas en Trello
 
 ## 14. Punto de continuidad (actualizar por hito)
 
-**13/12/2026 · TF-015 pendiente de integración.** `feature/TF-015-registro-login` parte de `fe1d42c`, cabeza local de `develop` tras la integración de [TF-056](https://trello.com/c/HN87tKzf) por PR #32. Revisar cambios y archivos nuevos antes de autorizar staging, commit, push y PR a develop. Quedan pendientes el merge, su verificación y el cierre en Trello. Mantener las precauciones de producción de la sección 6.
+**14/12/2026 · [TF-016](https://trello.com/c/sW7Rbgfa) pendiente de integración.** La rama `feature/TF-016-gestion-sesion` parte de `035a569`, integración de TF-015 por PR #33 en `develop`. Implementación realizada y pruebas principales superadas (secciones 10 y 11). Pendientes de validación documental por Erik, staging, commit, push, PR a develop, merge, verificación y cierre en Trello. Mantener las precauciones de producción de la sección 6.
 
-### TF-016 · Decisiones aprobadas, pendientes de implementación
+### TF-016 · Diferencia respecto al diseño aprobado
 
-1. Tras cerrar TF-015, empezar por `AuthContext`, `AuthProvider` y un hook reutilizable. Recuperar la identidad con `getCurrentUser()` al recargar y distinguir la comprobación inicial de una sesión ausente. El estado de React permanece en memoria.
-2. Integrar `refreshSession()` para renovación automática. Coordinar las peticiones simultáneas para evitar rotaciones duplicadas. Gestionar la caducidad y evitar bucles de renovación.
-3. Proteger `/`, `/plan`, `/workouts/:id` y `/history`. Ocultar la navegación deportiva sin autenticación. Conservar el acceso público a registro y login.
-4. Integrar `logout()` con el backend. Tras la revocación correcta, limpiar identidad y datos personales. Si falla, mostrar el error sin confirmar el cierre.
-5. Crear `UserMenu.tsx` independiente. Situar el icono de usuario arriba a la derecha junto al selector de tema. Desplegar debajo un menú compacto superpuesto, sin desplazar el contenido. Mostrar nombre de usuario, suscripción y cierre de sesión. Cerrar al pulsar fuera o presionar Escape. Prever perfil, avatar, configuración y gestión de suscripción sin enlaces a funciones inexistentes.
-
-Los métodos HTTP ya existen en `frontend/src/services/auth.service.ts`. TF-015 solo conecta `register` y `login` a los formularios. La protección del backend sigue vigente con independencia de las rutas de React.
+El usuario y el cierre de sesión están directamente en `Header.jsx`. Queda por resolver el alcance del menú independiente `UserMenu.tsx` previsto junto al selector de tema, con suscripción, despliegue superpuesto y cierre al pulsar fuera o con Escape. No se da por aceptada esta diferencia.
 
 ### Continuación y mejoras pendientes
 

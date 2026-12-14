@@ -100,6 +100,20 @@ const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
       });
     }
 
+    // Comprobamos la identidad esperada por el cliente.
+    // Esta cabecera no concede permisos ni sustituye al JWT.
+    const expectedUserId = req.headers["x-expected-user-id"];
+
+    if (
+      expectedUserId !== undefined &&
+      expectedUserId !== userId
+    ) {
+      return res.status(409).json({
+        code: "SESSION_IDENTITY_CHANGED",
+        message: "La identidad de la sesión ha cambiado.",
+      });
+    }
+
     // 7. Incorporamos la identidad verificada a la petición.
     req.user = {
       id: userId,
