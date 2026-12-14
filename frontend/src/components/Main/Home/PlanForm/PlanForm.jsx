@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPlan } from "../../../../services/plan.service";
 import {
@@ -9,6 +9,7 @@ import {
   Clock,
   Zap,
 } from "lucide-react";
+import LoadingIndicator from "../../../LoadingIndicator";
 import "./PlanForm.css";
 
 // Componente encargado de configurar el entrenamiento.
@@ -33,6 +34,15 @@ const PlanForm = () => {
 
   // Hook para navegar entre las páginas.
   const navigate = useNavigate();
+  const submitting = useRef(false);
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   // ========================================
   // 2. ACTUALIZAR LOS CAMPOS
@@ -64,7 +74,8 @@ const PlanForm = () => {
     event.preventDefault();
 
     // Evitamos envíos adicionales durante la carga.
-    if (loading) return;
+    if (submitting.current) return;
+    submitting.current = true;
 
     // Activamos la carga y limpiamos errores anteriores.
     setLoading(true);
@@ -75,8 +86,9 @@ const PlanForm = () => {
       await createPlan(formData);
 
       // Redirigimos al usuario a su plan.
-      navigate("/plan");
+      if (mounted.current) navigate("/plan", { state: { created: true } });
     } catch (error) {
+      if (!mounted.current) return;
       // Mostramos el error recibido desde el backend.
       setError(
         error.response?.data?.message ||
@@ -84,7 +96,8 @@ const PlanForm = () => {
       );
     } finally {
       // Finalizamos el estado de carga.
-      setLoading(false);
+      submitting.current = false;
+      if (mounted.current) setLoading(false);
     }
   };
 
@@ -93,7 +106,7 @@ const PlanForm = () => {
   // ========================================
 
   return (
-    <form className="plan-form" onSubmit={handleSubmit}>
+    <form className="plan-form" onSubmit={handleSubmit} aria-busy={loading}>
       {/* Selección del sexo. */}
       <fieldset className="plan-form__group" disabled={loading}>
         <legend className="plan-form__label">Sexo</legend>
@@ -250,12 +263,20 @@ const PlanForm = () => {
       )}
 
       {/* Botón de envío del formulario. */}
-      <button type="submit" className="plan-form__submit" disabled={loading}>
-        <Zap className="plan-form__submit-icon" aria-hidden="true" />
-
-        <span className="plan-form__submit-text">
-          {loading ? "Generando plan..." : "Generar mi plan"}
-        </span>
+      <button
+        type="submit"
+        className="plan-form__submit"
+        disabled={loading}
+        aria-label={loading ? "Generando plan..." : undefined}
+      >
+        {loading ? (
+          <LoadingIndicator inline size="sm" message="Generando plan..." />
+        ) : (
+          <>
+            <Zap className="plan-form__submit-icon" aria-hidden="true" />
+            <span className="plan-form__submit-text">Generar mi plan</span>
+          </>
+        )}
       </button>
     </form>
   );

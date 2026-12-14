@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
-import { Link } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Dumbbell,
   CalendarDays,
@@ -14,6 +14,7 @@ import {
   updatePlanStatus,
   getPlanProgress,
 } from "../../../services/plan.service";
+import LoadingIndicator from "../../LoadingIndicator";
 import WorkoutCard from "./WorkoutCard";
 import "./Plan.css";
 
@@ -32,176 +33,104 @@ const Plan = () => {
   // Almacenamos posibles errores.
   const [error, setError] = useState(null);
 
-  // Controlamos la carga durante el cambio de estado.
-  const [updating, setUpdating] = useState(false);
-
-  // Almacenamos errores durante la actualización.
+  const [pendingId, setPendingId] = useState(null);
+  const updating = pendingId !== null;
   const [actionError, setActionError] = useState(null);
-
-  // Almacenamos los planes que están pausados.
   const [pausedPlans, setPausedPlans] = useState([]);
-
-  // Almacenamos el progreso del ciclo deportivo.
   const [planProgress, setPlanProgress] = useState(null);
+  const writing = useRef(false);
+  const mounted = useRef(false);
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const [query, setQuery] = useState(() => ({
+    confirmation: state?.created ? "Plan generado." : "",
+  }));
 
-  // ========================================
-  // 2. RECUPERAR LOS PLANES PAUSADOS
-  // ========================================
-
-  const loadPausedPlans = useCallback(async () => {
-    try {
-      // Recuperamos todos los planes del backend.
-      const plans = await getPlans();
-
-      // Filtramos únicamente los planes pausados.
-      const paused = plans.filter((item) => item.status === "paused");
-
-      // Guardamos el array resultante.
-      setPausedPlans(paused);
-    } catch (error) {
-      // Propagamos el error a la función que llama.
-      console.error("Error al recuperar los planes pausados:", error.message);
-
-      throw error;
-    }
-  }, []);
-  // ========================================
-  // 3. RECUPERAR EL PLAN ACTIVO
-  // ========================================
-
+  // Consumimos el aviso para que no reaparezca al recargar o volver con el historial.
   useEffect(() => {
+    if (state?.created) navigate("/plan", { replace: true, state: null });
+  }, [navigate, state]);
+
+  // Las consultas posteriores a una escritura nunca repiten el cambio de estado.
+  useEffect(() => {
+    mounted.current = true;
+    let ignore = false;
+
     const loadPlan = async () => {
       try {
-        // Recuperamos el plan activo.
-        const activePlan = await getActivePlan();
+        // Tras un PATCH conocemos el plan activo o su ausencia.
+        const active = query.active === undefined ? await getActivePlan() : query.active;
+        if (ignore) return;
 
-        // Comprobamos si existe un plan activo.
-        if (!activePlan) {
+        if (active) {
+          const [detail, progress] = await Promise.all([
+            getPlanById(active.id),
+            getPlanProgress(active.id),
+          ]);
+          if (ignore) return;
+          setPlan(detail);
+          setPlanProgress(progress);
+          setPausedPlans([]);
+        } else {
+          const plans = await getPlans();
+          if (ignore) return;
+          setPausedPlans(plans.filter((item) => item.status === "paused"));
           setPlan(null);
           setPlanProgress(null);
-
-          // Recuperamos los planes pausados.
-          await loadPausedPlans();
-
-          return;
         }
-
-        // Recuperamos el plan completo y su progreso.
-        const [planDetail, progressData] = await Promise.all([
-          getPlanById(activePlan.id),
-          getPlanProgress(activePlan.id),
-        ]);
-
-        // Almacenamos el plan y el progreso del ciclo.
-        setPlan(planDetail);
-        setPlanProgress(progressData);
       } catch (error) {
-        // Gestionamos los posibles errores.
-        setError(
-          error.response?.data?.message ||
-            "No se ha podido recuperar el plan de entrenamiento.",
-        );
+        if (ignore) return;
+        setError(query.confirmation
+          ? query.confirmation + " No se ha podido actualizar la vista."
+          : error.response?.data?.message || "No se ha podido consultar el plan.");
       } finally {
-        // Finalizamos el estado de carga.
-        setLoading(false);
+        if (!ignore) setLoading(false);
       }
     };
 
-    // Ejecutamos la función asíncrona.
     loadPlan();
-  }, [loadPausedPlans]);
+    return () => {
+      ignore = true;
+      mounted.current = false;
+    };
+  }, [query]);
 
-  // ========================================
-  // 4. PAUSAR EL PLAN ACTIVO
-  // ========================================
-
-  const handlePausePlan = async () => {
-    // Evitamos peticiones adicionales o sin plan.
-    if (updating || !plan) return;
-
-    // Solicitamos confirmación antes de pausar.
-    const confirmed = window.confirm(
-      "¿Seguro que quieres pausar tu plan de entrenamiento?",
-    );
-
-    // Si el usuario cancela, finalizamos la función.
-    if (!confirmed) return;
-
-    // Activamos la carga y limpiamos errores.
-    setUpdating(true);
-    setActionError(null);
-
-    try {
-      // Actualizamos el estado del plan en PostgreSQL.
-      await updatePlanStatus(plan.id, "paused");
-
-      // Dejamos de mostrar el plan como activo.
-      setPlan(null);
-
-      // Limpiamos el progreso del plan mostrado.
-      setPlanProgress(null);
-
-      // Recuperamos la lista actualizada de planes pausados.
-      await loadPausedPlans();
-    } catch (error) {
-      // Mostramos el error de la actualización.
-      setActionError(
-        error.response?.data?.message ||
-          "No se ha podido pausar el plan de entrenamiento.",
-      );
-    } finally {
-      // Finalizamos el estado de actualización.
-      setUpdating(false);
-    }
-  };
-  // ========================================
-  // 5. REACTIVAR UN PLAN PAUSADO
-  // ========================================
-
-  const handleResumePlan = async (id) => {
-    // Evitamos peticiones adicionales o si ya hay un plan activo.
-    if (updating || plan) return;
-
-    // Activamos la carga y limpiamos errores.
-    setUpdating(true);
-    setActionError(null);
-
-    try {
-      // Reactivamos el plan seleccionado en PostgreSQL.
-      await updatePlanStatus(id, "active");
-
-      // Recuperamos el plan reactivado y su progreso.
-      const [planDetail, progressData] = await Promise.all([
-        getPlanById(id),
-        getPlanProgress(id),
-      ]);
-
-      // Restauramos el plan y su progreso.
-      setPlan(planDetail);
-      setPlanProgress(progressData);
-
-      // Eliminamos el plan reactivado del array de pausados.
-      setPausedPlans((previousPlans) =>
-        previousPlans.filter((item) => item.id !== id),
-      );
-    } catch (error) {
-      // Mostramos los errores de la operación.
-      setActionError(
-        error.response?.data?.message ||
-          "No se ha podido recuperar el plan. Recarga la página para comprobar su estado.",
-      );
-    } finally {
-      // Finalizamos el estado de actualización.
-      setUpdating(false);
-    }
+  const retry = () => {
+    setError(null);
+    setLoading(true);
+    setQuery({ confirmation: query.confirmation });
   };
 
-  // ========================================
-  // 6. RENDERIZADO DEL COMPONENTE
-  // ========================================
+  const changeStatus = async (id, status) => {
+    if (writing.current || loading) return;
+    const pausing = status === "paused";
+    if (pausing && !window.confirm("¿Seguro que quieres pausar tu plan de entrenamiento?")) {
+      return;
+    }
+
+    writing.current = true;
+    setPendingId(id);
+    setActionError(null);
+    try {
+      await updatePlanStatus(id, status);
+      if (!mounted.current) return;
+      setLoading(true);
+      setQuery({
+        active: pausing ? null : { id },
+        confirmation: pausing ? "Plan pausado." : "Plan reanudado.",
+      });
+    } catch (error) {
+      if (!mounted.current) return;
+      setActionError(error.response?.data?.message ||
+        "No se ha podido confirmar el cambio de estado del plan.");
+    } finally {
+      writing.current = false;
+      if (mounted.current) setPendingId(null);
+    }
+  };
 
   return (
-    <section className="plan">
+    <section className="plan" aria-busy={loading}>
       {/* Cabecera de la página. */}
       <div className="plan__header">
         <h2 className="plan__title">Mi plan</h2>
@@ -213,15 +142,16 @@ const Plan = () => {
 
       {/* Estado de carga. */}
       {loading && (
-        <div className="plan__loading" role="status">
-          <p>Consultando tu entrenamiento...</p>
-        </div>
+        <LoadingIndicator message="Consultando tu plan..." />
       )}
 
       {/* Mensaje de error. */}
       {error && (
         <div className="plan__error" role="alert">
           <p>{error}</p>
+          <button type="button" className="plan__empty-link" onClick={retry}>
+            Reintentar consulta
+          </button>
         </div>
       )}
       {/* Error durante las acciones sobre un plan. */}
@@ -285,15 +215,19 @@ const Plan = () => {
                     <button
                       type="button"
                       className="plan__resume-button"
-                      onClick={() => handleResumePlan(item.id)}
+                      onClick={() => changeStatus(item.id, "active")}
                       disabled={updating}
+                      aria-busy={pendingId === item.id}
+                      aria-label={pendingId === item.id ? "Reanudando plan..." : undefined}
                     >
-                      <PlayCircle
-                        className="plan__action-icon"
-                        aria-hidden="true"
-                      />
-
-                      <span>Reanudar plan</span>
+                      {pendingId === item.id ? (
+                        <LoadingIndicator inline size="sm" message="Reanudando plan..." />
+                      ) : (
+                        <>
+                          <PlayCircle className="plan__action-icon" aria-hidden="true" />
+                          <span>Reanudar plan</span>
+                        </>
+                      )}
                     </button>
                   </article>
                 ))}
@@ -386,12 +320,19 @@ const Plan = () => {
             <button
               type="button"
               className="plan__pause-button"
-              onClick={handlePausePlan}
+              onClick={() => changeStatus(plan.id, "paused")}
+              aria-busy={updating}
+              aria-label={updating ? "Pausando plan..." : undefined}
               disabled={updating}
             >
-              <PauseCircle className="plan__action-icon" aria-hidden="true" />
-
-              <span>{updating ? "Pausando plan..." : "Pausar plan"}</span>
+              {updating ? (
+                <LoadingIndicator inline size="sm" message="Pausando plan..." />
+              ) : (
+                <>
+                  <PauseCircle className="plan__action-icon" aria-hidden="true" />
+                  <span>Pausar plan</span>
+                </>
+              )}
             </button>
           </div>
         </>

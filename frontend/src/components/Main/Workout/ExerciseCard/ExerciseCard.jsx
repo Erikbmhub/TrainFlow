@@ -9,6 +9,7 @@ import {
   Clock,
   Route,
 } from "lucide-react";
+import LoadingIndicator from "../../../LoadingIndicator";
 import SetForm from "./SetForm";
 import ExerciseDetail from "./ExerciseDetail";
 import "./ExerciseCard.css";
@@ -44,6 +45,7 @@ const ExerciseCard = ({
   const [exerciseHistory, setExerciseHistory] = useState([]);
 
   // Controlamos la carga del historial.
+  const [historyAttempt, setHistoryAttempt] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(true);
 
   // Almacenamos posibles errores.
@@ -93,7 +95,7 @@ const ExerciseCard = ({
     return () => {
       ignore = true;
     };
-  }, [exercise.id, sessionUuid]);
+  }, [exercise.id, historyAttempt]);
 
   // ========================================
   // 4. OBTENER LA ÚLTIMA SESIÓN ANTERIOR
@@ -235,21 +237,32 @@ const ExerciseCard = ({
         <p className="exercise-card__notes">{workoutExercise.notes}</p>
       )}
       {/* Rendimiento de la última sesión anterior. */}
-      <div className="exercise-card__history">
+      <div className="exercise-card__history" aria-busy={historyLoading}>
         <h5 className="exercise-card__history-title">Última sesión</h5>
 
         {/* Estado de carga del historial. */}
         {historyLoading && (
-          <p className="exercise-card__history-message">
-            Consultando historial...
-          </p>
+          <LoadingIndicator size="sm" inline message="Consultando historial..." />
         )}
 
         {/* Error durante la consulta. */}
         {historyError && (
-          <p className="exercise-card__history-error" role="alert">
-            {historyError}
-          </p>
+          <>
+            <p className="exercise-card__history-error" role="alert">
+              {historyError}
+            </p>
+            <button
+              type="button"
+              className="workout__retry"
+              onClick={() => {
+                setHistoryError(null);
+                setHistoryLoading(true);
+                setHistoryAttempt((previous) => previous + 1);
+              }}
+            >
+              Reintentar historial
+            </button>
+          </>
         )}
 
         {/* No existen registros anteriores. */}

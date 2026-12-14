@@ -246,7 +246,12 @@ const Login = () => {
           </fieldset>
 
           {/* Bloqueamos el envío mientras se realiza el login. */}
-          <button type="submit" className="login__submit" disabled={loading}>
+          <button
+            type="submit"
+            className="login__submit"
+            disabled={loading}
+            aria-label={loading ? "Iniciando sesión..." : undefined}
+          >
             {loading ? (
               <LoadingIndicator
                 message="Iniciando sesión..."

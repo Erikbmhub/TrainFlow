@@ -161,7 +161,7 @@
   cursor: pointer;
 }
 
-.header__logout:hover:not(:disabled) {
+.header__logout:hover:not([aria-disabled="true"]) {
   border-color: var(--color-primary);
   color: var(--color-primary);
 }
@@ -171,8 +171,7 @@
   outline-offset: 3px;
 }
 
-.header__logout:disabled {
-  opacity: 0.6;
+.header__logout[aria-disabled="true"] {
   cursor: wait;
 }
 
@@ -180,8 +179,8 @@
   max-width: var(--max-width);
   margin: 0 auto;
   padding: 8px 16px;
-  color: #b91c1c;
-  background-color: #fee2e2;
+  color: var(--color-error);
+  background-color: var(--color-surface);
   font-size: 0.875rem;
 }
 

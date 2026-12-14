@@ -1,6 +1,6 @@
 # TrainFlow — Especificación maestra de desarrollo (SDD)
 
-**Versión:** 1.6.0 · **Fecha de corte:** 14/12/2026 · **Responsable:** Erik Buitrago Martín
+**Versión:** 1.8.1 · **Fecha de corte:** 14/12/2026 · **Responsable:** Erik Buitrago Martín
 
 > Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar, comprobar mediante criterios de aceptación y mantener las decisiones versionadas. El código, las migraciones, los tests y el estado real de Git prevalecen sobre cualquier descripción desactualizada. Este documento no contiene credenciales.
 
@@ -35,6 +35,12 @@ La prioridad aprobada es completar TrainFlow como aplicación deportiva multiusu
 - Redactar las descripciones de PR en español y de forma breve, con objetivo, cambios principales y validaciones realizadas. No ejecutar operaciones Git que alteren el estado local o remoto ni desplegar sin autorización expresa.
 - Incorporar TypeScript progresivamente en funcionalidades nuevas, sin migrar JavaScript en bloque. Sincronizar la documentación afectada al completar cada tarea.
 - Una tarea y una rama por objetivo. No crear worktrees adicionales. Mantener la rama permanente `maintenance/catalogo-ejercicios`. Exigir autorización expresa para commit, push, pull, merge y cambios en producción.
+
+### Acuerdo permanente de aprendizaje a partir de la siguiente tarjeta
+
+Erik prioriza su aprendizaje como desarrollador Full Stack por encima de la velocidad de implementación. TF-067 fue una excepción autorizada. Tras su cierre, Erik escribirá e incorporará el código mediante VS Code y Git Bash. ChatGPT entregará el código por bloques funcionales, explicará los archivos afectados, sus responsabilidades y relaciones, el funcionamiento de las funciones, hooks, tipos, consultas, endpoints y demás conceptos. Cada bloque se validará antes de avanzar.
+
+Evitar delegar automáticamente el desarrollo completo en Codex. Su uso principal será la auditoría, la revisión de seguridad, las pruebas, la detección de errores y las tareas repetitivas. Toda implementación autónoma de Codex requerirá autorización expresa de Erik. Se mantienen Spec-Driven Development, TypeScript progresivo, Conventional Commits en español y las fuentes de continuidad `AGENTS.md` y `docs/SDD.md`.
 
 ## 3. Flujo de trabajo SDD, Trello y Git
 
@@ -383,10 +389,12 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | TF-052 | MFA/passkeys | Pendiente |
 | TF-056 | Propiedad y aislamiento de datos por usuario | Integrada en develop por PR #32 (`fe1d42c`) |
 | TF-015 | Registro y login en React | Integrada en develop por PR #33 |
-| TF-016 | Sesión y rutas protegidas en React | Implementada, pendiente de integración |
+| TF-016 | Sesión y rutas protegidas en React | Integrada en develop por PR #34 (`316e476`) y cerrada en Trello |
 | TF-063 | Preparación de producción y disponibilidad | Pendiente |
 | TF-066 | Mantenimiento y auditoría de dependencias | Pendiente |
-| TF-057 | Perfil y configuración personal | Pendiente |
+| TF-067 | Indicadores de carga y estados asíncronos del frontend | Sprint actual, validada funcionalmente y pendiente de integración |
+| TF-057 | Perfil, configuración personal y menú avanzado `UserMenu.tsx` | Pendiente |
+| TF-023 | Historial personal, estadísticas y personalización del entrenamiento | Por hacer |
 | TF-058 | Contratos API | Pendiente |
 
 ### Estrategia TypeScript y alcance de TF-054
@@ -403,17 +411,128 @@ El roadmap no supone que todas las tarjetas estén creadas o aprobadas en Trello
 
 ## 14. Punto de continuidad (actualizar por hito)
 
-**14/12/2026 · [TF-016](https://trello.com/c/sW7Rbgfa) pendiente de integración.** La rama `feature/TF-016-gestion-sesion` parte de `035a569`, integración de TF-015 por PR #33 en `develop`. Implementación realizada y pruebas principales superadas (secciones 10 y 11). Pendientes de validación documental por Erik, staging, commit, push, PR a develop, merge, verificación y cierre en Trello. Mantener las precauciones de producción de la sección 6.
+**14/12/2026 · [TF-067](https://trello.com/c/542ffIyJ) validada funcionalmente en local.** La rama `feature/TF-067-indicadores-carga` y `develop` coinciden en `316e476`. Árbol limpio al iniciar la auditoría. TF-015 y TF-016 integradas. Erik aprobó la auditoría y los bloques 1 a 4. Bloque 5 revisado y documentado. Erik confirmó las tres suites y la validación visual local. Pendientes commit, push, PR a develop, merge y cierre en Trello.
 
-### TF-016 · Diferencia respecto al diseño aprobado
+### TF-016 · Cierre confirmado
 
-El usuario y el cierre de sesión están directamente en `Header.jsx`. Queda por resolver el alcance del menú independiente `UserMenu.tsx` previsto junto al selector de tema, con suscripción, despliegue superpuesto y cierre al pulsar fuera o con Escape. No se da por aceptada esta diferencia.
+[TF-016](https://trello.com/c/sW7Rbgfa) figura en Completado. Commit `40b5506`, PR #34 integrada en `develop` mediante `316e476` (34 archivos, 2.527 inserciones y 77 eliminaciones). Erik aceptó el cierre documental y confirmó que no se modificaron `main` ni producción. Se conservan los resultados acumulados y las limitaciones de las secciones 10 y 11.
+
+El usuario y el cierre de sesión permanecen en `Header.jsx`. Erik trasladó a TF-057 el menú avanzado `UserMenu.tsx` junto al selector de tema, con suscripción, despliegue superpuesto y cierre al pulsar fuera o con Escape.
+
+### TF-067 · Alcance y criterios de aceptación
+
+Reutilizar la mancuerna de `LoadingIndicator` solo mientras exista trabajo asíncrono real. Distinguir carga, éxito, vacío y error. Evitar esperas artificiales, avisos duplicados y dobles envíos. Preservar foco, contenido útil, mensajes de estado, `aria-busy` donde proceda, movimiento reducido, ambos temas y diseño responsive. Mantener autenticación, límites de peticiones, datos deportivos y contratos HTTP. Sin dependencias nuevas ni migración general a TypeScript.
+
+**Auditoría inicial aprobada.** Situación anterior al desarrollo y propuesta por ámbito.
+
+| Ámbito | Situación observada | Cambio propuesto |
+|---|---|---|
+| Sesión y acceso | SessionGate, Login y Register ya usan el indicador. Header muestra «Cerrando...». | Mantener la restauración global y la renovación transparente. Usar la variante en línea para logout. |
+| Inicio y generación | Home ya indica la consulta del plan activo. PlanForm cambia el texto al crear. | Conservar Home y proteger la creación con una guarda síncrona e indicador en el botón. |
+| Plan | Consulta inicial con texto. Pausar cambia el texto. Reanudar deshabilita todos los botones sin identificar el plan en curso. | Identificar acción e ID. Distinguir el resultado de la escritura del de la recarga posterior. |
+| Entrenamiento | Workout carga detalle y progreso en paralelo. Los ejercicios llegan con el detalle. Cada ExerciseCard consulta su historial. | Indicador de sección y avisos locales por tarjeta. Reiniciar el estado al cambiar de ID y descartar respuestas obsoletas. |
+| Series y detalle | SetForm muestra «Guardando...». ExerciseDetail recibe datos y carga una imagen si existe URL. | Proteger cada envío e indicar su estado local. Gestionar carga y fallo de imagen sin bloquear el diálogo. |
+| Historial | History usa texto para la lista y el progreso del plan seleccionado. | Separar estados, errores y recuperación por región. Conservar la lista durante la consulta de progreso. |
+
+Iniciar entrenamiento genera un UUID local. Finalizar requiere el cumplimiento actual y navega a `/plan`. Ninguna acción necesita una espera simulada. La pantalla de destino gestiona su propia consulta.
+
+### TF-067 · Bloque 1 · Planificación y generación · 14/12/2026
+
+**Implementación local.** Home permite recuperar una consulta fallida y descarta respuestas obsoletas. PlanForm protege la creación con una referencia síncrona y controles deshabilitados, conserva las opciones ante error y evita navegar tras desmontarse. Plan reutiliza `LoadingIndicator` en la consulta y las acciones. La referencia de escritura evita nuevos envíos y el ID pendiente identifica el botón de reanudación. Los indicadores en botones tienen nombre accesible explícito. Se retiró el estilo de carga sustituido en Plan.
+
+**Recuperación.** Tras crear el plan, la navegación comunica la confirmación a Plan y se consume el aviso para evitar que reaparezca al volver. Tras pausar o reanudar, Plan utiliza el estado confirmado para consultar los planes pausados o el detalle y progreso. Ante un fallo posterior se informa de la escritura confirmada, se ocultan las acciones obsoletas y «Reintentar consulta» vuelve a leer el estado activo mediante GET. No se repiten POST ni PATCH. Sin cambios en servicios, autenticación, contratos, dependencias o lógica deportiva.
+
+**Evidencia.** Desde `frontend/` pasaron `npm run lint`, `npm run typecheck` y `npm run build`. La comprobación TypeScript estricta separada de `e2e/loading.spec.ts` también pasó (el tsconfig solo incluye src). `npm run test:e2e -- loading.spec.ts --max-failures=1` pasó **6/6 en una ejecución de Chrome de 13,7 s**. Se interceptaron las solicitudes de datos, incluida la identidad, sin credenciales reales ni escrituras en PostgreSQL.
+
+| Caso | Comprobación superada |
+|---|---|
+| LOAD-01 | Indicador en Home, error de consulta y recuperación del plan activo. |
+| LOAD-02 | Dos envíos del formulario, un POST y botón deshabilitado durante la generación. |
+| LOAD-03 | Error de creación, opciones conservadas y respuesta tardía sin redirección al salir de Home. |
+| LOAD-04 | Consulta, cambio a tema oscuro, movimiento reducido, ancho de 360 px sin desbordamiento durante la carga y estado vacío. |
+| LOAD-05 | Pausa y reanudación con indicador específico y bloqueo de los otros planes. |
+| LOAD-06 | Fallos de lectura tras crear, pausar y reanudar. Tras recuperar las tres consultas se contabilizaron exactamente un POST y dos PATCH. |
+
+**Incidencias y límites.** LOAD-02 detectó un botón sin nombre accesible durante la espera y LOAD-05 detectó que pausa conservaba solo texto. Se corrigieron antes de la ejecución final. La simulación verifica la interfaz y las peticiones del cliente. Quedan fuera de esta ejecución la integración con datos reales, los nueve casos de autenticación y una revisión completa con teclado, lectores de pantalla y distintos tamaños. Se conserva la configuración de espera de Axios. Revisar README al cierre de TF-067. Erik validó estos resultados y autorizó el bloque 2.
+
+### TF-067 · Bloque 2 · Entrenamiento y registro de series · 14/12/2026
+
+**Implementación local.** Workout monta la sesión con una clave por ID de entrenamiento. Consulta el detalle y el progreso en paralelo, muestra `LoadingIndicator` hasta disponer de ambos y permite reintentar tras un error. Al cambiar de ID se reinician los formularios y el progreso de la vista. Las respuestas obsoletas se descartan. Cada ExerciseCard consulta y recupera su propio historial. Iniciar una sesión local solo modifica el filtrado de los registros existentes.
+
+**Guardado.** SetForm combina una guarda síncrona con `useRef`, campos deshabilitados, `aria-busy` e indicador en el botón. Conserva los valores si falla el POST. Tras la confirmación utiliza `exerciseHistory` de la respuesta, sin consulta adicional. Solo informa al entrenamiento cuando se completan las series programadas del ejercicio. El porcentaje sigue calculándose sobre ejercicios completados. Un fallo independiente del historial permite reintentar solo esa lectura. Se mantiene la condición de finalización existente.
+
+**Evidencia.** Desde `frontend/` pasaron lint, typecheck, comprobación TypeScript estricta de `e2e/loading.spec.ts` y build. `npm run test:e2e -- loading.spec.ts` pasó **10/10 en una ejecución de Chrome de 17,2 s**, incluidos los seis casos del bloque 1. La identidad y las respuestas deportivas se simularon con Playwright.
+
+| Caso | Comprobación superada |
+|---|---|
+| LOAD-07 | Espera al progreso, cambio de ruta sin recarga, recuperación de la segunda consulta y descarte de la respuesta anterior. |
+| LOAD-08 | Historial independiente, error y reintento local, sin repetir consultas al iniciar la sesión. Vista de 360 px en tema oscuro sin desbordamiento horizontal en el estado probado. |
+| LOAD-09 | Doble envío con un POST, otro formulario disponible y progreso del 0 % al 50 % tras confirmar uno de dos ejercicios. Finalización aún oculta. |
+| LOAD-10 | Peso, repeticiones y RPE conservados ante error. Segundo envío explícito correcto, consulta posterior fallida y recuperación del historial sin tercer POST ni pérdida de progreso. |
+
+**Límites.** Estas pruebas verifican la interfaz con datos simulados. No cubren persistencia real, todas las modalidades de registro ni una revisión exhaustiva con lectores de pantalla. No se modificaron las reglas deportivas ni se adelantó TF-023. Erik validó los diez casos y autorizó el bloque 3.
+
+### TF-067 · Bloque 3 · Historial y recursos visuales · 14/12/2026
+
+**Historial.** History separa la carga, los datos, el vacío y los errores de la lista y del progreso. Se puede cerrar un panel o abrir otro mientras hay una lectura pendiente. Un contador identifica la petición vigente y descarta datos, errores y finalizaciones obsoletos al cambiar de plan, cerrar o salir. Cada reintento repite únicamente la consulta GET afectada. Los botones comunican el estado desplegado y conservan la navegación por teclado.
+
+**Detalle.** ExerciseDetail presenta los datos recibidos mientras `LoadingIndicator` señala la carga de la imagen. Se reserva una altura adaptable y se conserva la imagen completa con `object-fit: contain`. La clave por URL reinicia el estado del recurso. Se comprueban `complete` y `naturalWidth` al montar y se utilizan `onLoad` y `onError`. La ausencia de URL se distingue de una descarga fallida. El diálogo enfoca su título al abrir y se cierra con Escape o el botón de cierre.
+
+**Evidencia.** Pasaron lint, typecheck del frontend, TypeScript estricto por separado de `frontend/e2e/loading.spec.ts` y build. En Chrome, los tres casos nuevos pasaron en 8,1 s. La ejecución conjunta de `npm run test:e2e -- loading.spec.ts` pasó **13/13 en 24,2 s** con respuestas simuladas, incluidos los diez casos anteriores.
+
+| Caso | Comprobación superada |
+|---|---|
+| LOAD-11 | Carga y lista vacía. Apertura con Enter, cambio de plan y conservación del 67 % del segundo al llegar el 33 % del primero. Cierre con la barra espaciadora. |
+| LOAD-12 | Error y recuperación de la lista y del progreso. El reintento de progreso solo envió un GET a la ruta del plan seleccionado. |
+| LOAD-13 | Texto disponible durante la carga, área de imagen estable a 360 px, imagen válida, URL ausente, error 404 y recurso precargado. Escape, devolución del foco, cierre con botón y cambio de tema. Sin consultas deportivas adicionales al abrir las fichas. |
+
+**Límites y continuidad.** La precarga usó una URL de datos SVG. No se verificaron la caché HTTP del despliegue, la sustitución de URL dentro de la misma ficha abierta ni lectores de pantalla. Se probaron fichas distintas y dos temas en Chrome. Sin cambios de contrato, datos reales ni funcionalidades de TF-023. Erik aprobó los trece casos y autorizó el bloque 4.
+
+### TF-067 · Bloque 4 · Autenticación y consistencia transversal · 14/12/2026
+
+**Implementación local.** Header usa una sola instancia en línea de `LoadingIndicator` mientras espera el cierre. La guarda síncrona existente bloquea activaciones repetidas. `aria-disabled` conserva el foco del botón y `aria-busy` comunica la espera. El error se vincula mediante `aria-describedby` y utiliza los colores del tema. Login y Register conservan sus indicadores y guardas, con nombres accesibles explícitos durante el envío. SessionGate ya presenta un solo indicador de comprobación y se conserva sin cambios. No se modificaron los mecanismos de TF-016.
+
+**Validación.** Lint, typecheck del frontend, TypeScript estricto de `e2e/loading.spec.ts` y build correctos. En Chrome, LOAD-14 y LOAD-15 pasaron en 4,0 s. La ejecución conjunta de `npm run test:e2e -- loading.spec.ts` pasó **15/15 en 26,5 s** con API simulada, incluidos los trece casos anteriores.
+
+| Caso | Comprobación superada |
+|---|---|
+| LOAD-14 | Una sola petición de cierre durante la espera pese a varias activaciones, identidad esperada y CSRF simulados, indicador único y foco conservado. Tras un 500 se mantiene la identidad y se permite reintentar. El segundo envío explícito recibe 204 y abre el login. Tema oscuro a 360 px sin desbordamiento horizontal en el estado observado. |
+| LOAD-15 | Comprobación inicial única, recuperación de un 401 mediante una renovación transparente y mantenimiento del indicador local de Historial. Al salir y volver, el resultado antiguo no sustituye al actual. |
+
+**Límites y continuidad.** En el bloque 4 se revisaron los nueve casos de `auth.spec.ts`. Erik confirmó su ejecución en la validación final del bloque 5. Para repetirlos, usar Chrome, Vite local en el puerto 5173, backend de desarrollo en el 3001 y dos cuentas distintas mediante variables temporales `E2E_USER_A`, `E2E_PASSWORD_A`, `E2E_USER_B` y `E2E_PASSWORD_B`. Ejecutar `npm run test:e2e -- auth.spec.ts` desde `frontend/` con la ventana de login disponible (10 intentos por IP cada 15 minutos). La simulación no acredita la revocación real ni sustituye la regresión entre pestañas. Erik validó los quince casos y autorizó el bloque 5.
+
+### TF-067 · Bloque 5 · Validación y cierre documental · 14/12/2026
+
+**Estado.** Implementación local revisada frente a `develop` (`316e476`). Tarjeta en Sprint actual, validada funcionalmente y pendiente de integración. Se actualizaron AGENTS, SDD y los dos README. Sin cambios de rutas, contratos, arquitectura de sesión, esquema o relaciones. OpenAPI y diagramas se conservan. Se mantiene la integración de TF-016 por PR #34 como antecedente. La sección 2 recoge el acuerdo de aprendizaje para la tarjeta siguiente.
+
+| Comprobación final | Evidencia |
+|---|---|
+| Backend | TypeScript correcto. `npm test` con configuración de prueba aislada, 96/96 ordinarias, incluidas las cinco de Swagger, sin omisiones ni cancelaciones. Sin integración PostgreSQL. |
+| Frontend | ESLint, TypeScript de src y build correctos. TypeScript estricto de ambos archivos E2E correcto con `--types node` y `--typeRoots ../backend/node_modules/@types`. La primera invocación sin esos tipos no resolvía `process` en auth.spec.ts (TS2591). Sin instalación de dependencias. |
+| Playwright | LOAD-01 a LOAD-15, 15/15 en una ejecución de Chrome de 23,8 s con API simulada. |
+| Autenticación real | Erik confirmó 9/9 en `auth.spec.ts` en una única ejecución de 24,5 s. |
+| Resultado final | **120/120 pruebas superadas en tres suites independientes** (96 + 15 + 9). Erik realizó satisfactoriamente la validación visual en local, fuera del recuento automatizado. |
+| Revisión | `git diff --check` correcto. Nuevo archivo `frontend/e2e/loading.spec.ts` comprobado por separado sin errores de espacios, con aviso de conversión LF/CRLF. Se reutiliza LoadingIndicator por pantalla, sección o acción. Se comprobaron cargas, vacío, éxito, error, recuperación, respuestas antiguas, guardas de escritura y renovación transparente. Hay cobertura parcial de foco, teclado, ambos temas, ancho de 360 px y movimiento reducido. Sin temporizadores artificiales añadidos. |
+
+**Escritura de resultado incierto.** En una comprobación adicional con Playwright se simuló la creación de un plan en memoria y la pérdida de la respuesta del POST. Home mostró «No se ha podido generar el plan de entrenamiento.» y habilitó el envío. Hubo un solo POST y al recargar apareció el plan creado. Este mensaje puede inducir a repetir la operación. Las guardas protegen mientras la petición está pendiente. Tras perder la respuesta no hay reconciliación automática ni garantía general de ejecución única. Antes de repetir una creación, cambio de estado, registro de serie o cierre de sesión, comprobar el estado recuperado del servidor. Posible medida por concretar en la futura tarjeta de resiliencia de red e idempotencia: distinguir la falta de confirmación de un rechazo explícito y ofrecer una consulta de comprobación. El caso de escritura confirmada seguida de lectura fallida sí está cubierto por LOAD-06 y LOAD-10.
+
+**Red y límites.** Se observaron dos GET iniciales de `/api/plans/active` en Home con Vite de desarrollo y uno al servir localmente los archivos de `dist` con Playwright, siempre con API simulada. El efecto de montaje y StrictMode ya existían en develop. Descartar respuestas antiguas no cancela el transporte. No se detectaron consultas nuevas de detalle ni recargas de historial al iniciar la sesión deportiva. Axios sigue sin plazo global explícito. Una petición que no se resuelve puede prolongar la espera. Se conservan las limitaciones de los bloques anteriores, incluida la falta de auditoría exhaustiva de accesibilidad y navegadores.
+
+**Trabajo futuro.** Erik acordó abordar las escrituras de resultado incierto por pérdida de conexión y las peticiones sin tiempo máximo explícito en una tarjeta específica de resiliencia de red e idempotencia, pendiente de creación en Trello. También quedan pendientes la integración exhaustiva con PostgreSQL y la verificación de compatibilidad con otros navegadores y lectores de pantalla.
+
+**Siguiente hito.** Esperar autorización para preparar el commit, hacer push y abrir la PR a develop. Quedan pendientes el merge, su verificación y el cierre en Trello. Tras cerrar TF-067, continuar con TF-057 aplicando el acuerdo de aprendizaje de la sección 2. Erik participará directamente en la programación desde la próxima tarjeta.
+
+### TF-023 · Alcance futuro fuera de TF-067
+
+- [TF-023](https://trello.com/c/7xWGQVCB) prevé una barra de progreso fija mediante `position: sticky` bajo la cabecera, con porcentaje visible durante el desplazamiento y botón de finalizar siempre disponible.
+- Permitir finalizar con ejercicios o series pendientes tras confirmación explícita. Conservar las series y el porcentaje real, diferenciando sesión finalizada de cumplimiento completo. Queda por definir el avance de ciclo tras una finalización parcial y el caso sin series registradas.
+- Incorporar selector de alternativas compatibles, comentarios personales por ejercicio y ejecución, series adicionales, edición y eliminación de registros, consulta de pesos anteriores y mejoras de historial y estadísticas.
 
 ### Continuación y mejoras pendientes
 
-- Tras TF-016, TF-057 (perfil y fotografía opcional) y TF-023 (historial y personalización). TF-061 definirá restricciones Free/Premium y modo demo.
+- Tras TF-067, TF-057 (perfil y fotografía opcional) y TF-023 (historial y personalización). TF-061 definirá restricciones Free/Premium y modo demo.
 - TF-063 debe comprobar cookies entre dominios, CORS, SameSite, acceso de Axios a la cookie CSRF y disponibilidad en producción. Evaluar cron-job.org con `GET /api/health` para reducir arranques en frío de Render, sujeto a condiciones y cuotas. No hay decisión de activarlo.
-- TF-066 abarca mantenimiento, auditoría de dependencias y futura actualización compatible de TypeScript. Extender el indicador deportivo al resto de pantallas y revisar si se necesita conservar `react-loader-spinner`.
+- TF-066 abarca mantenimiento, auditoría de dependencias y futura actualización compatible de TypeScript. La ampliación de indicadores corresponde a TF-067. Revisar en TF-066 si se necesita conservar `react-loader-spinner`.
 - Revisar transversalmente validación de entradas, centralización de las reglas de correo y pruebas de seguridad. Mantener por ahora el límite de 255 caracteres.
 
 ### Antecedentes hasta el 11/12/2026

@@ -198,12 +198,6 @@
    7. ESTADOS DE CARGA Y ERROR
 ======================================== */
 
-.plan__loading {
-  padding: var(--spacing-lg);
-  color: var(--color-text-secondary);
-  text-align: center;
-}
-
 .plan__error {
   padding: var(--spacing-md);
   color: var(--color-error);

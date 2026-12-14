@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { UserRound, LogOut } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
+import LoadingIndicator from "../LoadingIndicator";
 import ThemeToggle from "./ThemeToggle";
 import "./Header.css";
 
@@ -10,13 +11,14 @@ const Header = ({ theme, toggleTheme }) => {
   // Consultamos la identidad autenticada.
   const { user, isAuthenticated, logout } = useAuth();
 
-  // Controlamos el cierre de sesion.
+  // Controlamos el cierre de sesión.
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState(null);
 
   const logoutPending = useRef(false);
 
   const handleLogout = async () => {
+    // aria-disabled conserva el foco. La guarda bloquea también el teclado.
     if (logoutPending.current) return;
 
     logoutPending.current = true;
@@ -85,14 +87,19 @@ const Header = ({ theme, toggleTheme }) => {
                 type="button"
                 className="header__logout"
                 onClick={handleLogout}
-                disabled={loggingOut}
-                aria-label="Cerrar sesión"
+                aria-disabled={loggingOut}
+                aria-label={loggingOut ? "Cerrando sesión..." : "Cerrar sesión"}
+                aria-describedby={logoutError ? "logout-error" : undefined}
                 aria-busy={loggingOut}
               >
-                <LogOut aria-hidden="true" size={18} />
-                <span>
-                  {loggingOut ? "Cerrando..." : "Cerrar sesión"}
-                </span>
+                {loggingOut ? (
+                  <LoadingIndicator inline size="sm" message="Cerrando sesión..." />
+                ) : (
+                  <>
+                    <LogOut aria-hidden="true" size={18} />
+                    <span>Cerrar sesión</span>
+                  </>
+                )}
               </button>
             </div>
           )}
@@ -103,7 +110,7 @@ const Header = ({ theme, toggleTheme }) => {
         </div>
       </div>
       {isAuthenticated && logoutError && (
-        <p className="header__session-error" role="alert">
+        <p id="logout-error" className="header__session-error" role="alert">
           {logoutError}
         </p>
       )}
