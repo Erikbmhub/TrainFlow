@@ -1,3 +1,5 @@
+import { sessionAction } from "../controllers/workout-session.controller.ts";
+import { noteExerciseId, sessionId, fields, startBody, closeBody } from "../validators/workout-session.validator.ts";
 // ======================================================
 // BLOQUE 1: IMPORTACIONES
 // ======================================================
@@ -16,6 +18,8 @@ import { requireCsrf } from "../middlewares/csrf.middleware.js";
 import {
   validateWorkoutId,
   validateRegisterSet,
+  recordVersion,
+  validatePatch,
   validateRequest,
 } from "../validators/workout.validator.js";
 
@@ -31,6 +35,7 @@ const router = Router();
 router.use(
   [
     "/workouts",
+    "/workout-sessions",
     "/workout-exercises",
     "/exercises/:id/history",
     "/exercise-history",
@@ -40,6 +45,20 @@ router.use(
 // ======================================================
 // BLOQUE 3: RUTAS DE ENTRENAMIENTOS
 // ======================================================
+
+router.get("/workouts/:id/references", validateWorkoutId, validateRequest, sessionAction("references"));
+router.post("/workouts/:id/sessions", requireCsrf, validateWorkoutId,
+  startBody, validateRequest, sessionAction("start"));
+const execution = "/workout-sessions/:workoutSessionId";
+const note = execution + "/exercises/:workoutExerciseId/note";
+const noteChecks = [requireCsrf, sessionId, noteExerciseId, recordVersion(true), validateRequest];
+router.put(note, noteChecks, sessionAction("saveNote"));
+router.delete(note, noteChecks, sessionAction("deleteNote"));
+router.get(execution, sessionId, validateRequest, sessionAction("read"));
+router.post(execution + "/finish", requireCsrf, sessionId,
+  closeBody(false), validateRequest, sessionAction("finished"));
+router.post(execution + "/discard", requireCsrf, sessionId,
+  closeBody(true), validateRequest, sessionAction("discarded"));
 
 // Recuperamos un entrenamiento completo del propio usuario.
 router.get(
@@ -74,6 +93,7 @@ router.post(
   "/workout-exercises/:id/sets",
   requireCsrf,
   validateWorkoutId,
+  fields("session_uuid", "set_number", "weight_kg", "reps", "duration_seconds", "distance_meters", "rpe"),
   validateRegisterSet,
   validateRequest,
   workoutController.registerSet,
@@ -100,14 +120,26 @@ router.get(
 );
 
 // ======================================================
-// BLOQUE 6: ELIMINACIÓN DE REGISTROS DEL HISTORIAL
+// BLOQUE 6: CORRECCIÓN DE REGISTROS DEL HISTORIAL
 // ======================================================
+
+router.patch(
+  "/exercise-history/:id",
+  requireCsrf,
+  validateWorkoutId,
+  recordVersion(true),
+  fields("weight_kg", "reps", "duration_seconds", "distance_meters", "rpe"),
+  validatePatch,
+  validateRequest,
+  workoutController.updateExerciseHistory,
+);
 
 // Eliminamos un registro deportivo del usuario con protección CSRF.
 router.delete(
   "/exercise-history/:id",
   requireCsrf,
   validateWorkoutId,
+  recordVersion(false),
   validateRequest,
   workoutController.deleteExerciseHistory,
 );

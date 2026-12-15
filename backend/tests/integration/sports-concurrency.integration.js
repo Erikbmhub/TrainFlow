@@ -1,3 +1,4 @@
+import { openExecution, WorkoutSession } from "../helpers/sports.helpers.js";
 // ======================================================
 // BLOQUE 1: IMPORTACIONES
 // ======================================================
@@ -29,7 +30,8 @@ import {
 async function getWeightExercises(planId) {
   const workouts = await Workout.findAll({
     where: { plan_id: planId },
-    attributes: ["id"],
+    attributes: ["id", "day_number"],
+    order: [["day_number", "ASC"]],
   });
 
   const exercises = await WorkoutExercise.findAll({
@@ -48,6 +50,9 @@ async function getWeightExercises(planId) {
 
   assert.ok(exercises.length > 0);
 
+  exercises.sort((a, b) => workouts.findIndex(w => w.id === a.workout_id)
+    - workouts.findIndex(w => w.id === b.workout_id));
+  assert.equal(exercises[0].workout_id, workouts[0].id);
   return exercises;
 }
 
@@ -180,6 +185,7 @@ test("El registro simultáneo impide duplicar una serie", async () => {
 
     const [exercise] = await getWeightExercises(plan.id);
     const data = createSetData();
+    const executionId = await openExecution(session, exercise, data);
 
     // Enviamos dos solicitudes con los mismos datos deportivos.
     const responses = await Promise.all([
@@ -197,7 +203,7 @@ test("El registro simultáneo impide duplicar una serie", async () => {
       await ExerciseHistory.count({
         where: {
           workout_exercise_id: exercise.id,
-          session_uuid: data.session_uuid,
+          workout_session_id: executionId,
           set_number: data.set_number,
         },
       }),
@@ -225,6 +231,7 @@ test("Impide reutilizar una ejecución en entrenamientos diferentes del mismo us
 
     // Reutilizamos el mismo identificador de ejecución.
     const data = createSetData();
+    const executionId = await openExecution(session, exerciseA, data);
 
     const responses = await Promise.all([
       registerSet(session, exerciseA.id, data),
@@ -241,7 +248,7 @@ test("Impide reutilizar una ejecución en entrenamientos diferentes del mismo us
       await ExerciseHistory.count({
         where: {
           workout_exercise_id: [exerciseA.id, exerciseB.id],
-          session_uuid: data.session_uuid,
+          workout_session_id: executionId,
         },
       }),
       1,
@@ -257,6 +264,7 @@ test("El registro concurrente con la pausa mantiene la coherencia del plan", asy
 
     const [exercise] = await getWeightExercises(plan.id);
     const data = createSetData();
+    const executionId = await openExecution(session, exercise, data);
 
     const [registration, pause] = await Promise.all([
       registerSet(session, exercise.id, data),
@@ -277,7 +285,7 @@ test("El registro concurrente con la pausa mantiene la coherencia del plan", asy
     const savedSets = await ExerciseHistory.count({
       where: {
         workout_exercise_id: exercise.id,
-        session_uuid: data.session_uuid,
+        workout_session_id: executionId,
       },
     });
 
@@ -306,6 +314,7 @@ test("La eliminación concurrente de un plan no deja registros huérfanos", asyn
 
     const [exercise] = await getWeightExercises(plan.id);
     const data = createSetData();
+    const executionId = await openExecution(session, exercise, data);
 
     // Recuperamos los registros dependientes antes de la eliminación.
     const workouts = await Workout.findAll({
@@ -336,6 +345,7 @@ test("La eliminación concurrente de un plan no deja registros huérfanos", asyn
 
     // Verificamos que desaparecen el plan y sus registros dependientes.
     assert.equal(await TrainingPlan.findByPk(plan.id), null);
+    assert.equal(await WorkoutSession.findByPk(executionId), null);
 
     assert.equal(
       await Workout.count({
@@ -371,10 +381,12 @@ test("La eliminación simultánea de una serie solo se completa una vez", async 
 
     const [exercise] = await getWeightExercises(plan.id);
 
+    const data = createSetData();
+    await openExecution(session, exercise, data);
     const registration = await registerSet(
       session,
       exercise.id,
-      createSetData(),
+      data,
     );
 
     assert.equal(registration.status, 201);
@@ -423,10 +435,12 @@ test("Un fallo durante la eliminación del plan provoca un rollback completo", a
     const [exercise] = await getWeightExercises(plan.id);
 
     // Registramos una serie que deberá conservarse tras el rollback.
+    const data = createSetData();
+    await openExecution(session, exercise, data);
     const registration = await registerSet(
       session,
       exercise.id,
-      createSetData(),
+      data,
     );
 
     assert.equal(registration.status, 201);

@@ -29,7 +29,8 @@ const ExerciseHistory = sequelize.define(
     },
 
     // Identificador de la ejecución de la sesión.
-    session_uuid: {
+    workout_id: { type: DataTypes.UUID, allowNull: false },
+    workout_session_id: {
       type: DataTypes.UUID,
       allowNull: false,
     },

@@ -14,7 +14,10 @@ const DEVELOPMENT_HOST =
 
 const databaseUrl = new URL(process.env.DATABASE_URL);
 
-if (databaseUrl.hostname !== DEVELOPMENT_HOST) {
+if (process.env.TF023_DISPOSABLE) {
+  const { verifyDisposable } = await import("../helpers/disposable.js");
+  await verifyDisposable(sequelize);
+} else if (databaseUrl.hostname !== DEVELOPMENT_HOST) {
   throw new Error(
     "Operación bloqueada: los tests de integración solo pueden ejecutarse en development.",
   );

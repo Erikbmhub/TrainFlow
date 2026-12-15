@@ -1,6 +1,6 @@
 # TrainFlow — Especificación maestra de desarrollo (SDD)
 
-**Versión:** 1.8.1 · **Fecha de corte:** 14/12/2026 · **Responsable:** Erik Buitrago Martín
+**Versión:** 1.17.0 · **Fecha de corte:** 15/12/2026 · **Responsable:** Erik Buitrago Martín
 
 > Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar, comprobar mediante criterios de aceptación y mantener las decisiones versionadas. El código, las migraciones, los tests y el estado real de Git prevalecen sobre cualquier descripción desactualizada. Este documento no contiene credenciales.
 
@@ -36,9 +36,9 @@ La prioridad aprobada es completar TrainFlow como aplicación deportiva multiusu
 - Incorporar TypeScript progresivamente en funcionalidades nuevas, sin migrar JavaScript en bloque. Sincronizar la documentación afectada al completar cada tarea.
 - Una tarea y una rama por objetivo. No crear worktrees adicionales. Mantener la rama permanente `maintenance/catalogo-ejercicios`. Exigir autorización expresa para commit, push, pull, merge y cambios en producción.
 
-### Acuerdo permanente de aprendizaje a partir de la siguiente tarjeta
+### Acuerdo permanente de aprendizaje
 
-Erik prioriza su aprendizaje como desarrollador Full Stack por encima de la velocidad de implementación. TF-067 fue una excepción autorizada. Tras su cierre, Erik escribirá e incorporará el código mediante VS Code y Git Bash. ChatGPT entregará el código por bloques funcionales, explicará los archivos afectados, sus responsabilidades y relaciones, el funcionamiento de las funciones, hooks, tipos, consultas, endpoints y demás conceptos. Cada bloque se validará antes de avanzar.
+Erik prioriza su aprendizaje como desarrollador Full Stack por encima de la velocidad de implementación. TF-067 fue una excepción autorizada. Para TF-023 Erik autorizó temporalmente la implementación mediante Codex por bloques, con aprobación expresa antes de cada bloque. Fuera de estas excepciones, Erik escribirá e incorporará el código mediante VS Code y Git Bash. ChatGPT entregará el código por bloques funcionales, explicará los archivos afectados, sus responsabilidades y relaciones, el funcionamiento de las funciones, hooks, tipos, consultas, endpoints y demás conceptos. Cada bloque se validará antes de avanzar.
 
 Evitar delegar automáticamente el desarrollo completo en Codex. Su uso principal será la auditoría, la revisión de seguridad, las pruebas, la detección de errores y las tareas repetitivas. Toda implementación autónoma de Codex requerirá autorización expresa de Erik. Se mantienen Spec-Driven Development, TypeScript progresivo, Conventional Commits en español y las fuentes de continuidad `AGENTS.md` y `docs/SDD.md`.
 
@@ -126,7 +126,7 @@ node --input-type=module -e 'import "dotenv/config"; const u = new URL(process.e
 
 ## 6. Modelo de datos
 
-En development hay siete tablas de negocio. A las cinco deportivas del MVP se suman `users` y `user_sessions`.
+TF-023 define nueve tablas de negocio tras diez migraciones en PostgreSQL desechable. Neon development conserva el esquema anterior de siete tablas.
 
 | Tabla | Responsabilidad / relación |
 |---|---|
@@ -134,7 +134,9 @@ En development hay siete tablas de negocio. A las cinco deportivas del MVP se su
 | workouts | UUID; plan_id FK; orden y día |
 | exercises | UUID; catálogo, músculos, equipo, dificultad, tracking, recursos y origen |
 | workout_exercises | UUID; workout_id y exercise_id FK; objetivos, bloques, orden, series, descanso, tempo |
-| exercise_history | UUID; workout_exercise_id FK; session_uuid agrupa ejecución (no FK), serie, peso, reps, tiempo, distancia, RPE, fecha |
+| exercise_history | Serie por ejecución y ejercicio programado, métricas, RPE y fecha |
+| workout_sessions | Ejecución por plan, propietario y entrenamiento, UUID deportivo, ciclo, estado, versión y avance |
+| exercise_session_notes | Comentario privado único por ejecución y ejercicio programado |
 | users | UUID, identidad, perfil, rol y suscripción. Propietario de planes y sesiones |
 | user_sessions | UUID, user_id FK, token_hash único, expiración, revocación y metadatos de cliente |
 
@@ -144,6 +146,11 @@ erDiagram
     WORKOUTS ||--o{ WORKOUT_EXERCISES : programa
     EXERCISES ||--o{ WORKOUT_EXERCISES : referencia
     WORKOUT_EXERCISES ||--o{ EXERCISE_HISTORY : registra
+    TRAINING_PLANS ||--o{ WORKOUT_SESSIONS : delimita
+    WORKOUTS ||--o{ WORKOUT_SESSIONS : ejecuta
+    WORKOUT_SESSIONS ||--o{ EXERCISE_HISTORY : agrupa
+    WORKOUT_SESSIONS ||--o{ EXERCISE_SESSION_NOTES : contiene
+    WORKOUT_EXERCISES ||--o{ EXERCISE_SESSION_NOTES : contextualiza
     USERS ||--o{ USER_SESSIONS : mantiene
     USERS ||--o{ TRAINING_PLANS : posee
     TRAINING_PLANS {
@@ -158,7 +165,7 @@ erDiagram
     }
 ```
 
-Seis relaciones 1:N. `workout_exercises` resuelve la relación N:M entre entrenamientos y catálogo. Las FK deportivas usan ON UPDATE CASCADE y ON DELETE RESTRICT. Las sesiones de autenticación usan CASCADE en ambas operaciones. `SequelizeMeta` es técnica.
+Once relaciones 1:N. `workout_exercises` resuelve la relación N:M con el catálogo. Las FK compuestas de TF-023 usan RESTRICT en actualización y borrado. El propietario se verifica mediante el par (plan_id, user_id), sin FK directa adicional a users. `SequelizeMeta` es técnica.
 
 ### Propiedad de planes (TF-056)
 
@@ -392,9 +399,11 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | TF-016 | Sesión y rutas protegidas en React | Integrada en develop por PR #34 (`316e476`) y cerrada en Trello |
 | TF-063 | Preparación de producción y disponibilidad | Pendiente |
 | TF-066 | Mantenimiento y auditoría de dependencias | Pendiente |
-| TF-067 | Indicadores de carga y estados asíncronos del frontend | Sprint actual, validada funcionalmente y pendiente de integración |
+| TF-067 | Indicadores de carga y estados asíncronos del frontend | Completada e integrada por PR #35 (`e77ed1c`) |
 | TF-057 | Perfil, configuración personal y menú avanzado `UserMenu.tsx` | Pendiente |
-| TF-023 | Historial personal, estadísticas y personalización del entrenamiento | Por hacer |
+| TF-023 | Mejoras de la sesión de entrenamiento | Prioridad Alpha 0.1 privada, bloque 5 aprobado, bloque 6 pendiente de aprobación |
+| Pendiente de creación | Resiliencia de red, timeout e idempotencia | Antes del despliegue privado |
+| Pendiente de creación | Motivación contextual | Prioridad alta antes del despliegue Alpha 0.1 |
 | TF-058 | Contratos API | Pendiente |
 
 ### Estrategia TypeScript y alcance de TF-054
@@ -411,7 +420,9 @@ El roadmap no supone que todas las tarjetas estén creadas o aprobadas en Trello
 
 ## 14. Punto de continuidad (actualizar por hito)
 
-**14/12/2026 · [TF-067](https://trello.com/c/542ffIyJ) validada funcionalmente en local.** La rama `feature/TF-067-indicadores-carga` y `develop` coinciden en `316e476`. Árbol limpio al iniciar la auditoría. TF-015 y TF-016 integradas. Erik aprobó la auditoría y los bloques 1 a 4. Bloque 5 revisado y documentado. Erik confirmó las tres suites y la validación visual local. Pendientes commit, push, PR a develop, merge y cierre en Trello.
+**15/12/2026 · [TF-023](https://trello.com/c/7xWGQVCB)** · Implementación local en `feature/TF-023-mejoras-entrenamiento` desde `e77ed1c`. Pendiente de aprobación final de Erik, limpieza del entorno temporal, commit, PR a develop, integración y cierre en Trello. Solo se autoriza el cierre documental. Véase «Validación final de TF-023» al final de los bloques. Los pendientes de cada bloque describen su fecha de ejecución.
+
+**Cierre de [TF-067](https://trello.com/c/542ffIyJ).** Commit `3e70cc2`, PR #35 integrada en `develop` mediante `e77ed1c` y tarjeta completada en Trello. Referencia histórica de 120/120 en tres suites independientes (96 de backend, 15 de carga y 9 de autenticación real), más validación visual local de Erik.
 
 ### TF-016 · Cierre confirmado
 
@@ -503,7 +514,7 @@ Iniciar entrenamiento genera un UUID local. Finalizar requiere el cumplimiento a
 
 ### TF-067 · Bloque 5 · Validación y cierre documental · 14/12/2026
 
-**Estado.** Implementación local revisada frente a `develop` (`316e476`). Tarjeta en Sprint actual, validada funcionalmente y pendiente de integración. Se actualizaron AGENTS, SDD y los dos README. Sin cambios de rutas, contratos, arquitectura de sesión, esquema o relaciones. OpenAPI y diagramas se conservan. Se mantiene la integración de TF-016 por PR #34 como antecedente. La sección 2 recoge el acuerdo de aprendizaje para la tarjeta siguiente.
+**Estado.** Implementación local revisada frente a `develop` (`316e476`). Tarjeta en Completada e integrada por PR #35 (`e77ed1c`). Se actualizaron AGENTS, SDD y los dos README. Sin cambios de rutas, contratos, arquitectura de sesión, esquema o relaciones. OpenAPI y diagramas se conservan. Se mantiene la integración de TF-016 por PR #34 como antecedente. La sección 2 recoge el acuerdo de aprendizaje para la tarjeta siguiente.
 
 | Comprobación final | Evidencia |
 |---|---|
@@ -520,17 +531,385 @@ Iniciar entrenamiento genera un UUID local. Finalizar requiere el cumplimiento a
 
 **Trabajo futuro.** Erik acordó abordar las escrituras de resultado incierto por pérdida de conexión y las peticiones sin tiempo máximo explícito en una tarjeta específica de resiliencia de red e idempotencia, pendiente de creación en Trello. También quedan pendientes la integración exhaustiva con PostgreSQL y la verificación de compatibilidad con otros navegadores y lectores de pantalla.
 
-**Siguiente hito.** Esperar autorización para preparar el commit, hacer push y abrir la PR a develop. Quedan pendientes el merge, su verificación y el cierre en Trello. Tras cerrar TF-067, continuar con TF-057 aplicando el acuerdo de aprendizaje de la sección 2. Erik participará directamente en la programación desde la próxima tarjeta.
+### TF-023 · Bloque 1 · Barra de progreso persistente
 
-### TF-023 · Alcance futuro fuera de TF-067
+**Alcance.** `Workout.jsx` entrega a `WorkoutProgress.tsx` el porcentaje calculado y el recuento de ejercicios completados y programados. El indicador se monta con la sesión iniciada o recuperada, al principio del contenedor que abarca todos los ejercicios. La cabecera solo se fija en la vista de entrenamiento. La barra usa `position: sticky` y `ResizeObserver` mide la altura real de la cabecera, el panel y el pie para ajustar la posición y los márgenes de desplazamiento del foco. Al desmontar se desconecta el observador y se eliminan las variables temporales. Se mantienen los temas, el movimiento reducido, LoadingIndicator y el requisito de completar todos los ejercicios para mostrar Finalizar. Sin cambios de backend, contratos ni persistencia.
 
-- [TF-023](https://trello.com/c/7xWGQVCB) prevé una barra de progreso fija mediante `position: sticky` bajo la cabecera, con porcentaje visible durante el desplazamiento y botón de finalizar siempre disponible.
-- Permitir finalizar con ejercicios o series pendientes tras confirmación explícita. Conservar las series y el porcentaje real, diferenciando sesión finalizada de cumplimiento completo. Queda por definir el avance de ciclo tras una finalización parcial y el caso sin series registradas.
-- Incorporar selector de alternativas compatibles, comentarios personales por ejercicio y ejecución, series adicionales, edición y eliminación de registros, consulta de pesos anteriores y mejoras de historial y estadísticas.
+**Validación del bloque 1.** Pasaron lint, typecheck del frontend, TypeScript estricto de las tres especificaciones E2E y build. El chequeo inicial detectó que `offsetHeight` no existe en todos los tipos de elemento de Playwright. Se corrigió la prueba con `getBoundingClientRect().height`. En Chrome, `npm run test:e2e -- workout.spec.ts loading.spec.ts` pasó **18/18 en 30,7 s** con API simulada (3 WORK y 15 LOAD). No se repitieron las pruebas reales de autenticación ni las de backend.
+
+| Caso | Evidencia |
+|---|---|
+| WORK-01 | 320 × 640 y 360 × 740, cabecera en varias líneas, cambio de altura con aviso simulado, ambos temas, desplazamiento y último botón de guardado por encima del Footer. |
+| WORK-02 | 1440 × 900, foco por teclado en el último ejercicio, navegación por el Footer y retirada del comportamiento persistente al salir a Historial. |
+| WORK-03 | Inicio local, dos series confirmadas para dos ejercicios, progreso 0 %, 50 % y 100 %. Finalizar aparece al completar ambos sin navegación automática. |
+
+**Límites.** Pantallas simuladas en Chrome con soporte para `:has()` y `ResizeObserver`. Pendiente la comprobación en dispositivos físicos, otros navegadores y lectores de pantalla.
+
+### TF-023 · Bloque 2A · Diseño de referencia de sesiones deportivas
+
+**Estado a 14/12/2026.** Diseño aceptado como base de 2B con las precisiones de su apartado de implementación. Las notas y extras siguen reservados para bloques posteriores. Erik confirma que los planes y registros actuales son exclusivamente de prueba. Cualquier limpieza o migración en desarrollo exige autorización independiente.
+
+**Base anterior a 2B en e77ed1c.** Las ocho migraciones existentes definen siete tablas funcionales y la propiedad de TF-056. En esa versión React genera `session_uuid` al iniciar. `workout.service.js` agrupa series por UUID dentro del entrenamiento, comprueba los números 1…N y solo recupera como activa la última ejecución si está incompleta. `plan.service.js` calcula ciclos a partir de ejecuciones completas en orden de día y fecha. Finalizar en React solo navega. No existe evidencia histórica de una pulsación de cierre. La unicidad actual de serie es `(session_uuid, workout_exercise_id, set_number)`. La misma UUID deportiva puede pertenecer a usuarios diferentes. Los tests de TF-056 y el contrato actual deben conservar esa propiedad.
+
+#### 2A.1. Modelo entidad-relación objetivo
+
+```mermaid
+erDiagram
+    USERS ||--o{ USER_SESSIONS : autentica
+    USERS ||--o{ TRAINING_PLANS : posee
+    TRAINING_PLANS ||--o{ WORKOUTS : programa
+    WORKOUTS ||--o{ WORKOUT_EXERCISES : contiene
+    EXERCISES ||--o{ WORKOUT_EXERCISES : referencia
+    TRAINING_PLANS ||--o{ WORKOUT_SESSIONS : ordena
+    WORKOUTS ||--o{ WORKOUT_SESSIONS : ejecuta
+    WORKOUT_SESSIONS ||--o{ EXERCISE_HISTORY : agrupa
+    WORKOUT_EXERCISES ||--o{ EXERCISE_HISTORY : registra
+    WORKOUT_SESSIONS ||--o{ EXERCISE_SESSION_NOTES : contextualiza
+    WORKOUT_EXERCISES ||--o{ EXERCISE_SESSION_NOTES : anota
+```
+
+`user_sessions` solo identifica accesos y rotaciones de TF-016. No hay FK a ella desde el dominio deportivo. Logout, expiración, renovación y cambio de dispositivo no cierran una ejecución deportiva. La identidad deportiva pública es `session_uuid` dentro del propietario. El UUID interno `workout_sessions.id` sirve para las asociaciones Sequelize y no se toma del cliente. El diagrama expresa relaciones lógicas. Las FK compuestas siguientes materializan la coherencia sin añadir una FK directa redundante a users.
+
+#### 2A.2. Especificación SQL propuesta para PostgreSQL
+
+Convención: NN indica `NOT NULL`. IDs UUID, fechas `TIMESTAMPTZ` del servidor, claves de relación inmutables. Se conservan las tablas y migraciones existentes. Las restricciones que abarcan varias filas se identifican por separado de los CHECK de fila.
+
+| Columna de `workout_sessions` | Tipo, nulabilidad y regla |
+|---|---|
+| `id` | UUID PK, `DEFAULT gen_random_uuid()`. |
+| `session_uuid` | UUID NN, generado una vez por el cliente al iniciar. |
+| `user_id`, `plan_id`, `workout_id` | UUID NN cada uno. Se obtienen de la identidad y del entrenamiento autorizado. |
+| `cycle_number` | INTEGER NN CHECK > 0. El día se obtiene del entrenamiento inmutable. |
+| `status` | TEXT NN, CHECK en `active`, `finished`, `discarded`. Sin estado de cumplimiento duplicado. |
+| `started_at` | TIMESTAMPTZ NN DEFAULT CURRENT_TIMESTAMP, fijado por el servidor al iniciar. |
+| `finished_at`, `discarded_at` | TIMESTAMPTZ nullable. Solo el evento correspondiente fija una fecha. |
+| `advance_reason` | TEXT NN, CHECK en `none`, `finish`. Decisión de avance separada del cumplimiento. |
+| `version` | BIGINT NN DEFAULT 1, CHECK positivo. Versión de concurrencia, incluida en la API como cadena decimal. |
+| `created_at`, `updated_at` | TIMESTAMPTZ NN DEFAULT CURRENT_TIMESTAMP. Sequelize actualiza `updated_at`.
+
+**Claves y restricciones.** Los nombres siguientes se reservarán en las migraciones para verificar errores exactos.
+
+- Añadir claves únicas de soporte `training_plans(id,user_id)`, `workouts(id,plan_id)` y `workout_exercises(id,workout_id)`. Aunque los ID sean PK, estas combinaciones permiten FK que verifican pertenencia sin confiar en el ORM.
+- `ws_plan_owner_fk`: `(plan_id,user_id) → training_plans(id,user_id)`. `ws_workout_plan_fk`: `(workout_id,plan_id) → workouts(id,plan_id)`. Conservar `workouts.day_number` sujeto al índice real `workouts_plan_day_unique_idx` sobre `(plan_id,day_number)`. Verificar al crear o migrar que el día pertenece a 1…days_per_cycle y que el plan contiene exactamente los días previstos.
+- `ws_owner_uuid_uq` UNIQUE `(user_id,session_uuid)`. Evita reutilización dentro del propietario incluso después del cierre. Los UUID ajenos no se consultan para resolver conflictos. `ws_id_workout_uq` UNIQUE `(id,workout_id)` para las FK de detalle.
+- `ws_active_plan_uq` UNIQUE parcial `(plan_id) WHERE status = 'active'`. Solo una ejecución abierta por plan, incluso entre días distintos. La unicidad de plan activo por usuario de TF-056 y la obligación de escribir solo en ese plan permiten conservar una ejecución congelada en otro plan pausado, sin dos ejecuciones entrenables simultáneamente.
+- `ws_advance_uq` UNIQUE parcial `(plan_id,cycle_number,workout_id) WHERE advance_reason <> 'none'`. El índice de día de workouts hace equivalente el entrenamiento al día dentro de ese plan. Hay varios intentos sin avance posibles, nunca dos avances del mismo día y ciclo.
+- `ws_state_ck`: `active` exige ciclo, ambas fechas terminales NULL y `none`. `finished` exige ciclo, solo `finished_at` presente y decisión `finish` o `none`. `discarded` exige ciclo, solo `discarded_at` presente y `none`. En `ws_dates_ck` exigir que ninguna fecha terminal preceda al inicio.
+- Índices de lectura `(user_id,plan_id,started_at DESC,id DESC)` para historial por inicio con cursor de fecha e ID y `(workout_id,cycle_number DESC,id)` para recuperar ejecuciones. Medir con datos sintéticos antes de añadir otros índices.
+- Todas las FK deportivas nuevas usan borrado restringido y claves inmutables. Al borrar un plan propio, en la transacción existente eliminar primero notas y series, después ejecuciones, ejercicios programados, entrenamientos y plan. Nunca borrar catálogo, usuarios ni sesiones de autenticación. Actualizar también la limpieza de fixtures. No usar borrado físico al descartar una ejecución vacía: conservar su identidad terminal, oculta del historial ordinario, para reconocer reintentos.
+
+**Transiciones permitidas.** Crear en `active` con decisión `none`. Admitir solo `active → finished` o `active → discarded`. Conservar identidad e inicio. Contabilizar las notas al evaluar el descarte cuando exista su tabla.
+
+**Series y compatibilidad.** Añadir a `exercise_history` los UUID `workout_session_id` y `workout_id`, ambos NN desde la migración. Mantener `workout_exercise_id` y la FK y restricciones actuales de métricas. La coincidencia del entrenamiento en ambas FK impide asociar una serie a una ejecución distinta aunque ambas pertenezcan al mismo usuario.
+
+| Relación | Integridad propuesta |
+|---|---|
+| Ejecución | `eh_session_workout_fk` sobre `(workout_session_id,workout_id) → workout_sessions(id,workout_id)`. |
+| Ejercicio y posición | `eh_programmed_workout_fk` sobre `(workout_exercise_id,workout_id) → workout_exercises(id,workout_id)`. Añadir `eh_session_slot_uq` UNIQUE `(workout_session_id,workout_exercise_id,set_number)`. Conservar el índice de consulta por ejercicio y fecha. |
+| UUID público | En la tabla vacía sustituir la unicidad anterior y retirar los índices dependientes y la columna `exercise_history.session_uuid` en la nueva migración. Obtener el UUID desde `workout_sessions` por asociación. Adaptar también consultas directas y fixtures de pruebas. |
+
+El coste de repetir `workout_id` en los detalles se justifica por las dos FK de igualdad. No copiar propietario, plan, porcentaje ni contadores a cada serie. Mantener las asociaciones Sequelize por ID simple y declarar las garantías compuestas en las migraciones.
+
+**Bloque 3.** Con prescripción inmutable N, posiciones 1…N planificadas y N+1…N+10 adicionales. Clasificación por número sin guardar un booleano. Reponer la primera posición libre sin renumerar. Véase el cierre del bloque 3. Si se permite cambiar una prescripción ya utilizada, versionarla antes de editarla. Una sustitución futura deberá conservar el ejercicio real y el programado por ejecución. No sobrescribir `exercise_id` histórico ni anticipar columnas de estadísticas.
+
+**Futuro bloque 5.** `exercise_session_notes` se especifica ahora sin crearla. `id UUID PK DEFAULT gen_random_uuid()`, `workout_session_id UUID NN`, `workout_id UUID NN`, `workout_exercise_id UUID NN`, `comment VARCHAR(1000) NN`, `created_at` y `updated_at TIMESTAMPTZ NN` con los mismos valores técnicos. `esn_session_workout_fk` y `esn_programmed_workout_fk` análogas a las dos FK definitivas de series. `esn_session_exercise_uq` UNIQUE `(workout_session_id,workout_exercise_id)`. `esn_comment_ck` exige entre 1 y 1.000 caracteres y al menos uno que no sea espacio en blanco. Aplicar normalización consistente en API y SQL. Índice `(workout_exercise_id,workout_session_id)` para consultas inversas. Una nota por ejercicio programado y ejecución, incluso sin series. Texto plano sin contenido en logs. Ausencia de fila equivale a ausencia de comentario. Borrar una serie nunca elimina la nota. La autoría procede de la ejecución y del plan, sin duplicar usuario ni tocar el catálogo o las instrucciones programadas.
+
+#### 2A.3. Reglas y transacciones propuestas
+
+1. **Inicio.** Solo sobre el plan activo propio y el día esperado, con prescripción válida y al menos un ejercicio. El servidor obtiene ciclo y día. Un UUID ya abierto para el mismo entrenamiento devuelve esa ejecución. Si existe otra abierta, informar del conflicto y permitir recuperar la propia. Un UUID terminal nunca abre un nuevo intento. El inicio confirmado persiste aunque no haya series. Pausar un plan conserva y congela la ejecución. Reanudar preserva su identidad. Proponer 409 al completar o abandonar un plan con ejecución abierta hasta resolverla. Si está pausado, reanudar primero.
+2. **Progreso.** Un ejercicio cuenta solo al existir todas las posiciones planificadas 1…N. `progress = round(100 × ejercicios completos / ejercicios programados)`, cero si no hay ejercicios. `isCompleted` exige total positivo y todos los ejercicios completos. Usar esa condición exacta, no el redondeo, para decidir si hace falta confirmación. Mostrar además series reales y pendientes. El servidor devuelve el resultado autorizado. La interfaz refleja registros confirmados. Al 100 % sigue abierta hasta pulsar Finalizar.
+3. **Cierre.** Botón disponible durante toda ejecución abierta y entrenable. Esperar escrituras en curso y resolver cambios locales sin guardar antes de confirmar. Si falta algún ejercicio, mostrar porcentaje real, ejercicios y series pendientes, opciones de continuar o confirmar. Cancelar no escribe. Una serie registrada puede coexistir con 0 % por ejercicios. Si hay al menos una serie y corresponde al día previsto, finalizar con `advance_reason=finish`, aunque sea parcial. No fabricar registros ni forzar 100 %. Si el día cambió, devolver conflicto y pedir una lectura actualizada. Al confirmar, devolver también la versión de sesión. El cliente descarta versiones inferiores para que dos respuestas de series simultáneas no hagan retroceder la vista.
+4. **Sin series.** Sin notas, ofrecer descarte explícito y reversible hasta confirmar. Persistir estado `discarded` sin avance, sin contar como entrenamiento finalizado. Con notas, conservarlas y permitir `finished` con 0 % y `none` tras confirmar, manteniendo el día pendiente. La comprobación de notas se activará al introducir la tabla en el bloque 5. En 2B/2C no habrá notas. Eliminar la última serie no descarta ni finaliza automáticamente.
+5. **Ciclo.** No guardar un segundo cursor mutable en el plan. Partir de ciclo 1, día 1. Buscar el último avance del plan por ciclo y día de `workouts`, nunca por `updated_at`. El siguiente es día + 1 o día 1 del ciclo + 1 al alcanzar `days_per_cycle`. Solo se inserta el avance esperado bajo bloqueo. Para un plan de tres días, cerrar día 1 al 50 % con series lleva al día 2, sin alterar ese 50 %. Cerrar sin series con nota en día 2 mantiene día 2. Cerrar los días 2 y 3 con series lleva al ciclo 2, día 1. El porcentaje de ciclo mide días avanzados y el de sesión mide cumplimiento.
+6. **Inmutabilidad.** No reabrir estados terminales. Impedir modificar claves de propiedad, día, prescripción ya utilizada, ciclo atribuido, decisión de avance y fechas terminales. En 2B se incorpora protección SQL de transiciones mediante trigger de actualización que rechace cambios en esos campos tras el cierre, permitiendo revisión técnica de versión. Las comprobaciones de número de series, notas, plan activo y secuencia requieren la transacción de servicio. No usar CHECK con consultas a otras tablas. Las correcciones históricas autorizadas en el futuro recalculan el cumplimiento actual sin borrar el avance, incluso si se elimina la última serie. Mostrar que se trata del historial corregido. No prometer reconstrucción de valores previos a una edición sin una decisión adicional de auditoría.
+7. **Competencia entre peticiones.** Para inicio, registro, edición, borrado, cierre, descarte, notas y cambios del plan, abrir una única transacción Sequelize por escritura. Orden común de bloqueo `FOR UPDATE`: usuario autenticado → plan propio → entrenamiento → ejecución → ejercicio programado → series → notas. Dentro de cada grupo, ordenar IDs ascendentemente. Resolver primero IDs por una lectura filtrada por propietario y repetir las comprobaciones tras tomar bloqueos. Si la ejecución aún no existe, el bloqueo del plan serializa su creación. No esperar al usuario dentro de una transacción. No adquirir bloqueos de hijo antes de padre en los flujos existentes. Compartir la misma transacción en todas las consultas y revertir en cualquier fallo.
+8. **Versiones y repetición.** Cada mutación efectiva de la ejecución, series o futuras notas incrementa una vez `version` en la misma transacción. La confirmación envía la versión vista. Comprobar propiedad antes de resolver una repetición. Si ya está en el estado terminal solicitado, devolver 200 con la misma identidad, fecha y decisión, sin otra mutación ni incremento, incluso si la versión enviada es antigua. La representación puede incluir correcciones posteriores. Si el destino es incompatible, 409. Si está abierta y cambió la versión, 409 y nueva lectura antes de volver a confirmar. Si gana un guardado, el cierre desactualizado exige revisión. Si gana el cierre, un alta tardía se rechaza. Los índices únicos son la última defensa. No interpretar cualquier violación de unicidad como éxito.
+9. **Lectura coherente.** Obtener detalle, resumen y versión desde la misma instantánea para las confirmaciones. Agrupar las consultas por ejecución, evitar recorrer todo el histórico del usuario para calcular el día siguiente y paginar listados nuevos. Evitar una petición por comentario. No exponer payloads privados en mensajes o logs. La repetibilidad del cierre no resuelve los timeouts ni la idempotencia general de otras escrituras. La tarjeta de resiliencia de red sigue pendiente antes del despliegue privado.
+
+#### 2A.4. Contratos HTTP propuestos
+
+Rutas relativas a `/api`. Mantener TF-016 sin cambios. Registrar `requireAuth` explícitamente para todos los prefijos deportivos, especialmente `/workout-sessions`, ausente del listado protegido actual. Verificar JWT de acceso, sesión de autenticación vigente y propietario efectivo desde `req.user.id`. El cliente incluye `x-expected-user-id` cuando conoce la identidad. Conservar su carácter opcional y la respuesta 409 `SESSION_IDENTITY_CHANGED` cuando difiere. El identificador esperado no autentica ni selecciona propietario. En cada POST, PATCH, PUT y DELETE exigir además `requireCsrf` y el par cookie `trainflow_csrf` / cabecera `x-csrf-token`. Ningún privilegio implícito para admin.
+
+Todos los parámetros de recurso son UUID válidos. `:sid` en esta tabla designa exclusivamente el **ID deportivo interno** devuelto como `workoutSessionId`, jamás el claim de autenticación. Usar el nombre `:workoutSessionId` en el router y OpenAPI para evitar confusión. Listas blancas de campos, booleanos estrictos y versiones decimales positivas. No aceptar propietario, estado, fechas, porcentaje, ciclo ni decisión de avance del cliente. Consultar por cadena de propiedad y devolver 404 indistinguible para recurso inexistente o ajeno.
+
+| Método y ruta | Entrada y resultado |
+|---|---|
+| POST `/workouts/:id/sessions` | Cuerpo `{session_uuid}`. 201 con resumen de la ejecución iniciada. 200 al repetir el mismo inicio activo. 409 ante otra ejecución incompatible, UUID terminal o día no disponible. Tras perder la respuesta, consultar progreso antes de generar otro UUID. |
+| GET `/workout-sessions/:sid` | 200 con resumen, series registradas ordenadas por ejercicio y número y, desde el bloque 5, notas propias de esa ejecución. Permite reconciliar estados. |
+| POST `/workout-sessions/:sid/finish` | `{expectedVersion, confirmPartial}`. 200 al cerrar o repetir un cierre confirmado. Si no está completa, exigir `confirmPartial: true`, incluso si solo tiene notas. Sin datos devolver 409 `EMPTY_SESSION` y ofrecer descarte. |
+| POST `/workout-sessions/:sid/discard` | `{expectedVersion, confirmDiscard: true}`. Solo sin series ni notas. 200 con resumen terminal en primer descarte y repetición. 409 si tiene contenido o ya finalizó. No habilita eliminación masiva. |
+| GET `/workouts/:id/progress` | Conservar `latestSession`, `activeSession`, `sessions` y campos actuales. Recuperar por estado incluso al 100 % y sin series. Descartadas fuera del listado normal. `activeSession` puede indicar una ejecución congelada con `canWrite=false`. |
+| GET `/plans/:id/progress` | Conservar `currentCycle`, `nextDay`, `nextWorkout`, `activeSession`, `completedDays` y `progress`. Documentar que estos dos últimos representan avance en el ciclo actual. Añadir `advancedDays`, `lastAdvancedAt` y resumen por día con cumplimiento real. Mantener `lastCompletedAt` para el último hito de cumplimiento completo conocido, sin usarlo como cursor ni inventar un cierre histórico. |
+| POST `/workout-exercises/:id/sets` | Mantener cuerpo con `session_uuid`, `set_number`, RPE obligatorio 1–10 y métricas permitidas por los ocho tracking actuales. Buscar por propietario y UUID y cotejar entrenamiento y ejercicio. 201 conserva `message` y `exerciseHistory` y añade resumen y versión. Sin extras en 2B/2C. Duplicado 409. |
+| DELETE `/exercise-history/:id` | Conservar 204 sin cuerpo y la autorización por propietario de TF-056. Incrementar versión y recalcular al leer sin alterar avances confirmados. No descartar una ejecución al borrar la última serie. |
+| GET `/workout-exercises/:id/history` y `/exercises/:id/history` | Conservar formato y UUID de los registros propios. No incluir notas en arrays de series ni en el catálogo. |
+| PATCH `/plans/:id/status` y DELETE `/plans/:id` | Preservar contratos, adaptar transiciones y borrado transaccional de dependencias. |
+
+**Resumen de sesión.** Incluir `workoutSessionId`, `sessionUuid`, `workoutId`, `cycleNumber`, `dayNumber`, `status`, `version`, `canWrite`, `startedAt`, `finishedAt`, `discardedAt`, `firstPerformedAt`, `lastPerformedAt`, `totalExercises`, `completedExercises` (IDs), `pendingExercises` (IDs), `registeredSetCount`, `pendingPlannedSets`, `progress`, `isCompleted`, `isFinished`, `advanced` y `advanceReason`. Fechas en ISO 8601 o null cuando no existan. Incluir `registeredSets` en la lectura completa y en el progreso compatible. Cierre y descarte devuelven `{session, planProgress}` con el siguiente día confirmado. No duplicar historiales completos en las respuestas de mutación.
+
+**Errores.** 400 para formato, tracking o validación inválidos. 401 para autenticación ausente o inválida. 403 para CSRF o permiso denegado. 404 para recursos ajenos. 409 con `{code,message}` para `ACTIVE_SESSION_EXISTS`, `SESSION_UUID_CONFLICT`, `SESSION_CLOSED`, `SESSION_VERSION_CONFLICT`, `DAY_MISMATCH`, `PLAN_NOT_ACTIVE`, `PARTIAL_CONFIRMATION_REQUIRED`, `EMPTY_SESSION`, `SESSION_NOT_EMPTY` o `SET_ALREADY_EXISTS`. Diferenciar el conflicto de identidad de TF-016. Solo incluir resumen propio en conflictos recuperables tras autorizar. Mantener errores ya publicados y añadir códigos de forma compatible. 500 controlado sin trazas, SQL ni texto de notas.
+
+**Compatibilidad de clientes.** Mantener los nombres públicos `session_uuid` en series y `sessionUuid` en progreso. Se descarta el inicio implícito. El cliente anterior supone avance al 100 % y no confirma cierres. Requiere actualización coordinada y renovación de pestañas antiguas antes de habilitar escrituras.
+
+**Fechas.** `startedAt` siempre presente. Sin series, `firstPerformedAt` y `lastPerformedAt` son null. Sin avance, `lastAdvancedAt` del plan es null. Documentar la nulabilidad en OpenAPI en 2B.
+
+**Reserva para bloques posteriores, sin implementación en 2B/2C.** GET `/plans/:id/sessions` con cursor opaco, límite 1–100 (20 por defecto) y `{items,nextCursor}` para historial propio. PATCH `/exercise-history/:id` para métricas y RPE con validación del registro resultante. PUT y DELETE `/workout-sessions/:sid/exercises/:workoutExerciseId/note` con texto validado para PUT (201/200) y 204 para DELETE. Versión requerida para correcciones nuevas mediante precondición documentada antes del bloque correspondiente. Incluir referencias anteriores agrupadas por entrenamiento en el bloque 6. No crear rutas para sustituciones o estadísticas avanzadas.
+
+#### 2A.5. Limpieza opcional de pruebas y migración propuesta
+
+**Alcance original de 2A.** Solo diseño. La implementación de 2B mantiene pendiente cualquier intervención sobre datos. Se prescinde de reconstruir sesiones, inferir avances o comparar el progreso de planes destinados a eliminación. No se ha comprobado el contenido de PostgreSQL. Si aparece actividad real, dudosa o que deba conservarse, detener el proceso y diseñar una migración conservadora con reconciliación de progreso. Esta excepción no se traslada a futuros clientes.
+
+1. **Autorización previa.** Presentar a Erik por separado el procedimiento exacto con destino inequívoco sin secretos, comandos, SQL, recuentos esperados, controles de parada y restauración. Diferenciar permisos de inspección, ensayo, limpieza y migración. Verificar entorno de desarrollo permitido, TLS, guardas de CLI, versión de esquema, FK, triggers y dependencias externas. Cualquier discrepancia bloquea el cambio.
+2. **Ensayo y respaldo.** Ensayar primero con datos sintéticos en PostgreSQL aislado. Para el eventual corte autorizado, detener escritores, obtener una copia protegida y verificar su restauración aislada antes de borrar. Registrar recuentos de las cuatro tablas y comprobar la integridad de las tablas protegidas mediante comparación interna sin exportar credenciales a informes.
+3. **Limpieza puntual de desarrollo.** Fuera de las migraciones, en una transacción con acceso exclusivo a las tablas afectadas, repetir las comprobaciones y eliminar solo las filas deportivas en orden hijo → padre, `exercise_history → workout_exercises → workouts → training_plans`. Sin CASCADE ni reinicio de secuencias. Verificar filas afectadas, cuatro recuentos finales a cero y conservación íntegra de `users` (administrador y todas las cuentas de prueba), `user_sessions`, `exercises` y `SequelizeMeta`. Ante diferencias revertir antes de confirmar. Mantener el servicio detenido.
+4. **Esquema versionado.** Conservar intactas las migraciones compartidas. En una nueva migración Sequelize transaccional, bloquear y exigir las cuatro tablas vacías antes del DDL. Abortar ante cualquier fila. Crear las claves de soporte, `workout_sessions`, vínculos obligatorios, restricciones e índices de 2A.2. Reservar notas para el bloque 5. Sin limpieza en up/down ni sincronización forzada. Verificar esquema, nuevas entradas de la CLI en `SequelizeMeta`, datos protegidos y compatibilidad de las versiones de API y cliente antes de reabrir.
+5. **Recuperación.** Un fallo de DDL revierte su transacción, pero la limpieza ya confirmada requiere restaurar la copia para recuperar registros. Verificar también el estado de la CLI. Ensayar down solo con tablas vacías y restaurar el esquema anterior, incluida la columna UUID y su unicidad. Si ya hay actividad nueva, congelar escrituras y reconciliarla antes de cualquier reversión. No sobrescribirla con una copia antigua.
+
+**Alpha privada.** Proponer una base independiente inicialmente vacía, con acceso, guardas y copias propios. Aplicar desde cero la cadena versionada validada, cargar el catálogo mediante el seed aprobado y provisionar el administrador de forma segura. No copiar cuentas, sesiones ni planes de desarrollo. No aplicar la limpieza de pruebas en Alpha. Confirmar destino y autorización de despliegue por separado.
+
+#### 2A.6. Secuencia propuesta
+
+**2B · Persistencia, dominio y API.** Implementación y pruebas locales en el apartado 2B. La salida requiere confirmar integridad, reintentos, concurrencia y conservación de las tablas protegidas en PostgreSQL aislado. La aprobación del diseño no autoriza ejecutar migraciones en desarrollo.
+
+**2C · Integración React.** Tras aceptar 2B, añadir tipos y servicio de sesiones sobre `api`, sin tocar `authApi`, interceptores, cookies ni almacenamiento. Adaptar Workout, WorkoutProgress, ExerciseCard, SetForm, Plan y WorkoutCard. Extraer diálogo accesible de confirmación, mantener el foco y mostrar avance y cumplimiento por separado. Inicio persistente y recuperación tras recarga incluso al 100 %. Guardas síncronas, indicadores de TF-067 y descarte de respuestas de otra vista, identidad o versión anterior. Si falta confirmación de una escritura, consultar la ejecución antes de ofrecer repetirla. Actualizar WORK-03 y LOAD-09 cuando el botón cambie de regla. Validar en conjunto sin anticipar extras, comentarios, sustituciones o motivación. Salida: recorrido completo comprobado, incluyendo cancelación y recuperación ante conflictos, con autorización separada para integración o despliegue.
+
+#### 2A.7. Plan de pruebas y criterios de salida
+
+| Área | Evidencia exigida en los bloques posteriores |
+|---|---|
+| Dominio | 0 %, parcial, 100 % abierto, huecos, números repetidos, extras simuladas que no completan huecos, serie con 0 % por ejercicios, cero series, notas simuladas, ciclos de tres y cuatro días y correcciones sin movimiento del cursor. |
+| Integridad SQL | PostgreSQL aislado. Comprobar SQLSTATE y nombre real: 23503 en las FK de plan, entrenamiento y detalle, 23505 en identidad, ejecución activa, avance y posición duplicados, 23514 en estado y fechas, 23502 en obligatorios y columna exacta. Incluir UUID iguales de dos propietarios y ejercicio de entrenamiento distinto dentro del mismo propietario. |
+| Migración | Instalación limpia y actualización desde las ocho migraciones con datos sintéticos. Probar rechazo con filas, limpieza separada, conservación de administrador, cuentas, sesiones y catálogo, fallo intermedio, restauración y ciclo up/down/up vacío. Comparar ambos esquemas finales. |
+| API y seguridad | Node Test y Supertest por ruta con A, B y admin. Casos propios y ajenos, UUID inválido, inyección de campos protegidos, sesión revocada, CSRF ausente o incorrecto, identidad esperada válida/ausente/distinta, versión caducada y errores sin filtraciones. Verificar cuerpo, código y ausencia de efectos laterales. |
+| Concurrencia | Dos conexiones y barreras deterministas para inicio simultáneo con UUID iguales y distintos, cierre doble, último día de ciclo, cierre contra alta, borrado, pausa o descarte, reintento tras pérdida de respuesta y fallo entre mutaciones. Comprobar una sola decisión de avance y fecha terminal estable, rollback íntegro y ausencia de huérfanos. |
+| React y regresión | Inicio y recarga sin series, confirmación parcial y cancelación, sesión completa aún abierta, descarte, estado del plan siguiente, foco, móvil, escritorio, ambos temas, respuesta tardía y conflicto entre pestañas. Mantener WORK y LOAD con aserciones adaptadas solo a decisiones aprobadas. Revalidar backend, Swagger, integración deportiva, autenticación real con entorno autorizado, lint, tipos y build. |
+
+**Pendientes.** Validar el corte coordinado, la recuperación y los índices en PostgreSQL. Aprobar por separado el límite futuro de notas y la política de extras. La intervención en desarrollo depende de evidencia previa, autorización de destino y recuperación ensayada.
+
+### TF-023 · Bloque 2B · Persistencia, dominio y API · 14/12/2026
+
+**Implementación local.** Erik aprobó 2A con inicio explícito obligatorio. El bloque 2B implementa el modelo y los contratos de 2A.1–2A.4 para sesiones y series planificadas. La migración `backend/migrations/20261214120000-create-workout-sessions.cjs` se ha aplicado únicamente en PostgreSQL desechable. Declara las claves compuestas, índices parciales y el trigger de transición, exige tablas deportivas vacías en ambos sentidos y reemplaza la copia del UUID en series. Las ocho migraciones compartidas se conservan. La API sigue exponiendo `session_uuid` desde la asociación. El UUID del cliente identifica un intento dentro del propietario. El ID interno identifica la ejecución en rutas y FK. Ninguno identifica una sesión de autenticación.
+
+- `WorkoutSession`, el dominio, el controlador y los validadores nuevos usan TypeScript. El servicio JavaScript coordina las asociaciones Sequelize existentes. Cada escritura deportiva toma primero el usuario y el plan. El inicio y el cierre revalidan el día. El estado terminal y el avance se guardan juntos. La protección SQL impide cambiar la decisión terminal y exige incrementar la versión en cada actualización. La API valida pertenencia, contenido y confirmación. Las lecturas de progreso usan una instantánea repetible.
+- POST `/api/workouts/:id/sessions` requiere `session_uuid`. GET `/api/workout-sessions/:workoutSessionId` devuelve detalle propio. POST sobre ese recurso con sufijos `/finish` y `/discard` exige `expectedVersion` como cadena decimal positiva de bigint y el booleano correspondiente. `confirmPartial` puede ser falso al 100 %. `confirmDiscard` debe ser verdadero. Repetir el mismo destino terminal devuelve el estado actual sin incrementar versión. Un plan incompleto al iniciar produce 409 `INVALID_PLAN`.
+- Registrar series requiere ejecución propia abierta y plan activo. Un UUID desconocido devuelve 404. Eliminar una serie propia en plan activo incrementa versión sin revertir avances. Eliminar un plan elimina también sus ejecuciones dentro de la transacción. Completar o abandonar un plan con ejecución abierta devuelve 409. Pausar la conserva. El resumen por día refleja el ciclo actual. El último cumplimiento se consulta por posiciones existentes, separado del cursor de avance. Medir el coste de esa consulta con historiales grandes.
+- **Compatibilidad.** Activar esquema, API y React de forma coordinada. El frontend previo a 2C carece de inicio y cierre persistentes. No habilitar escrituras con pestañas anteriores. Mantener TF-016, cookies, CSRF, cabecera opcional de identidad y aislamiento para admin. Las notas siguen reservadas al bloque 5 como prioridad alta. No hay extras ni edición histórica nueva. Resiliencia de red, timeout e idempotencia y motivación contextual siguen pendientes en tarjetas independientes antes de Alpha 0.1.
+
+#### 2B.1. Evidencia de integración aislada · 14/12/2026
+
+Desde `backend/`, sin cargar el .env real, con URL ficticia local sin servicio, `npm test` dio **113/113** (96 anteriores y 17 nuevas). `node --test tests/swagger.test.js` dio **6/6**, ya incluidas. `npm run typecheck`, comprobación sintáctica de los archivos de integración y `git diff --check` correctos. Las simulaciones de Sequelize verifican rutas, identidad, CSRF, revocación, inicio, recuperación, repetición de cierre parcial y guardas de migración. El dominio cubre huecos, ciclos de tres y cuatro días, cierres, versiones y descarte. Las 18 E2E simuladas pertenecen al bloque 1.
+
+**Resultado del ensayo autorizado.** 175/175 pruebas del repositorio superadas en tres ejecuciones independientes (113 ordinarias, 3 de sesiones y 59 deportivas). Swagger está incluido en las ordinarias. Se repitieron TypeScript y Swagger por separado. Sin fallos funcionales detectados y sin cambios de código ni de pruebas en esta validación.
+
+- PostgreSQL 18.6 en Docker Desktop Linux, con imagen local existente, puerto aleatorio solo en 127.0.0.1, almacenamiento temporal en memoria y credenciales ficticias de proceso. Se verificaron destino, usuario, nombre aleatorio y marca de base antes de migrar. No se consultó Neon ni se comprobó la versión exacta de su instancia. Docker sigue siendo opcional.
+- Las nueve migraciones se ejecutaron directamente con la interfaz Sequelize sobre esquema vacío. La novena superó up/down/up, incluida la recuperación de la columna anterior y la nueva FK obligatoria. Se cargaron 61 ejercicios. Las pruebas cubrieron rechazo del down con datos, FK, aislamiento de admin, cierre parcial y completo, descarte, pausa, reanudación, concurrencia, versión, rollback inducido y conservación del avance tras eliminar una serie.
+- Las 59 pruebas deportivas, incluidos subtests, verificaron también CSRF, propiedad, UUID compartido entre propietarios, altas simultáneas, duplicados, borrado y rollback de plan. La concurrencia probada no agota todos los órdenes de ejecución de 2A.7.
+- **Comprobaciones puntuales fuera del recuento**, ejecutadas en memoria sin añadir archivos. Se recorrieron ciclos completos de tres y cuatro días hasta ciclo 2, día 1. Dos inicios con el mismo UUID devolvieron 201 y 200 para la misma ejecución. Los cierres simultáneos coincidieron. Se verificaron 12 rechazos por SQLSTATE y restricción o columna, incluidos 23503 (cuatro FK compuestas), 23505 (UUID, abierta, avance y posición), 23514 (estado, fechas y transición) y 23502 (session_uuid). Al terminar quedaron cero usuarios, planes, ejecuciones y series, con los 61 ejercicios intactos.
+- Se comprobó la identidad del contenedor antes de detenerlo y su desaparición posterior. El almacenamiento temporal se retiró con él. La imagen preexistente conservó su ID. Sin intervención en desarrollo ni producción. No se ensayaron la CLI con SequelizeMeta, la restauración de copias ni el procedimiento 2B.2.
+
+**Reproducción del ensayo.** No ejecutar el comando general de integración contra desarrollo. Para repetirlo, aprovisionar en un clúster local desechable una base nueva sin tablas llamada `tf023_<32 hex minúsculas aleatorias>` con comentario de base `disposable:<nombre completo>`. Usar entorno de proceso aislado, `NODE_ENV=test`, `TF023_DISPOSABLE` igual al nombre, `DOTENV_CONFIG_PATH` apuntando a un archivo inexistente, secreto JWT efímero de pruebas y `DATABASE_URL` exclusiva de ese destino en 127.0.0.1 sin parámetros. El verificador contrasta nombre, host y marca interna antes de escribir. No reutilizar credenciales reales.
+
+1. Desde backend ejecutar `node --test tests/workout-session.postgres.js` solo en ese entorno. Aplica las migraciones por interfaz Sequelize en orden, comprueba down/up vacío y carga catálogo de ensayo. Prueba conflictos de FK, aislamiento, pausa, avance, competición entre escrituras y rollback inducido. Al fallar el montaje descartar el entorno y repetir en uno nuevo. Este ensayo directo no verifica el registro de la CLI en SequelizeMeta.
+2. Tras éxito y con las mismas guardas, ejecutar `node --test --test-concurrency=1 tests/integration/sports.integration.js tests/integration/sports-concurrency.integration.js`. Las pruebas de TF-056 ahora abren la ejecución del día 1 antes de registrar series. Comprobar los casos de 2A.7 pendientes, la migración por CLI y la recuperación del respaldo en un destino expresamente aprobado antes del corte. No desactivar las guardas de desarrollo de la CLI.
+
+#### 2B.2. Procedimiento de desarrollo pendiente de autorización expresa
+
+**No ejecutado.** Aplicable una sola vez a los datos deportivos de prueba confirmados por Erik. No usar en Alpha ni producción. Requiere herramientas PostgreSQL, un servicio local de conexión protegido `tf023_dev` con TLS verify-full para el destino aprobado y otro `tf023_restore` para una base vacía aislada. Son nombres propuestos. No registrar secretos. Comprobar previamente que CLI y servicio apuntan al mismo desarrollo permitido. Detener todos los escritores y mantenerlos detenidos hasta el final.
+
+1. En backend revisar `npm run db:status` (previsión de ocho aplicadas y pendientes la novena y la décima, detenerse si difiere). Con `psql -X -v ON_ERROR_STOP=1 "service=tf023_dev"` verificar destino y esquema. Registrar solo recuentos y nombres de migración. Revisar todas las FK entrantes y triggers de usuario. Parar ante extensiones del esquema, actividad no confirmada de prueba, destino incierto o recuentos sin aprobar. Presentar los cuatro recuentos a Erik antes de autorizar su eliminación.
+
+```sql
+SELECT current_database(), current_schema(), inet_server_addr();
+SELECT name FROM public."SequelizeMeta" ORDER BY name;
+SELECT conrelid::regclass, confrelid::regclass, pg_get_constraintdef(oid)
+FROM pg_constraint WHERE contype='f' AND confrelid IN
+ ('public.training_plans'::regclass,'public.workouts'::regclass,
+  'public.workout_exercises'::regclass,'public.exercise_history'::regclass);
+SELECT tgrelid::regclass, tgname FROM pg_trigger WHERE NOT tgisinternal;
+SELECT (SELECT count(*) FROM public.exercise_history) AS series,
+       (SELECT count(*) FROM public.workout_exercises) AS ejercicios,
+       (SELECT count(*) FROM public.workouts) AS dias,
+       (SELECT count(*) FROM public.training_plans) AS planes,
+       (SELECT count(*) FROM public.users) AS cuentas,
+       (SELECT count(*) FROM public.users WHERE role='admin') AS administradores,
+       (SELECT count(*) FROM public.user_sessions) AS sesiones_auth,
+       (SELECT count(*) FROM public.exercises) AS catalogo;
+```
+
+2. Desde Git Bash definir `BACKUP` como ruta nueva protegida fuera del repositorio. Exigir éxito de cada comando. No sobrescribir copias. Restaurar únicamente en el destino vacío verificado y aislado. Repetir inventario y comparar con origen. Proteger y retirar la copia de ensayo según el plazo autorizado.
+
+```bash
+test -n "$BACKUP" && test ! -e "$BACKUP" &&
+pg_dump --format=custom --file="$BACKUP" --dbname="service=tf023_dev" &&
+pg_restore --list "$BACKUP" >/dev/null &&
+pg_restore --exit-on-error --single-transaction --no-owner --no-acl --dbname="service=tf023_restore" "$BACKUP"
+```
+
+3. Solo tras validar la restauración y autorizar los recuentos, en una sesión interactiva nueva de psql de desarrollo con ON_ERROR_STOP ejecutar el siguiente bloque. Introducir exclusivamente los enteros aprobados. No imprimir filas de las tablas protegidas. Un error obliga a ROLLBACK y revisión.
+
+```sql
+\prompt 'Series aprobadas ' n_series
+\prompt 'Ejercicios programados aprobados ' n_ejercicios
+\prompt 'Entrenamientos aprobados ' n_dias
+\prompt 'Planes aprobados ' n_planes
+BEGIN;
+SET LOCAL lock_timeout = '5s';
+SET LOCAL search_path = public, pg_catalog;
+LOCK TABLE users, user_sessions, exercises, "SequelizeMeta" IN SHARE MODE;
+LOCK TABLE training_plans, workouts, workout_exercises, exercise_history IN ACCESS EXCLUSIVE MODE;
+SELECT 1 / ((current_database()='trainflow'
+ AND (SELECT count(*) FROM "SequelizeMeta")=8
+ AND (SELECT count(*) FROM exercise_history)=:'n_series'::bigint
+ AND (SELECT count(*) FROM workout_exercises)=:'n_ejercicios'::bigint
+ AND (SELECT count(*) FROM workouts)=:'n_dias'::bigint
+ AND (SELECT count(*) FROM training_plans)=:'n_planes'::bigint)::int);
+DELETE FROM exercise_history;
+DELETE FROM workout_exercises;
+DELETE FROM workouts;
+DELETE FROM training_plans;
+SELECT 1 / ((NOT EXISTS (SELECT FROM exercise_history)
+ AND NOT EXISTS (SELECT FROM workout_exercises)
+ AND NOT EXISTS (SELECT FROM workouts)
+ AND NOT EXISTS (SELECT FROM training_plans))::int);
+```
+
+4. Comparar cada DELETE con lo aprobado y repetir inventario dentro de la transacción. Confirmar que no hay cascadas ni triggers inesperados y que las tablas protegidas permanecen intactas. Si hay dudas ejecutar `ROLLBACK;`. Solo con todas las condiciones satisfechas y permiso de confirmación ejecutar `COMMIT;`. La limpieza no forma parte del up/down.
+5. Con autorización de migración ejecutar desde backend `npm run db:status && npm run db:migrate && npm run db:status`. Exigir diez aplicadas, cero pendientes. Repetir inventario, verificar que solo se añadieron la novena y décima entradas, comprobar `\d+ public.exercise_session_notes`, `\d+ public.workout_sessions`, `\d+ public.exercise_history`, restricciones, índices y trigger. Verificar cuentas, roles, sesiones de autenticación y catálogo contra la copia mediante comparación interna sin revelar filas. No reabrir el cliente antiguo.
+6. Si falla el DDL comprobar transacción y metadatos antes de actuar. Comprobar primero si consta aplicada la décima. Con las tablas deportivas vacías y permiso específico por paso, revertir la última aplicada, primero la décima si existe y después la novena, comprobando el estado entre pasos mediante `npm run db:rollback && npm run db:status`. El down no recupera datos. Para recuperar la situación previa usar la copia restaurada y verificada en destino nuevo, restituir permisos y validar antes de autorizar el cambio de conexión y la versión previa. Si existen nuevas escrituras, detener y reconciliar antes de revertir.
+
+**Aprobación.** Erik aprobó 2B tras el ensayo de PostgreSQL aislado y autorizó exclusivamente 2C. Siguen sin autorizarse el procedimiento 2B.2 y la integración Git.
+
+### TF-023 · Bloque 2C · Integración React · 14/12/2026
+
+**Implementado localmente.** El nuevo servicio TypeScript `workout-session.service.ts` usa el cliente `api` de TF-016. `Workout` separa la vista por usuario y entrenamiento. `useWorkoutExecution` coordina inicio explícito, registro, consulta y cierre. El UUID del intento se conserva ante una respuesta perdida. La recarga recupera la ejecución por estado incluso sin series o al 100 %. Una ejecución pausada se puede consultar y queda bloqueada para escrituras. No se modificaron backend, autenticación, Axios ni dependencias.
+
+- **Cumplimiento y avance.** La barra persistente de `WorkoutProgress` mantiene la acción de finalizar debajo del Header. En móvil se apila y en escritorio comparte fila. El 100 % sigue abierto hasta la acción expresa. `FinishWorkoutDialog.tsx` usa diálogo modal nativo, foco inicial en continuar, cancelación por Escape y retorno del foco. Muestra cumplimiento real, número de series y nombres pendientes. Con series permite confirmar el cierre parcial incluso al 0 %. Sin series ofrece descarte confirmado y mantiene el día pendiente. La futura excepción para notas corresponde al bloque 5.
+- **Datos y concurrencia.** `ExerciseCard` y `SetForm` consumen las series del resumen del servidor. Se obtiene la primera posición planificada libre. Cada formulario mantiene sus valores y su guarda de envío. Puede haber guardados independientes, pero el cierre requiere que todos hayan terminado. Se valida la identidad de la ejecución y se descartan respuestas de vistas abandonadas y versiones inferiores. La versión decimal del servidor se envía como `expectedVersion` en cierre y descarte. Ante `SESSION_VERSION_CONFLICT` se actualiza el detalle y el usuario vuelve a decidir.
+- **Resultado incierto.** Consultar el progreso tras perder el inicio o el detalle por ID tras perder un guardado, cierre o descarte. No repetir automáticamente escrituras. Si falla la comprobación, bloquear nuevas escrituras y ofrecer «Consultar estado». Si se confirma el estado terminal, volver al plan. Esta reconciliación local no sustituye la futura estrategia transversal de timeout e idempotencia. Una lectura no garantiza que una operación todavía en tránsito haya terminado.
+- **Plan.** `Plan` consume una sola vez el avance devuelto por el cierre si coincide el plan activo. Ante error posterior solo reintenta consultas. `WorkoutCard` diferencia pendiente, en curso, 100 % pendiente de finalizar, cierre parcial con porcentaje y cumplimiento completo. El avance del ciclo se muestra por días avanzados. Las consultas de montaje evitan peticiones duplicadas al descartarse un efecto antes de iniciarlo.
+
+#### 2C.1. Evidencias y límites
+
+- Chrome instalado, Playwright con API simulada y un trabajador. `npm run test:e2e -- e2e/workout.spec.ts e2e/loading.spec.ts --reporter=list --max-failures=2` desde frontend, **33/33 en una ejecución de 51,3 s**. Incluye 15 LOAD y 18 casos WORK. WORK-03 y LOAD-09 reflejan la disponibilidad del cierre antes del 100 %. Se adaptaron las respuestas simuladas al inicio explícito y a los resúmenes versionados.
+- WORK-01 a WORK-08, WORK-19 a WORK-22 y WORK-24 cubren barra a 320/360 px y escritorio, temas, teclado, recarga, pausa simulada, inicios simultáneos o perdidos, día desactualizado, cierre al 100 %, cierre parcial con y sin ejercicios completos, cancelación, descarte, fallos de lectura y escritura, versiones, respuestas invertidas y tras navegación, operaciones pendientes, doble cierre y cambio de ciclo. Algunos identificadores tienen variantes. No se suman ejecuciones parciales previas.
+- ESLint, TypeScript frontend, comprobación estricta de los tres archivos E2E y `git diff --check` correctos. Para E2E se resolvió la ausencia local de tipos Node indicando `--typeRoots ../backend/node_modules/@types --types node` con el compilador del frontend, sin instalar dependencias. Compilación Vite 8.4.1 correcta mediante su API con `envDir: false` y URL de prueba `/api`. El puerto 5173 ya estaba ocupado por el frontend de esta rama. Se comprobó el módulo servido y se reutilizó el servidor sin detenerlo.
+- Las pruebas de navegador simulan la API. No se ejecutaron autenticación real ni el recorrido completo React → Express → PostgreSQL en 2C. Los 175/175 y las 12 comprobaciones SQL corresponden al bloque 2B aprobado. Para futuras pruebas reales usar exclusivamente un entorno nuevo desechable y verificado según 2B.1. Sin acceso a Neon. Pendientes la revisión visual personal, otros navegadores y lectores de pantalla, y condiciones de carrera adicionales.
+
+**Continuidad.** Erik validó técnicamente 2C. Sigue pendiente el recorrido integrado real de React, Express y PostgreSQL.
+
+### TF-023 · Bloque 3 · Series adicionales · 14/12/2026
+
+**Trabajo de Erik.** Implementó manualmente la regla de diez adicionales en el dominio, servicio y controlador de entrenamiento, además del formulario y estilos en SetForm. El botón «Añadir serie» aparece tras completar la prescripción. Las filas Extra y el contador independiente distinguen el volumen adicional. Se conserva el RPE obligatorio. Solo las posiciones planificadas determinan el porcentaje, aunque todas cuentan para el cierre.
+
+**Cierre de Codex.** Se comprobó la primera posición libre también para las planificadas bajo los bloqueos existentes. El servicio conserva propietario, transacción, unicidad y versión. Swagger documenta 400 EXTRA_SET_LIMIT_REACHED y 409 PLANNED_SETS_INCOMPLETE, INVALID_EXTRA_SET_NUMBER y SET_ALREADY_EXISTS. El formulario mantiene la posición adicional elegida. Tras un conflicto se consulta la ejecución, se informa del duplicado y se conservan los valores para una apertura expresa. No se convierte automáticamente un envío en la siguiente serie. Sin dependencias ni migraciones nuevas.
+
+**Validación específica, 55/55 en cuatro ejecuciones independientes.**
+
+- 20/20 de sesiones y Swagger (13 y 7 respectivamente). TypeScript backend correcto.
+- PostgreSQL 18.6 temporal en Docker con las guardas de 2B.1, nueve migraciones existentes y catálogo de ensayo. 4/4 en workout-session.postgres.js y 11/11 de integración deportiva seleccionada, incluidos subtests. Probados primera y décima adicionales, rechazo de la undécima, huecos planificados y adicionales preparados mediante la ruta existente, duplicados concurrentes, RPE, pausa, cierre, versión y porcentaje. Contenedor eliminado y retirada verificada.
+- Chrome con API simulada, 20/20 en 37,5 s. WORK-03, 05, 06, 09, 10, 11, 19, 20, 21 y LOAD-09/10, incluidas variantes. Recarga, diez extras, cierre, cancelación sin HTTP, error con valores conservados, conflicto de otra pestaña simulado y los ocho tipos de registro. ESLint, TypeScript frontend y E2E estricto, build Vite sin cargar .env y git diff --check correctos.
+
+**Límites y continuidad.** La concurrencia real se probó en la API aislada. El recorrido completo desde React con PostgreSQL y la regresión integral siguen para el bloque 7. Pendientes CLI y SequelizeMeta, respaldo y limpieza y migración controladas de Neon, motivación contextual, resiliencia de red e idempotencia y despliegue Alpha privado. Erik aprobó el bloque 3 tras las 55/55 pruebas específicas.
+
+### TF-023 · Bloque 4 · Edición y eliminación de series · 14/12/2026
+
+**Implementación local autorizada.** Aplica a posiciones planificadas y adicionales. El controlador y servicio comparten la comprobación de propiedad y la transacción para corregir series. Bloqueos por usuario, plan, entrenamiento, ejecución, ejercicio programado y registro. Se mantienen los controles de TF-016, CSRF, identidad esperada y aislamiento incluso para administradores. Sin cambios de esquema ni dependencias.
+
+- PATCH `/api/exercise-history/:id?expectedVersion=…` exige versión decimal positiva y plan y ejecución activos. Cuerpo parcial no vacío con números compatibles con el tipo de registro y/o RPE. Se valida el resultado conservando los valores omitidos. Se rechazan identificadores, propiedad, número, ejecución, campos ajenos, nulos y precisión incompatible. Devuelve 200 con serie y resumen. Una edición sin cambios no aumenta la versión.
+- DELETE sobre la misma ruta mantiene el 204 sin cuerpo y su permiso histórico anterior en plan activo. La versión es opcional por compatibilidad y React siempre la envía. Cada cambio efectivo incrementa la versión una vez. Los huecos se recuperan sin renumerar. Se recalcula el cumplimiento al consultar sin deshacer avances ni reabrir sesiones terminales.
+- En la ejecución abierta se ofrecen Pencil y Trash2. Diálogo nativo independiente, cancelación, confirmación de borrado, foco, indicadores, bloqueo de operaciones incompatibles y conservación del borrador. El alta mantiene los minutos y la edición usa segundos explícitos para preservar la precisión almacenada. Ante versión obsoleta se muestran los valores actuales antes de otra confirmación. Tras DELETE o una respuesta incierta se consulta la ejecución. Si falla la lectura se ofrece repetir solo la consulta.
+
+**Validación específica.** 61/61 en cuatro ejecuciones, sin sumar repeticiones de desarrollo.
+
+| Ejecución | Resultado |
+|---|---|
+| Sesiones y Swagger | 21/21, incluidas 8 de Swagger |
+| PostgreSQL desechable, workout-session.postgres.js | 5/5, incluidas correcciones, concurrencia, aislamiento, pausa y avance terminal |
+| Integración deportiva seleccionada | 11/11 con subpruebas de historial, eliminación y rollback |
+| Playwright en Chrome, API simulada | 24/24 en 46,6 s. WORK-03, 05, 06, 09 a 14, 19 a 21 y LOAD-09/10, con ocho tipos de registro y respuestas perdidas |
+
+PostgreSQL 18.6 temporal en memoria con las guardas de 2B.1. Contenedor eliminado y retirada verificada. TypeScript backend y frontend, tipos estrictos de E2E, ESLint frontend, build Vite sin cargar .env y git diff --check correctos. En el primer ensayo Vite no sirvió la importación del portal. Se separaron los formularios como hermanos y se corrigió una coma residual antes del ensayo satisfactorio.
+
+**Continuidad.** Erik aprobó el bloque 4 y autorizó el bloque 5. No se habilitó edición histórica. El recorrido React → Express → PostgreSQL y la regresión integral siguen para el bloque 7. Siguen pendientes los requisitos de preparación de Alpha indicados en el bloque 3.
+
+### TF-023 · Bloque 5 · Comentarios personales · 14/12/2026
+
+**Implementación local autorizada.** Décima migración `20261214180000-create-exercise-session-notes.cjs` conforme al diseño 2A. Una nota por ejecución y ejercicio programado. Dos FK compuestas comprueban el entrenamiento común. El propietario procede de la ejecución. La asociación `sessionNotes` evita colisionar con las instrucciones `WorkoutExercise.notes`. Borrar una serie conserva la nota. El borrado transaccional del plan elimina sus notas antes que las ejecuciones. La reversión de la décima se detiene si quedan comentarios.
+
+**Contrato.** PUT y DELETE en `/api/workout-sessions/:workoutSessionId/exercises/:workoutExerciseId/note?expectedVersion=…`. Propiedad, identidad esperada de TF-016, cookies y CSRF. Solo ejecución y plan activos. Bloqueos en orden usuario, plan, entrenamiento, ejecución, ejercicio y nota. PUT admite únicamente `comment`, texto plano de 1 a 1000 puntos de código tras normalizar saltos a LF, con contenido no blanco. Devuelve la sesión (201 al crear, 200 al actualizar). Solo cambia la versión ante cambios efectivos. DELETE devuelve 204 y React consulta la versión. Los errores de cuerpo no reflejan el texto y Morgan omite esta ruta.
+
+**Experiencia.** Mis comentarios bajo las series, contador, guardado explícito, confirmaciones, conservación del borrador y consulta ante respuestas inciertas. Los borradores en memoria bloquean la finalización y se avisa al seguir enlaces, cerrar sesión, recargar o cerrar la página o recorrer el historial cuando el navegador permite cancelar la navegación. No se garantiza recuperación tras cierre forzado, revocación ni navegación no cancelable. Las notas se incluyen en el resumen de ejecución. Historial consulta el progreso de cada día a demanda y agrupa por ejecución, sin peticiones por ejercicio. El porcentaje sigue dependiendo de las series planificadas. Una ejecución solo con notas exige cierre parcial confirmado, conserva el día y no se puede descartar.
+
+**Evidencia específica.** 65/65 casos en ejecuciones separadas, sin sumar repeticiones.
+
+- 22/22 de sesiones y Swagger, incluidas 9 de Swagger.
+- 6/6 en PostgreSQL 18.6 temporal con las guardas de 2B.1. Contenedor eliminado y retirada verificada. Diez migraciones mediante interfaz Sequelize, reversión y reaplicación de la décima y novena en orden de dependencia. El caso de notas se amplió y repitió correctamente. Incluye autorización, CSRF, restricciones SQL, Unicode, concurrencia, pausa, cierre sin avance, nueva ejecución, conservación al borrar series y limpieza al eliminar el plan.
+- 37/37 en Chrome con API simulada (WORK y LOAD-09, 11 y 12). Repetición específica 5/5 tras ampliar los avisos de navegación. ESLint frontend, TypeScript de ambos proyectos y E2E estricto, build Vite sin cargar .env y git diff --check correctos.
+
+**Continuidad.** Pendiente de aprobación de Erik. Sin migrar desarrollo ni producción. Pendientes CLI y SequelizeMeta, recorrido integrado React → Express → PostgreSQL y regresión integral en el bloque 7. El historial reutiliza la lectura de ejecuciones del día sin paginación. Revisar volumen antes de escalar.
+
+### TF-023 · Bloque 6 · Referencias de entrenamientos anteriores · 15/12/2026
+
+**Implementación local autorizada.** GET `/api/workouts/:id/references` con sesión autenticada, comprobación de identidad esperada de TF-016 y respuesta privada sin caché. Un entrenamiento ajeno o inexistente devuelve 404. El historial global existente sigue disponible. El nuevo recurso permite consultar y reintentar las referencias de toda la vista independientemente del registro en curso.
+
+**Selección.** Una sentencia SQL parametrizada obtiene el entrenamiento propio y sus ejercicios de catálogo. Considera únicamente ejecuciones finalizadas del mismo propietario en cualquier plan. Por cada ejercicio, selecciona por fecha de cierre la última ejecución con series y, por separado, la última con comentario. Desempata por UUID de ejecución y, entre comentarios de la misma ejecución, por actualización e identificador. Ordena las series por ejercicio programado y número. Clasifica las adicionales respecto de la prescripción original. El mapa omite ejercicios sin referencias y admite comentarios sin series. Sin nuevas tablas ni migraciones.
+
+**Interfaz.** `PreviousWorkout.tsx` muestra Último entrenamiento en un desplegable nativo antes del registro actual. Expone las fechas de cierre de cada referencia, métricas disponibles, RPE y texto plano. No rellena los controles actuales. Una sola carga agrupada con indicador y reintento sustituye las lecturas por tarjeta de TF-067. Una respuesta tardía de otra vista se ignora. Las referencias permanecen estables hasta volver a abrir la vista.
+
+**Validación específica.** 44/44 en tres suites independientes, sin contar reintentos.
+
+- Sesiones y Swagger 23/23, incluidas 10 de Swagger.
+- PostgreSQL 18.6 temporal 7/7 con las diez migraciones y guardas de 2B.1. Comprobados vacío, descarte, ejecución activa, cierres sucesivos, planes distintos, adicionales, comentario sin series, fechas independientes, identidad y aislamiento entre usuarios. Caso ampliado y repetido para verificar la selección tras el cierre de la ejecución actual. Contenedor eliminado y retirada verificada.
+- Chrome con API simulada 14/14 en 37 s. WORK-01, 03, 09, 12, 13, 15, 16, 17 y 20, LOAD-07 a 10 y 13. WORK-17 verifica teclado, 320 px y una consulta para tres tarjetas incluso tras registrar dos series. Se corrigieron los datos simulados de LOAD-13 y la comprobación de la propiedad nativa value del progreso en WORK-17 antes del pase satisfactorio.
+- TypeScript backend y frontend, tipos E2E estrictos, ESLint frontend, build Vite sin cargar .env y git diff --check correctos.
+
+**Límites.** Sin mediciones de rendimiento sobre historiales comerciales. Quedan pendientes el recorrido completo React → Express → PostgreSQL y la regresión integral. Desarrollo y producción siguen sin migrar.
+
+### Validación final de TF-023 · 15/12/2026
+
+**Procedencia.** Codex documentó ensayos parciales por bloque, entre ellos 175/175 en 2B.1 y 44/44 en el bloque 6. Tras la interrupción, Erik y ChatGPT completaron las comprobaciones pendientes y comunicaron el balance consolidado. No se dispone de un desglose por ejecutor de cada caso. Los ensayos históricos y reintentos no se suman al balance. Esta revisión documental no ejecutó suites.
+
+| Suite | Superadas |
+|---|---:|
+| Backend ordinario | 118/118 |
+| Integración PostgreSQL | 89/89 |
+| Sesiones deportivas | 7/7 |
+| Playwright con autenticación real | 9/9 |
+| Playwright WORK y LOAD con API simulada | 50/50 |
+| **Acumulado en ejecuciones independientes** | **273/273** |
+
+Erik y ChatGPT confirmaron ESLint, TypeScript de backend y frontend, build frontend y `git diff --check` correctos. Sequelize CLI aplicó diez migraciones. Se importaron y verificaron 61 ejercicios.
+
+**Incidencias resueltas.** Se conservó la condición del interceptor `config.url === "/auth/me" && config._expectedUserId === null && !hasCsrfCookie()` para evitar renovar una sesión inexistente. Autenticación real pasó en dos ejecuciones (7 + 2). Las dos últimas pruebas pasaron tras reiniciar Express. El límite de peticiones es una causa probable, sin HTTP 429 que lo confirme. En WORK-02 se corrigió manualmente el selector ambiguo de «Último entrenamiento» mediante `filter({ has: last })` sobre el artículo del octavo ejercicio. Pasó conservando la exigencia de foco.
+
+**Recorrido manual de Erik.** React (5273) → Express (3101) → PostgreSQL Docker (55432), con marca de seguridad en la base desechable, dos usuarios ficticios y sin operaciones contra Neon. Erik verificó registro y autenticación, generación de planes, inicio persistente, series planificadas y adicionales, edición, eliminación, comentarios y persistencia tras recargar. Comprobó cierre parcial con confirmación, cierre completo, avance entre días y avance de ciclo observado manualmente, historial y referencias anteriores. El segundo usuario no vio el historial del primero. Esta observación acredita aislamiento visual en ese recorrido.
+
+**Respaldo manual.** Se restauró con `pg_restore` un respaldo de 51 KB creado con `pg_dump` en una segunda base desechable, sin errores. Se compararon recuentos, sin cotejar cada campo.
+
+| Tabla | Origen | Destino |
+|---|---:|---:|
+| users | 2 | 2 |
+| exercises | 61 | 61 |
+| training_plans | 1 | 1 |
+| workouts | 3 | 3 |
+| workout_exercises | 29 | 29 |
+| workout_sessions | 2 | 2 |
+| exercise_history | 22 | 22 |
+| exercise_session_notes | 1 | 1 |
+| user_sessions | 14 | 14 |
+| SequelizeMeta | 10 | 10 |
+
+**Flujo implementado.** El [README](../README.md#flujo-de-la-sesión-deportiva) recoge responsabilidades y el catálogo de rutas. El diseño 2A es histórico. La API actual consulta referencias mediante `GET /api/workouts/:id/references`. La ruta paginada de sesiones por plan reservada en 2A sigue fuera del contrato implementado.
+
+**Roadmap pendiente.** Mantener separadas la motivación contextual mediante mensajes temporales y la resiliencia de red, timeout e idempotencia. Antes de la Alpha 0.1 privada quedan la auditoría previa al despliegue y la migración controlada de Neon, con decisión expresa sobre datos existentes según 2B.2. Sustitución de ejercicios y estadísticas avanzadas siguen aplazadas.
+
+### Motivación contextual · Tarjeta independiente pendiente de creación
+
+Prioridad alta antes del despliegue de la Alpha 0.1 privada. Componente reutilizable en TypeScript para mensajes variados según el evento, únicamente tras confirmación del backend al registrar series, completar ejercicios o finalizar entrenamientos. Duración aproximada de dos segundos durante las series y tres al finalizar el entrenamiento. Desaparición automática con transición suave y recuperación del estado visual habitual. Respetar ambos temas y movimiento reducido. No bloquear la interacción, acumular mensajes ni repetirlos por recargas o respuestas obsoletas. Sin sonido ni vibración por defecto, sin tablas ni peticiones HTTP adicionales. Solo se documenta el requisito.
 
 ### Continuación y mejoras pendientes
 
-- Tras TF-067, TF-057 (perfil y fotografía opcional) y TF-023 (historial y personalización). TF-061 definirá restricciones Free/Premium y modo demo.
+- Mantener TF-057 (perfil, menú avanzado y fotografía opcional) en el roadmap tras priorizar TF-023. TF-061 definirá restricciones Free/Premium y modo demo.
 - TF-063 debe comprobar cookies entre dominios, CORS, SameSite, acceso de Axios a la cookie CSRF y disponibilidad en producción. Evaluar cron-job.org con `GET /api/health` para reducir arranques en frío de Render, sujeto a condiciones y cuotas. No hay decisión de activarlo.
 - TF-066 abarca mantenimiento, auditoría de dependencias y futura actualización compatible de TypeScript. La ampliación de indicadores corresponde a TF-067. Revisar en TF-066 si se necesita conservar `react-loader-spinner`.
 - Revisar transversalmente validación de entradas, centralización de las reglas de correo y pruebas de seguridad. Mantener por ahora el límite de 255 caracteres.

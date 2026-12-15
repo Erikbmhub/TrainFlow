@@ -1,3 +1,4 @@
+import { SportError } from "../services/workout-session.domain.ts";
 // ======================================================
 // BLOQUE 1: IMPORTACIONES
 // ======================================================
@@ -142,6 +143,7 @@ const updatePlanStatus = async (req, res) => {
       plan,
     });
   } catch (error) {
+    if (error instanceof SportError) return res.status(error.status).json({ code: error.code, message: error.message });
     // Gestionamos los planes inexistentes o que no pertenecen al usuario.
     if (error.message === "Plan de entrenamiento no encontrado.") {
       return res.status(404).json({

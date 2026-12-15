@@ -1,5 +1,7 @@
 # TrainFlow
 
+**Versión documental 1.0 · 15/12/2026**
+
 Your training. Your progress.
 [Abrir TrainFlow — Demo en producción](https://trainflow-vs1r.onrender.com)
 Aplicación web Full Stack para generar planes de fuerza y entrenamiento híbrido, registrar el rendimiento deportivo, consultar información detallada de los ejercicios y seguir la evolución por ciclos.
@@ -25,8 +27,8 @@ Desde TF-016, React recupera la sesión al recargar, renueva el acceso y protege
 | Entorno | Alcance |
 | --- | --- |
 | Producción (main) | Demo deportiva compartida, sin autenticación. |
-| Desarrollo (`develop` local) | TF-016 integrada mediante PR #34 (`316e476`). |
-| `feature/TF-067-indicadores-carga` | TF-067 validada funcionalmente, pendiente de integración y cierre en Trello. |
+| Desarrollo (`develop`) | TF-016 y TF-067 integradas mediante PR #34 y #35. |
+| `feature/TF-023-mejoras-entrenamiento` | Sesiones deportivas validadas localmente, pendientes de aprobación final e integración. Neon sigue sin migrar a TF-023. |
 
 ## Documentación del proyecto
 
@@ -69,9 +71,11 @@ Si el servidor confirmó el cambio y falla la consulta posterior, usa **Reintent
 
 - Registro de series con peso, repeticiones, tiempo o distancia según el ejercicio.
 - RPE obligatorio (esfuerzo percibido de 1 a 10).
-- Recuperación de sesiones pendientes.
-- Consulta de registros de la última sesión.
-- Historial de planes y seguimiento del progreso.
+- En TF-023, inicia explícitamente el entrenamiento. Puedes recargar y retomar la ejecución abierta.
+- El progreso cuenta series planificadas confirmadas. Tras completarlas puedes añadir hasta diez más por ejercicio sin aumentar el porcentaje.
+- Corrige o elimina series y guarda un comentario privado debajo de cada ejercicio. Las referencias muestran las últimas series y el último comentario de entrenamientos propios finalizados, cada uno con su fecha.
+- Finaliza al completar la sesión o confirma el cierre parcial. Si hay series, el cierre avanza al siguiente día o ciclo. Con solo comentarios se conserva el texto sin avanzar. Si la ejecución está vacía, puedes descartarla con confirmación.
+- Consulta el historial desde tu cuenta. Eliminar una serie histórica conserva los avances anteriores.
 
 ### Catálogo y detalle de ejercicios
 
@@ -182,6 +186,13 @@ flowchart LR
 | docs/ | Contrato OpenAPI. |
 
 Las migraciones, seeders y pruebas se mantienen en el backend. El frontend no accede directamente a PostgreSQL: consume la API mediante sus servicios.
+
+### Flujo de la sesión deportiva
+
+1. React coordina inicio, recuperación, progreso y cierre mediante `useWorkoutExecution.ts`. El cliente `workout-session.service.ts` comunica las acciones a Express. Ante una respuesta incierta se consulta el estado antes de repetir una escritura.
+2. `workout.routes.js` aplica autenticación, CSRF en escrituras y validación. `workout-session.controller.ts` traduce las solicitudes y respuestas HTTP. El servidor obtiene el propietario de `req.user.id`.
+3. `workout-session.service.js` coordina transacciones, propiedad, versión y referencias. `workout-session.domain.ts` calcula progreso, cierre y avance. `workout.service.js` gestiona las series. React envía versión al editar y borrar. La edición requiere ejecución abierta y plan activo.
+4. PostgreSQL permite una ejecución activa por plan. Completar las series no cierra automáticamente el entrenamiento. El cierre registra el avance una sola vez por plan, ciclo y entrenamiento. Cerrar la sesión de autenticación deja intacta la ejecución deportiva.
 
 ## Gestión del catálogo de ejercicios
 
@@ -362,13 +373,13 @@ El navegador carga la imagen como recurso estático y los vídeos se consultan m
 
 ## Modelo entidad-relación
 
-### Esquema de desarrollo
+### Esquema local de TF-023 · ER v2
 
 ![Relaciones entre usuarios, sesiones y datos deportivos](docs/images/er-diagram.svg)
 
 ### Relaciones y claves
 
-7 tablas de negocio · 7 claves primarias UUID · 6 relaciones de uno a muchos.
+9 tablas de negocio · 9 claves primarias UUID · 11 relaciones de uno a muchos.
 ```mermaid
 erDiagram
     USERS ||--o{ USER_SESSIONS : mantiene
@@ -382,6 +393,11 @@ erDiagram
     WORKOUTS ||--o{ WORKOUT_EXERCISES : programa
     EXERCISES ||--o{ WORKOUT_EXERCISES : referencia
     WORKOUT_EXERCISES ||--o{ EXERCISE_HISTORY : registra
+    TRAINING_PLANS ||--o{ WORKOUT_SESSIONS : delimita
+    WORKOUTS ||--o{ WORKOUT_SESSIONS : ejecuta
+    WORKOUT_SESSIONS ||--o{ EXERCISE_HISTORY : agrupa
+    WORKOUT_SESSIONS ||--o{ EXERCISE_SESSION_NOTES : contiene
+    WORKOUT_EXERCISES ||--o{ EXERCISE_SESSION_NOTES : contextualiza
     USERS {
         uuid id PK
         varchar username
@@ -405,17 +421,15 @@ Cada sesión de autenticación y cada plan pertenecen a un usuario. El índice �
 | workouts | id | plan_id → training_plans.id | Entrenamientos del ciclo. |
 | exercises | id | — | Catálogo reutilizable de ejercicios. |
 | workout_exercises | id | workout_id → workouts.id; exercise_id → exercises.id | Ejercicios programados, orden, bloques, series y objetivos. |
-| exercise_history | id | workout_exercise_id → workout_exercises.id | Series realizadas, métricas y RPE. |
+| workout_sessions | id | (plan_id, user_id) → training_plans · (workout_id, plan_id) → workouts | Estado, ciclo, versión y avance. |
+| exercise_history | id | (workout_session_id, workout_id) → workout_sessions · (workout_exercise_id, workout_id) → workout_exercises | Serie, métricas y RPE. |
+| exercise_session_notes | id | Las mismas dos FK compuestas que exercise_history | Un comentario por ejecución y ejercicio programado. |
 | users | id | — | Identidad, perfil, rol y suscripción. |
 | user_sessions | id | user_id → users.id | Hash de renovación, vigencia, revocación y metadatos. |
 
 workout_exercises resuelve la relación N:M entre entrenamientos y ejercicios del catálogo.
 
-exercise_history.session_uuid agrupa registros de una ejecución; no es una FK.
-
-El progreso se calcula a partir de las series registradas, sin una tabla adicional de sesiones o ciclos.
-
-Las asociaciones deportivas usan ON UPDATE CASCADE y ON DELETE RESTRICT. Las sesiones de autenticación usan CASCADE en ambas operaciones.
+El UUID deportivo `workout_sessions.session_uuid` es único por propietario. Las series y comentarios enlazan con la ejecución por su ID interno. Las claves compuestas comprueban que ambos pertenecen al mismo entrenamiento y restringen actualizaciones y borrados de las claves referenciadas. Cada número de serie es único por ejecución y ejercicio programado.
 
 El campo image_url de la tabla exercises almacena la ruta de la ilustración correspondiente, mientras que video_url almacena el enlace al vídeo demostrativo.
 
@@ -522,7 +536,13 @@ Una sesión inválida devuelve 401. Un CSRF incorrecto devuelve 403. Los recurso
 | /api/workout-exercises/:id/sets | POST: registrar serie. |
 | /api/workout-exercises/:id/history | GET: historial del ejercicio programado. |
 | /api/exercises/:id/history | GET historial del ejercicio en los planes propios. |
-| /api/exercise-history/:id | DELETE elimina una serie y conserva el ejercicio programado, el entrenamiento y el plan. |
+| /api/exercise-history/:id | PATCH corrige una serie. DELETE la elimina. |
+| /api/workouts/:id/sessions | POST inicia una ejecución. |
+| /api/workout-sessions/:workoutSessionId | GET consulta el estado persistido. |
+| /api/workout-sessions/:workoutSessionId/finish | POST finaliza la ejecución. |
+| /api/workout-sessions/:workoutSessionId/discard | POST descarta una ejecución vacía. |
+| /api/workout-sessions/:workoutSessionId/exercises/:workoutExerciseId/note | PUT guarda o actualiza el comentario. DELETE lo elimina. |
+| /api/workouts/:id/references | GET agrupa las referencias anteriores por ejercicio. |
 
 En `POST /api/plans`, `session_minutes` indica la duración planificada de una sesión y admite 60 o 90 minutos. Al registrar una serie, `duration_seconds` mide el tiempo realizado cuando el ejercicio lo requiere.
 
@@ -533,7 +553,7 @@ Los endpoints, parámetros y respuestas se detallan en:
 
 La incorporación del detalle de ejercicios no requiere nuevos endpoints, ya que reutiliza los datos incluidos en la respuesta del entrenamiento.
 
-Los enlaces públicos corresponden al despliegue. En esta rama, `src/config/swagger.js` lee el [YAML de OpenAPI](backend/src/docs/openapi.yaml) con `js-yaml` como fuente única para Swagger UI (`/api-docs`) y `/api-docs.json`. Las 18 rutas con 20 operaciones pasan la validación estricta de OpenAPI 3.0.3.
+Los enlaces públicos corresponden al despliegue. En esta rama, `src/config/swagger.js` lee el [YAML de OpenAPI](backend/src/docs/openapi.yaml) con `js-yaml` como fuente única para Swagger UI (`/api-docs`) y `/api-docs.json`.
 
 ## Instalación local
 
@@ -592,7 +612,7 @@ Los archivos .env no deben versionarse.
 
 ### Preparar la base de datos
 
-Antes de ejecutar las migraciones, comprobar que la conexión corresponde al entorno de desarrollo.
+**TF-023 se ensayó en PostgreSQL desechable identificado mediante marca de seguridad.** Verifica el destino antes de usar los comandos. La novena migración exige que `training_plans`, `workouts`, `workout_exercises` y `exercise_history` estén vacías. Si existen datos, detente y consulta el SDD 2B.2. La migración de Neon requiere autorización independiente.
 
 Desde la raíz del proyecto:
 
@@ -736,6 +756,10 @@ Las futuras migraciones de producción deberán ejecutarse de forma controlada y
 
 ## Testing y validaciones
 
+### TF-023 · Validación local
+
+273/273 acumuladas en ejecuciones independientes (118 ordinarias, 89 de integración PostgreSQL, 7 de sesiones deportivas, 9 de autenticación real en dos ejecuciones y 50 WORK/LOAD con API simulada). Erik comprobó el recorrido completo con dos cuentas ficticias. La restauración en otra base desechable igualó los recuentos de diez tablas. Véase el [SDD, sección 14](docs/SDD.md) para incidencias, procedencia y límites.
+
 ### Frontend y sesión (TF-016 y TF-067)
 
 Con Chrome instalado y Vite en `http://localhost:5173`, ejecuta desde `frontend/` el comando de la suite que quieras validar.
@@ -766,7 +790,7 @@ Erik confirmó **178/178** en TF-056, sin fallos, cancelaciones ni omisiones.
 | Integración deportiva | 51 |
 | Concurrencia y rollback | 8 |
 
-Las pruebas de integración utilizan exclusivamente Neon development. Las suites deportivas comparten las comprobaciones del entorno, la preparación de sesiones y la limpieza de usuarios temporales en `backend/tests/helpers/sports.helpers.js`. Los resultados de la base de datos figuran en la sección 11 del [SDD](docs/SDD.md).
+TF-023 se validó con PostgreSQL desechable. Las suites deportivas comparten las comprobaciones del entorno, la preparación de sesiones y la limpieza de usuarios temporales en `backend/tests/helpers/sports.helpers.js`. Los resultados de la base de datos figuran en la sección 11 del [SDD](docs/SDD.md).
 
 #### Base histórica de TF-036 (28 ordinarias)
 
@@ -797,7 +821,7 @@ npm run --prefix backend typecheck
 # Pruebas ordinarias
 npm test
 
-# Pruebas de integración: requiere Neon development y migraciones aplicadas
+# Pruebas de integración: verificar destino autorizado y migraciones aplicadas
 npm run --prefix backend test:integration
 ```
 
@@ -883,13 +907,15 @@ TrainFlow parte de un MVP monousuario con datos compartidos y una arquitectura p
 
 ### Próximas mejoras
 
-- Tras el cierre de TF-067 seguirán TF-057 (perfil, fotografía opcional y menú avanzado de usuario) y TF-023 (historial y personalización).
+- Motivación contextual con mensajes temporales y resiliencia de red con timeout e idempotencia.
+- Auditoría previa al despliegue y migración controlada de Neon antes de la Alpha 0.1 privada.
+- TF-057 (perfil, fotografía opcional y menú avanzado de usuario).
 - Verificación de correo y recuperación de cuenta (TF-051).
 - Adopción gradual de TypeScript en los módulos que se amplíen o modifiquen (TF-055).
 - Acceso con Google y refuerzo de seguridad.
 - Finalización y abandono de planes desde la interfaz.
 - Historial detallado de series.
-- Estadísticas y métricas deportivas.
+- Sustitución de ejercicios y estadísticas avanzadas (aplazadas).
 - Ampliación del catálogo de ejercicios.
 - Revisión anatómica y técnica de las ilustraciones.
 - Revisión de licencias de recursos externos.

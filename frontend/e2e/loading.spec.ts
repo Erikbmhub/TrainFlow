@@ -1,3 +1,4 @@
+import { FRONTEND } from "./origins";
 import { test, expect, type Page } from "@playwright/test";
 
 test.use({ serviceWorkers: "block" });
@@ -23,7 +24,7 @@ async function mockApi(page: Page, active = true) {
   };
 
   await page.context().addCookies([{
-    url: "http://localhost:5173", name: "trainflow_csrf", value: "simulated",
+    url: FRONTEND, name: "trainflow_csrf", value: "simulated",
   }]);
 
   // Ninguna solicitud de datos llega al backend, incluso si cambia la URL base.
@@ -191,7 +192,7 @@ test("LOAD-06: tras escrituras confirmadas solo se reintentan lecturas", async (
   expect(api.writes).toEqual(["create", "paused", "active"]);
 });
 
-const historyPath = "/api/exercises/101/history";
+const historyPath = "/api/workouts/1/references";
 const setsPath = "/api/workout-exercises/11/sets";
 const sessionUuid = "22222222-2222-4222-8222-222222222222";
 
@@ -204,7 +205,12 @@ async function mockWorkout(page: Page, images: string[] = []) {
     failures: new Set<string>(),
     started: true,
   };
-  await page.route(/\/api\/(workouts|exercises|workout-exercises)\//, async (route) => {
+  const execution = (workoutId: number, uuid = sessionUuid) => ({
+    workoutId, sessionUuid: uuid, workoutSessionId: "test-session", version: "1",
+    canWrite: true, status: "active", completedExercises: [], registeredSets: [],
+    pendingExercises: [11, 12], registeredSetCount: 0, progress: 0, isCompleted: false,
+  });
+  await page.route(/\/api\/(workouts|workout-sessions|exercises|workout-exercises)\//, async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     api.requests.push(path);
@@ -217,20 +223,29 @@ async function mockWorkout(page: Page, images: string[] = []) {
         message: post ? "Serie no guardada" : "Consulta fallida",
       } });
     }
+    if (path.endsWith("/sessions")) {
+      return route.fulfill({ status: 201, json: execution(1, request.postDataJSON().session_uuid) });
+    }
+    if (path === "/api/workout-sessions/test-session") {
+      return route.fulfill({ json: execution(1) });
+    }
     if (post) {
+      const exerciseHistory = { id: 501, workout_exercise_id: 11, ...request.postDataJSON() };
       return route.fulfill({ status: 201, json: {
-        exerciseHistory: { id: 501, workout_exercise_id: 11, ...request.postDataJSON() },
+        exerciseHistory, session: { ...execution(1), version: "2", completedExercises: [11],
+          registeredSets: [exerciseHistory], registeredSetCount: 1, pendingExercises: [12], progress: 50 },
       } });
     }
     if (path.endsWith("/progress")) {
-      return route.fulfill({ json: { activeSession: api.started
-        ? { sessionUuid, completedExercises: [], registeredSets: [] }
-        : null } });
+      return route.fulfill({ json: { activeSession: api.started ? execution(Number(path.split("/")[3])) : null } });
     }
-    if (path.endsWith("/history")) {
-      return route.fulfill({ json: path === historyPath ? [] : [{
-        id: 42, session_uuid: "previous", set_number: 1, weight_kg: 35, reps: 8, rpe: 7,
-      }] });
+    if (path.endsWith("/references")) {
+      const reference = {
+        setsFinishedAt: "2026-12-10T12:00:00Z", comment: null, commentFinishedAt: null,
+        sets: [{ set_number: 1, additional: false, weight_kg: 35, reps: 8, rpe: 7 }],
+      };
+      const entries = Array.from({ length: Math.max(2, images.length) - 1 }, (_, i) => [102 + i, reference]);
+      return route.fulfill({ json: Object.fromEntries(entries) });
     }
     const id = Number(path.split("/").pop());
     return route.fulfill({ json: {
@@ -284,7 +299,7 @@ test("LOAD-07: espera al progreso y descarta la consulta del entrenamiento anter
   await expect(page.getByText("0% completado", { exact: true })).toBeVisible();
 });
 
-test("LOAD-08: cada historial carga y se recupera sin bloquear los demás", async ({ page }) => {
+test("LOAD-08: el historial agrupado se recupera sin bloquear los registros", async ({ page }) => {
   const api = await mockWorkout(page);
   api.started = false;
   const hold = gate();
@@ -293,21 +308,24 @@ test("LOAD-08: cada historial carga y se recupera sin bloquear los demás", asyn
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/workouts/1");
   await expect(indicator(page, "Consultando historial")).toHaveCount(1);
-  await expect(page.getByText("35 kg")).toBeVisible();
+  await expect(page.locator(".exercise-card")).toHaveCount(2);
   await button(page, "Modo oscuro").click();
-  const before = api.requests.filter(path => path.endsWith("/history")).length;
+  const before = api.requests.filter(path => path === historyPath).length;
+  expect(before).toBe(1);
   await button(page, "Iniciar entrenamiento").click();
   await fillSet(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  expect(api.requests.filter(path => path.endsWith("/history"))).toHaveLength(before);
+  expect(api.requests.filter(path => path === historyPath)).toHaveLength(before);
   hold.release();
-  await expect(firstCard(page).getByRole("alert")).toContainText("Consulta fallida");
+  await expect(page.getByText("No se pudo consultar el historial anterior.")).toBeVisible();
   api.failures.clear();
   await button(page, "Reintentar historial").click();
+  await page.getByText("Último entrenamiento").first().click();
+  await page.getByText("Último entrenamiento").last().click();
   await expect(page.getByText("Todavía no tienes registros anteriores.")).toBeVisible();
   await expect(page.getByText("35 kg")).toBeVisible();
   await expect(firstCard(page).getByLabel("Peso (kg)")).toHaveValue("45");
-  expect(api.requests.filter(path => path.endsWith("/history"))).toHaveLength(before + 1);
+  expect(api.requests.filter(path => path === historyPath)).toHaveLength(before + 1);
 });
 
 test("LOAD-09: dos envíos, una serie y progreso confirmado del 50 %", async ({ page }) => {
@@ -329,7 +347,7 @@ test("LOAD-09: dos envíos, una serie y progreso confirmado del 50 %", async ({ 
   hold.release();
   await expect(card.getByText("Ejercicio completado.")).toBeVisible();
   await expect(page.getByText("50% completado")).toBeVisible();
-  await expect(button(page, "Finalizar entrenamiento")).toHaveCount(0);
+  await expect(button(page, "Finalizar entrenamiento")).toBeEnabled();
   expect(api.writes).toEqual([{ session_uuid: sessionUuid, set_number: 1, weight_kg: 45, reps: 8, rpe: 7 }]);
 });
 
@@ -355,10 +373,11 @@ test("LOAD-10: conserva valores tras error y recupera el historial sin repetir e
 
   // Fallo de lectura después del guardado confirmado, seguido de recuperación.
   await button(page, "Reintentar historial").click();
-  await expect(card.getByRole("alert")).toContainText("Consulta fallida");
+  await expect(page.getByText("No se pudo consultar el historial anterior.")).toBeVisible();
   await expect(card.getByRole("row")).toHaveCount(2);
   api.failures.clear();
   await button(page, "Reintentar historial").click();
+  await card.getByText("Último entrenamiento").click();
   await expect(card.getByText("Todavía no tienes registros anteriores.")).toBeVisible();
   await expect(page.getByText("50% completado")).toBeVisible();
   expect(api.writes).toHaveLength(2);
