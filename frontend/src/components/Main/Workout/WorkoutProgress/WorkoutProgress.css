@@ -1,0 +1,93 @@
+/* Al navegar con teclado, deja espacio para los controles persistentes. */
+html:has(.workout-progress) {
+  scroll-padding-top: calc(var(--workout-top) + var(--spacing-sm));
+  scroll-padding-bottom: calc(var(--workout-bottom) + var(--spacing-sm));
+}
+
+.workout-progress {
+  position: sticky;
+  z-index: 90;
+  display: grid;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.workout-progress__summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--spacing-xs);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-progress__summary strong {
+  color: var(--color-primary);
+}
+
+.workout-progress__bar {
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: none;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background-color: var(--color-border);
+  accent-color: var(--color-primary);
+}
+
+/* Fondo de la barra en Chrome y Edge. */
+.workout-progress__bar::-webkit-progress-bar {
+  background-color: var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+/* Progreso en Chrome y Edge. */
+.workout-progress__bar::-webkit-progress-value {
+  background-color: var(--color-primary);
+  border-radius: var(--radius-lg);
+  transition: width 0.3s ease;
+}
+
+/* Progreso en Firefox. */
+.workout-progress__bar::-moz-progress-bar {
+  background-color: var(--color-primary);
+  border-radius: var(--radius-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workout-progress__bar::-webkit-progress-value {
+    transition: none;
+  }
+}
+
+.workout-progress .workout__finish-button {
+  min-height: 44px;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  font-size: var(--font-size-sm);
+}
+
+.workout-progress .workout__finish-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (min-width: 640px) {
+  .workout-progress {
+    grid-template-columns: 1fr auto;
+    column-gap: var(--spacing-md);
+    align-items: center;
+  }
+
+  .workout-progress .workout__finish-button {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+}

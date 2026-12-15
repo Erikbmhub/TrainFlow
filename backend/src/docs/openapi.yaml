@@ -491,8 +491,7 @@ paths:
       tags:
       - Plans
       summary: Consultar progreso del ciclo
-      description: Cuenta sesiones completas en orden; al terminar todos los días avanza al siguiente ciclo. Puede
-        devolver una sesión pendiente.
+      description: Cuenta avances confirmados, incluso parciales. El último día inicia un nuevo ciclo.
       responses:
         '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '200':
@@ -568,7 +567,7 @@ paths:
               example:
                 message: Plan de entrenamiento no encontrado.
         '409':
-          description: Conflicto de identidad (SESSION_IDENTITY_CHANGED) o conflicto deportivo. Cambio de estado no permitido o ya existe un plan activo.
+          description: Conflicto de identidad (SESSION_IDENTITY_CHANGED) o conflicto deportivo. Cambio no permitido, otro plan activo o ejecución abierta al completar o abandonar (ACTIVE_SESSION_EXISTS).
           content:
             application/json:
               schema:
@@ -576,7 +575,7 @@ paths:
                   - $ref: '#/components/schemas/Error'
                   - $ref: '#/components/schemas/SessionIdentityChanged'
               example:
-                message: Cambio de estado no permitido o ya existe un plan activo.
+                message: Cambio no permitido, otro plan activo o ejecución abierta al completar o abandonar (ACTIVE_SESSION_EXISTS).
         '401':
           $ref: '#/components/responses/SportsUnauthorized'
         '403':
@@ -614,6 +613,236 @@ paths:
               resume:
                 value:
                   status: active
+  /api/workouts/{id}/sessions:
+    post:
+      tags: [Workouts]
+      summary: Iniciar una ejecución
+      description: Solo plan activo y día previsto. Repetir el UUID activo del mismo entrenamiento recupera la ejecución.
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: '#/components/parameters/ExpectedUserId'
+      - $ref: '#/components/parameters/CsrfCookie'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [session_uuid]
+              properties:
+                session_uuid: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Ejecución creada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionProgress' }
+        '200':
+          description: Estado confirmado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionProgress' }
+        '400': { description: Parámetros o cuerpo inválidos. }
+        '401': { $ref: '#/components/responses/SportsUnauthorized' }
+        '403': { $ref: '#/components/responses/SportsWriteForbidden' }
+        '404': { description: Recurso inexistente o ajeno. }
+        '409': { $ref: '#/components/responses/ExecutionConflict' }
+        '500': { description: Error interno. }
+  /api/workout-sessions/{workoutSessionId}:
+    get:
+      tags: [Workouts]
+      summary: Recuperar una ejecución propia
+      description: Incluye series ordenadas. Admite ejecuciones sin series, pausadas o terminales.
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: workoutSessionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: '#/components/parameters/ExpectedUserId'
+      responses:
+        '200':
+          description: Estado confirmado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionProgress' }
+        '400': { description: Parámetros o cuerpo inválidos. }
+        '401': { $ref: '#/components/responses/SportsUnauthorized' }
+        '403': { $ref: '#/components/responses/SportsForbidden' }
+        '404': { description: Recurso inexistente o ajeno. }
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
+        '500': { description: Error interno. }
+  /api/workout-sessions/{workoutSessionId}/exercises/{workoutExerciseId}/note:
+    put:
+      tags: [Workouts]
+      summary: Crear o actualizar un comentario personal de la ejecución
+      description: Solo el propietario con plan y ejecución activos. Cada cambio efectivo incrementa la versión sin alterar el progreso.
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: workoutSessionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: workoutExerciseId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: expectedVersion
+        in: query
+        required: true
+        schema: { $ref: '#/components/schemas/ExecutionVersion' }
+      - $ref: '#/components/parameters/ExpectedUserId'
+      - $ref: '#/components/parameters/CsrfCookie'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [comment]
+              properties:
+                comment:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                  pattern: '\S'
+                  description: Texto plano multilínea. Los saltos se normalizan a LF antes del recuento.
+      responses:
+        '200':
+          description: Comentario actualizado o idéntico.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionProgress' }
+        '201':
+          description: Comentario creado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionProgress' }
+        '400': { description: Parámetros inválidos o cuerpo incorrecto (INVALID_NOTE). }
+        '413': { description: Cuerpo demasiado grande. }
+        '401': { $ref: '#/components/responses/SportsUnauthorized' }
+        '403': { $ref: '#/components/responses/SportsWriteForbidden' }
+        '404': { description: Recurso inexistente o ajeno. }
+        '409': { description: 'SESSION_IDENTITY_CHANGED, SESSION_VERSION_CONFLICT, PLAN_NOT_ACTIVE o SESSION_CLOSED.' }
+        '500': { description: Error interno sin datos personales. }
+    delete:
+      tags: [Workouts]
+      summary: Eliminar un comentario personal de la ejecución
+      description: Solo el propietario con plan y ejecución activos. Cada cambio efectivo incrementa la versión sin alterar el progreso.
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: workoutSessionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: workoutExerciseId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: expectedVersion
+        in: query
+        required: true
+        schema: { $ref: '#/components/schemas/ExecutionVersion' }
+      - $ref: '#/components/parameters/ExpectedUserId'
+      - $ref: '#/components/parameters/CsrfCookie'
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204': { description: Comentario eliminado. Consultar la ejecución para obtener su nueva versión. }
+        '400': { description: Parámetros inválidos o cuerpo incorrecto (INVALID_NOTE). }
+        '413': { description: Cuerpo demasiado grande. }
+        '401': { $ref: '#/components/responses/SportsUnauthorized' }
+        '403': { $ref: '#/components/responses/SportsWriteForbidden' }
+        '404': { description: Recurso inexistente o ajeno. }
+        '409': { description: 'SESSION_IDENTITY_CHANGED, SESSION_VERSION_CONFLICT, PLAN_NOT_ACTIVE o SESSION_CLOSED.' }
+        '500': { description: Error interno sin datos personales. }
+  /api/workout-sessions/{workoutSessionId}/finish:
+    post:
+      tags: [Workouts]
+      summary: Finalizar una ejecución
+      description: Requiere series o comentarios. Con solo comentarios conserva el día pendiente. Si falta algún ejercicio, confirmPartial debe ser true. Con series avanza una vez sin alterar el porcentaje. Repetir el cierre devuelve el estado actual.
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: workoutSessionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: '#/components/parameters/ExpectedUserId'
+      - $ref: '#/components/parameters/CsrfCookie'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedVersion, confirmPartial]
+              properties:
+                expectedVersion: { $ref: '#/components/schemas/ExecutionVersion' }
+                confirmPartial: { type: boolean }
+      responses:
+        '200':
+          description: Estado confirmado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExecutionResult' }
+        '400': { description: Parámetros o cuerpo inválidos. }
+        '401': { $ref: '#/components/responses/SportsUnauthorized' }
+        '403': { $ref: '#/components/responses/SportsWriteForbidden' }
+        '404': { description: Recurso inexistente o ajeno. }
+        '409': { $ref: '#/components/responses/ExecutionConflict' }
+        '500': { description: Error interno. }
+  /api/workout-sessions/{workoutSessionId}/discard:
+    post:
+      tags: [Workouts]
+      summary: Descartar una ejecución vacía
+      description: Exige confirmDiscard verdadero y ausencia de series y comentarios. Repetir el descarte no modifica la versión ni el ciclo.
+      security:
+      - cookieAuth: []
+      parameters:
+      - name: workoutSessionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - $ref: '#/components/parameters/ExpectedUserId'
+      - $ref: '#/components/parameters/CsrfCookie'
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedVersion, confirmDiscard]
+              properties:
+                expectedVersion: { $ref: '#/components/schemas/ExecutionVersion' }
+                confirmDiscard: { type: boolean, enum: [true] }
+      responses:
+        '200':
+          description: Estado confirmado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExecutionResult' }
+        '400': { description: Parámetros o cuerpo inválidos. }
+        '401': { $ref: '#/components/responses/SportsUnauthorized' }
+        '403': { $ref: '#/components/responses/SportsWriteForbidden' }
+        '404': { description: Recurso inexistente o ajeno. }
+        '409': { $ref: '#/components/responses/ExecutionConflict' }
+        '500': { description: Error interno. }
   /api/workouts/{id}:
     get:
       security:
@@ -666,6 +895,39 @@ paths:
           type: string
           format: uuid
           example: 550e8400-e29b-41d4-a716-446655440000
+  /api/workouts/{id}/references:
+    get:
+      tags: [Workouts]
+      summary: Consultar referencias anteriores del entrenamiento propio
+      description: >
+        Mapa por UUID del ejercicio de catálogo, limitado a los ejercicios programados.
+        Solo incluye ejecuciones finalizadas del propietario en cualquier plan.
+        Las últimas series y el último comentario se seleccionan por separado por fecha
+        de cierre. Se omiten los ejercicios sin referencias. La clasificación de cada
+        serie corresponde a la prescripción histórica.
+      security:
+      - cookieAuth: []
+      parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Referencias agrupadas o un objeto vacío.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  $ref: '#/components/schemas/WorkoutReference'
+        '400': { description: Identificador inválido. }
+        '401': { $ref: '#/components/responses/SportsUnauthorized' }
+        '403': { $ref: '#/components/responses/SportsForbidden' }
+        '404': { description: Entrenamiento inexistente o ajeno. }
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
+        '500': { description: Error interno del servidor. }
   /api/workouts/{id}/progress:
     get:
       security:
@@ -673,8 +935,7 @@ paths:
       tags:
       - Workouts
       summary: Consultar progreso del entrenamiento
-      description: Agrupa series por session_uuid; un ejercicio se completa cuando están registradas todas sus series
-        programadas.
+      description: Recupera ejecuciones sin descartar, incluso abiertas sin series o al 100 %. Solo cuentan ejercicios con todas las series previstas.
       responses:
         '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '200':
@@ -742,7 +1003,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ValidationError'
         '404':
-          description: Ejercicio programado inexistente o de otro usuario.
+          description: Ejercicio programado inexistente o ajeno. Para registrar series también se exige una ejecución propia existente.
           content:
             application/json:
               schema:
@@ -778,8 +1039,10 @@ paths:
       tags:
       - Workout Exercises
       summary: Registrar una serie
-      description: 'El plan debe estar activo. Utiliza el mismo session_uuid para todas las series de una ejecución
-        del mismo entrenamiento. Otro usuario puede usar ese UUID de forma independiente. No superes las series programadas. Los campos deportivos obligatorios dependen
+      description: 'El plan debe estar activo y la ejecución abierta mediante inicio explícito. Utiliza el mismo session_uuid para todas las series de una ejecución
+        del mismo entrenamiento. Otro usuario puede usar ese UUID de forma independiente. Registra la primera posición libre desde 1. Para N series planificadas se admiten hasta diez adicionales
+        por ejercicio y ejecución (N+1 a N+10), solo tras completar las planificadas. Repón los huecos en orden, sin renumerar.
+        Las adicionales cuentan como registros y no aumentan el porcentaje de cumplimiento. RPE obligatorio de 1 a 10. Los campos deportivos obligatorios dependen
         de exercise.tracking_type; los incompatibles deben omitirse o ser null.
 
 
@@ -806,15 +1069,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/CreatedSet'
         '400':
-          description: Error de validación.
+          description: Validación inválida o posición superior a N+10 (EXTRA_SET_LIMIT_REACHED).
           content:
             application/json:
               schema:
                 anyOf:
                 - $ref: '#/components/schemas/ValidationError'
+                - type: object
+                  required: [code, message]
+                  properties:
+                    code: { type: string, enum: [EXTRA_SET_LIMIT_REACHED] }
+                    message: { type: string }
                 - $ref: '#/components/schemas/Error'
         '404':
-          description: Ejercicio programado inexistente o de otro usuario.
+          description: Ejercicio programado inexistente o ajeno. Para registrar series también se exige una ejecución propia existente.
           content:
             application/json:
               schema:
@@ -822,15 +1090,20 @@ paths:
               example:
                 message: Ejercicio programado no encontrado.
         '409':
-          description: Conflicto de identidad (SESSION_IDENTITY_CHANGED) o conflicto deportivo. Serie duplicada, plan no activo o sesión perteneciente a otro entrenamiento.
+          description: Conflicto de identidad (SESSION_IDENTITY_CHANGED) o conflicto deportivo. Faltan posiciones planificadas (PLANNED_SETS_INCOMPLETE), salto entre adicionales (INVALID_EXTRA_SET_NUMBER), serie duplicada (SET_ALREADY_EXISTS), plan no activo (PLAN_NOT_ACTIVE), ejecución cerrada (SESSION_CLOSED) o de otro entrenamiento (SESSION_UUID_CONFLICT).
           content:
             application/json:
               schema:
                 anyOf:
-                  - $ref: '#/components/schemas/Error'
+                  - type: object
+                    required: [code, message]
+                    properties:
+                      code: { type: string, enum: [PLANNED_SETS_INCOMPLETE, INVALID_EXTRA_SET_NUMBER, SET_ALREADY_EXISTS, PLAN_NOT_ACTIVE, SESSION_CLOSED, SESSION_UUID_CONFLICT] }
+                      message: { type: string }
                   - $ref: '#/components/schemas/SessionIdentityChanged'
               example:
-                message: Serie duplicada, plan no activo o sesión perteneciente a otro entrenamiento.
+                code: INVALID_EXTRA_SET_NUMBER
+                message: Registra primero la serie adicional pendiente.
         '401':
           $ref: '#/components/responses/SportsUnauthorized'
         '403':
@@ -949,7 +1222,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ValidationError'
         '404':
-          description: Ejercicio programado inexistente o de otro usuario.
+          description: Ejercicio programado inexistente o ajeno. Para registrar series también se exige una ejecución propia existente.
           content:
             application/json:
               schema:
@@ -1033,13 +1306,12 @@ paths:
           format: uuid
           example: 550e8400-e29b-41d4-a716-446655440000
   /api/exercise-history/{id}:
-    delete:
+    patch:
       security:
       - cookieAuth: []
-      tags:
-      - Workout Exercises
-      summary: Eliminar una serie propia
-      description: El UUID identifica un registro del historial. Se conservan el ejercicio programado, el entrenamiento, el plan y el catálogo.
+      tags: [Workout Exercises]
+      summary: Editar las métricas de una serie propia
+      description: Solo en plan y ejecución activos. Se aplica a series planificadas y adicionales. Los campos omitidos conservan su valor. El RPE resultante es obligatorio. Una modificación efectiva incrementa la versión una vez.
       parameters:
       - $ref: '#/components/parameters/ExpectedUserId'
       - $ref: '#/components/parameters/CsrfCookie'
@@ -1048,12 +1320,68 @@ paths:
         in: path
         required: true
         schema: { type: string, format: uuid }
+      - name: expectedVersion
+        in: query
+        required: true
+        schema: { $ref: '#/components/schemas/ExecutionVersion' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                weight_kg: { type: number, minimum: 0, maximum: 9999.99, multipleOf: 0.01 }
+                reps: { type: integer, minimum: 0, maximum: 2147483647 }
+                duration_seconds: { type: integer, minimum: 1, maximum: 2147483647 }
+                distance_meters: { type: integer, minimum: 0, maximum: 2147483647 }
+                rpe: { type: number, minimum: 1, maximum: 10, multipleOf: 0.1 }
+            example: { reps: 9, rpe: 7.5 }
       responses:
-        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
+        '200':
+          description: Serie y resumen actualizado de la ejecución.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, exerciseHistory, session]
+                properties:
+                  message: { type: string }
+                  exerciseHistory: { $ref: '#/components/schemas/ExerciseHistory' }
+                  session: { $ref: '#/components/schemas/SessionProgress' }
+        '400': { description: Parámetros inválidos o métricas incompatibles (INVALID_METRICS). }
+        '401': { $ref: '#/components/responses/SportsUnauthorized' }
+        '403': { $ref: '#/components/responses/SportsWriteForbidden' }
+        '404': { description: Serie ajena o inexistente. }
+        '409': { $ref: '#/components/responses/ExecutionConflict' }
+        '500': { description: Error interno. }
+    delete:
+      security:
+      - cookieAuth: []
+      tags:
+      - Workout Exercises
+      summary: Eliminar una serie propia
+      description: El UUID identifica un registro del historial. Exige plan activo. Conserva el avance confirmado incluso al borrar del historial. Tras el 204 consultar la ejecución para obtener progreso y versión.
+      parameters:
+      - $ref: '#/components/parameters/ExpectedUserId'
+      - $ref: '#/components/parameters/CsrfCookie'
+      - $ref: '#/components/parameters/CsrfToken'
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: expectedVersion
+        in: query
+        description: Versión vista por el cliente. React la envía siempre. Opcional por compatibilidad con el borrado anterior.
+        schema: { $ref: '#/components/schemas/ExecutionVersion' }
+      responses:
+        '409': { $ref: '#/components/responses/ExecutionConflict' }
         '204':
           description: Eliminación completada sin cuerpo de respuesta.
         '400':
-          description: UUID no válido.
+          description: UUID o versión no válidos.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ValidationError' }
@@ -1092,6 +1420,18 @@ components:
       description: Límite y ventana aplicables.
       schema: { type: string }
   responses:
+    ExecutionConflict:
+      description: Conflicto de identidad, plan, día, ejecución, confirmación o versión. Consultar el estado antes de reintentar.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, message]
+            properties:
+              message: { type: string }
+              code:
+                type: string
+                enum: [SESSION_IDENTITY_CHANGED, ACTIVE_SESSION_EXISTS, SESSION_UUID_CONFLICT, SESSION_CLOSED, SESSION_VERSION_CONFLICT, DAY_MISMATCH, PLAN_NOT_ACTIVE, PARTIAL_CONFIRMATION_REQUIRED, EMPTY_SESSION, SESSION_NOT_EMPTY, SET_ALREADY_EXISTS, INVALID_PLAN]
     SessionIdentityChanged:
       description: La identidad de la sesión difiere de la esperada. Se rechaza la operación antes de rotar o revocar la sesión o de ejecutar el controlador protegido.
       content:
@@ -1487,6 +1827,7 @@ components:
                 plan:
                   $ref: '#/components/schemas/TrainingPlan'
     RegisterSet:
+      additionalProperties: false
       type: object
       properties:
         session_uuid:
@@ -1494,6 +1835,7 @@ components:
           format: uuid
           example: 550e8400-e29b-41d4-a716-446655440000
         set_number:
+          description: Primera posición libre del ejercicio en la ejecución. Las posiciones posteriores a la prescripción son adicionales (máximo diez).
           type: integer
           minimum: 1
           maximum: 2147483647
@@ -1583,9 +1925,46 @@ components:
         updated_at:
           type: string
           format: date-time
+    ExecutionVersion:
+      type: string
+      pattern: '^[1-9][0-9]{0,18}$'
+      description: Entero decimal positivo hasta 9223372036854775807. Cambia en cada escritura efectiva.
+    ExecutionResult:
+      type: object
+      required: [session, planProgress]
+      properties:
+        session: { $ref: '#/components/schemas/SessionProgress' }
+        planProgress: { $ref: '#/components/schemas/PlanProgress' }
     SessionProgress:
       type: object
       properties:
+        notes:
+          type: array
+          items:
+            type: object
+            required: [workoutExerciseId, comment]
+            properties:
+              workoutExerciseId: { type: string, format: uuid }
+              exerciseName: { type: string }
+              comment: { type: string, minLength: 1, maxLength: 1000 }
+        workoutSessionId: { type: string, format: uuid }
+        workoutId: { type: string, format: uuid }
+        cycleNumber: { type: integer, minimum: 1 }
+        dayNumber: { type: integer, minimum: 1 }
+        status: { type: string, enum: [active, finished, discarded] }
+        version: { $ref: '#/components/schemas/ExecutionVersion' }
+        canWrite: { type: boolean }
+        isFinished: { type: boolean }
+        advanced: { type: boolean }
+        advanceReason: { type: string, enum: [none, finish] }
+        finishedAt: { type: string, format: date-time, nullable: true }
+        discardedAt: { type: string, format: date-time, nullable: true }
+        firstPerformedAt: { type: string, format: date-time, nullable: true }
+        pendingExercises:
+          type: array
+          items: { type: string, format: uuid }
+        registeredSetCount: { type: integer, minimum: 0 }
+        pendingPlannedSets: { type: integer, minimum: 0 }
         sessionUuid:
           type: string
           format: uuid
@@ -1613,8 +1992,29 @@ components:
           type: string
           format: date-time
         lastPerformedAt:
+          nullable: true
           type: string
           format: date-time
+    WorkoutReference:
+      type: object
+      required: [setsFinishedAt, sets, commentFinishedAt, comment]
+      properties:
+        setsFinishedAt: { type: string, format: date-time, nullable: true }
+        commentFinishedAt: { type: string, format: date-time, nullable: true }
+        comment: { type: string, nullable: true, maxLength: 1000 }
+        sets:
+          type: array
+          items:
+            type: object
+            required: [set_number, additional, rpe]
+            properties:
+              set_number: { type: integer, minimum: 1 }
+              additional: { type: boolean }
+              weight_kg: { type: number, nullable: true }
+              reps: { type: integer, nullable: true }
+              duration_seconds: { type: integer, nullable: true }
+              distance_meters: { type: integer, nullable: true }
+              rpe: { type: number, minimum: 1, maximum: 10 }
     WorkoutProgress:
       type: object
       properties:
@@ -1662,7 +2062,22 @@ components:
           type: integer
           minimum: 1
           maximum: 4
+        advancedDays: { type: integer, minimum: 0, maximum: 3 }
+        lastAdvancedAt: { type: string, format: date-time, nullable: true }
+        days:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              dayNumber: { type: integer }
+              totalExercises: { type: integer }
+              progress: { type: integer, minimum: 0, maximum: 100 }
+              isCompleted: { type: boolean }
+              advanced: { type: boolean }
         completedDays:
+          description: Días avanzados del ciclo actual, incluidos cierres parciales.
           type: integer
           minimum: 0
           maximum: 3
@@ -1768,5 +2183,6 @@ components:
         message:
           type: string
           example: Serie registrada correctamente.
+        session: { $ref: '#/components/schemas/SessionProgress' }
         exerciseHistory:
           $ref: '#/components/schemas/ExerciseHistory'

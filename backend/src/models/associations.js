@@ -1,3 +1,5 @@
+import { ExerciseSessionNote } from "./exercise-session-note.model.ts";
+import { WorkoutSession } from "./workout-session.model.ts";
 // Importamos todos los modelos.
 import TrainingPlan from "./trainingPlan.model.js";
 import Exercise from "./exercise.model.js";
@@ -116,7 +118,28 @@ TrainingPlan.belongsTo(User, {
   onUpdate: "CASCADE",
   onDelete: "RESTRICT",
 });
+for (const [parent, key, alias] of [
+  [User, "user_id", "owner"],
+  [TrainingPlan, "plan_id", "plan"],
+  [Workout, "workout_id", "workout"],
+]) {
+  parent.hasMany(WorkoutSession, { as: "workoutSessions", foreignKey: key });
+  WorkoutSession.belongsTo(parent, { as: alias, foreignKey: key });
+}
+WorkoutSession.hasMany(ExerciseHistory, { as: "records", foreignKey: "workout_session_id" });
+ExerciseHistory.belongsTo(WorkoutSession, { as: "execution", foreignKey: "workout_session_id" });
+
+for (const [parent, alias, key] of [
+  [WorkoutSession, "execution", "workout_session_id"],
+  [WorkoutExercise, "workoutExercise", "workout_exercise_id"],
+]) {
+  parent.hasMany(ExerciseSessionNote, { as: parent === WorkoutSession ? "notes" : "sessionNotes", foreignKey: key });
+  ExerciseSessionNote.belongsTo(parent, { as: alias, foreignKey: key });
+}
+
 export {
+  ExerciseSessionNote,
+  WorkoutSession,
   TrainingPlan,
   Exercise,
   Workout,

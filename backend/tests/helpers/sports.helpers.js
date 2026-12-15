@@ -31,8 +31,11 @@ const DEVELOPMENT_DATABASE = "trainflow";
 // Recuperamos la URL de conexión configurada.
 const databaseUrl = new URL(process.env.DATABASE_URL);
 
-// Impedimos ejecutar las pruebas contra una base de datos no autorizada.
-if (
+// En el ensayo aislado se verifica además la identidad del servidor antes de escribir.
+if (process.env.TF023_DISPOSABLE) {
+  const { verifyDisposable } = await import("./disposable.js");
+  await verifyDisposable(sequelize);
+} else if (
   databaseUrl.hostname !== DEVELOPMENT_HOST ||
   databaseUrl.pathname !== `/${DEVELOPMENT_DATABASE}` ||
   process.env.NODE_ENV === "production"
@@ -57,6 +60,8 @@ const {
   WorkoutExercise,
   Exercise,
   ExerciseHistory,
+  ExerciseSessionNote,
+  WorkoutSession,
 } = await import("../../src/models/associations.js");
 
 // Importamos las herramientas de autenticación.
@@ -129,6 +134,7 @@ async function cleanupTestUser(userId) {
 
         // Eliminamos los registros deportivos dependientes.
         if (workoutExerciseIds.length > 0) {
+          await ExerciseSessionNote.destroy({ where: { workout_exercise_id: workoutExerciseIds }, transaction });
           await ExerciseHistory.destroy({
             where: {
               workout_exercise_id: workoutExerciseIds,
@@ -138,6 +144,7 @@ async function cleanupTestUser(userId) {
         }
 
         // Eliminamos los ejercicios programados.
+        await WorkoutSession.destroy({ where: { plan_id: planIds }, transaction });
         await WorkoutExercise.destroy({
           where: { workout_id: workoutIds },
           transaction,
@@ -299,12 +306,12 @@ async function getTestWorkout(planId) {
 // que esté programado en los dos planes.
 async function getSharedTestExercise(planAId, planBId) {
   const workoutsA = await Workout.findAll({
-    where: { plan_id: planAId },
+    where: { plan_id: planAId, day_number: 1 },
     attributes: ["id"],
   });
 
   const workoutsB = await Workout.findAll({
-    where: { plan_id: planBId },
+    where: { plan_id: planBId, day_number: 1 },
     attributes: ["id"],
   });
 
@@ -361,7 +368,16 @@ async function getSharedTestExercise(planAId, planBId) {
 // ======================================================
 
 // Exportamos la infraestructura compartida de pruebas deportivas.
+async function openExecution(session, exercise, data) {
+  const result = await authenticatedRequest(session, "post",
+    `/api/workouts/${exercise.workout_id}/sessions`).send({ session_uuid: data.session_uuid });
+  assert.equal(result.status, 201);
+  assert.equal(result.body.sessionUuid, data.session_uuid);
+  return result.body.workoutSessionId;
+}
+
 export {
+  openExecution,
   app,
   sequelize,
   User,
@@ -371,6 +387,8 @@ export {
   WorkoutExercise,
   Exercise,
   ExerciseHistory,
+  ExerciseSessionNote,
+  WorkoutSession,
   withTestUsers,
   loginUser,
   authenticatedRequest,

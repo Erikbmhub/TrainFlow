@@ -1,0 +1,53 @@
+.finish-dialog {
+  margin: auto;
+  width: min(92vw, 28rem);
+  max-height: 85dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--spacing-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.finish-dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+.finish-dialog > * + * {
+  margin-top: var(--spacing-md);
+}
+
+.finish-dialog ul {
+  padding-inline-start: var(--spacing-lg);
+}
+
+.finish-dialog__actions {
+  display: grid;
+  gap: var(--spacing-sm);
+}
+
+.finish-dialog button {
+  min-height: 44px;
+  padding: var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+.finish-dialog button:last-child {
+  background: var(--color-accent);
+  color: var(--color-button-text);
+}
+
+.finish-dialog button:focus-visible,
+.workout-progress button:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}

@@ -83,6 +83,10 @@ for (const [method, path] of planRoutes) {
 
 // Definimos las rutas protegidas de entrenamientos e historial.
 const workoutRoutes = [
+  ["post", `/api/workouts/${testId}/sessions`],
+  ["get", `/api/workout-sessions/${testId}`],
+  ["post", `/api/workout-sessions/${testId}/finish`],
+  ["post", `/api/workout-sessions/${testId}/discard`],
   ["get", `/api/workouts/${testId}`],
   ["get", `/api/workouts/${testId}/progress`],
   ["get", `/api/workout-exercises/${testId}`],

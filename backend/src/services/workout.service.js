@@ -5,6 +5,7 @@
 // Importamos los modelos asociados.
 import {
   User,
+  WorkoutSession,
   TrainingPlan,
   Workout,
   WorkoutExercise,
@@ -15,8 +16,55 @@ import {
 // Importamos la conexión para gestionar las transacciones.
 import { sequelize } from "../config/database.js";
 
-// Importamos los operadores de consulta de Sequelize.
-import { Op } from "sequelize";
+import { SportError, validateSetNumber } from "./workout-session.domain.ts";
+
+import {
+  publicSet,
+  getWorkoutProgress,
+  requireActive,
+  summary,
+} from "./workout-session.service.js";
+
+async function lockExecution(plan, workoutId, where, transaction) {
+  requireActive(plan);
+
+  const options = {
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  };
+
+  const workout = await Workout.findOne({
+    where: {
+      id: workoutId,
+      plan_id: plan.id,
+    },
+    ...options,
+  });
+
+  if (!workout)
+    throw new SportError("NOT_FOUND", "Entrenamiento no encontrado.", 404);
+
+  const row = await WorkoutSession.findOne({
+    where: {
+      ...where,
+      user_id: plan.user_id,
+    },
+    ...options,
+  });
+
+  if (!row) throw new SportError("NOT_FOUND", "Ejecución no encontrada.", 404);
+
+  if (row.workout_id !== workout.id)
+    throw new SportError(
+      "SESSION_UUID_CONFLICT",
+      "El identificador de sesión pertenece a otro entrenamiento.",
+    );
+
+  return row;
+}
+
+const bump = (row, transaction) =>
+  row.update({ version: String(BigInt(row.version) + 1n) }, { transaction });
 
 // ======================================================
 // BLOQUE 2: CONSULTA DE SESIONES DE ENTRENAMIENTO
@@ -29,12 +77,12 @@ const getWorkoutById = async (id, userId) => {
     if (!userId) {
       throw new Error("El propietario es obligatorio.");
     }
+
     // Buscamos el entrenamiento por su clave primaria
     // y comprobamos la propiedad del plan asociado.
     const workout = await Workout.findByPk(id, {
       include: [
         {
-          // Incluimos el plan y comprobamos su propietario.
           model: TrainingPlan,
           as: "plan",
           where: {
@@ -43,12 +91,10 @@ const getWorkoutById = async (id, userId) => {
           required: true,
         },
         {
-          // Incluimos los ejercicios asignados a la sesión.
           model: WorkoutExercise,
           as: "workoutExercises",
           include: [
             {
-              // Incluimos la información del catálogo.
               model: Exercise,
               as: "exercise",
             },
@@ -66,12 +112,12 @@ const getWorkoutById = async (id, userId) => {
       ],
     });
 
-    // Devolvemos la sesión o null si no existe.
     return workout;
   } catch (error) {
     throw error;
   }
 };
+
 // ======================================================
 // BLOQUE 3: CONSULTA INDIVIDUAL DE EJERCICIOS
 // ======================================================
@@ -83,24 +129,21 @@ const getWorkoutExerciseById = async (id, userId, transaction = null) => {
     if (!userId) {
       throw new Error("El propietario es obligatorio.");
     }
+
     // Buscamos el ejercicio asignado mediante su clave primaria.
     const workoutExercise = await WorkoutExercise.findByPk(id, {
-      // Utilizamos la transacción recibida cuando existe.
       transaction,
       include: [
         {
-          // Incluimos la información del catálogo.
           model: Exercise,
           as: "exercise",
         },
         {
-          // Incluimos la sesión a la que pertenece.
           model: Workout,
           as: "workout",
           required: true,
           include: [
             {
-              // Comprobamos el propietario del plan asociado.
               model: TrainingPlan,
               as: "plan",
               where: {
@@ -113,12 +156,12 @@ const getWorkoutExerciseById = async (id, userId, transaction = null) => {
       ],
     });
 
-    // Devolvemos el ejercicio asignado o null si no existe.
     return workoutExercise;
   } catch (error) {
     throw error;
   }
 };
+
 // ======================================================
 // BLOQUE 4: REGISTRO DE SERIES
 // ======================================================
@@ -134,6 +177,45 @@ const trackingFields = {
   weight_time: ["weight_kg", "duration_seconds"],
   weight_distance_time: ["weight_kg", "distance_meters", "duration_seconds"],
 };
+
+function validateMetrics(trackingType, data) {
+  const requiredFields = trackingFields[trackingType];
+
+  // Comprobamos que el tipo de registro es compatible.
+  if (!requiredFields) {
+    throw new SportError("INVALID_METRICS", "Tipo de registro no válido.", 400);
+  }
+
+  // Comprobamos que están presentes los campos necesarios.
+  for (const field of requiredFields) {
+    if (data[field] === undefined || data[field] === null) {
+      throw new SportError("INVALID_METRICS", `El campo ${field} es obligatorio.`, 400);
+    }
+  }
+
+  // Definimos todos los campos de registro deportivo.
+  const availableFields = [
+    "weight_kg",
+    "reps",
+    "duration_seconds",
+    "distance_meters",
+  ];
+
+  // Comprobamos que no se envían campos incompatibles.
+  for (const field of availableFields) {
+    if (
+      !requiredFields.includes(field) &&
+      data[field] !== undefined &&
+      data[field] !== null
+    ) {
+      throw new SportError(
+        "INVALID_METRICS",
+        `El campo ${field} no es compatible con este ejercicio.`, 400,
+      );
+    }
+  }
+}
+
 // 4.2. Registramos una serie en un entrenamiento del propio usuario.
 const registerSet = async (id, data, userId) => {
   // Comprobamos que se haya recibido el identificador del propietario.
@@ -182,106 +264,64 @@ const registerSet = async (id, data, userId) => {
       throw new Error("Ejercicio programado no encontrado.");
     }
 
-    // Comprobamos el estado del plan después de obtener el bloqueo.
-    if (plan.status !== "active") {
-      throw new Error("El plan de entrenamiento no está activo.");
-    }
-
-    // Recuperamos el tipo de registro del ejercicio.
-    const trackingType = workoutExercise.exercise.tracking_type;
-
-    // Obtenemos los campos necesarios.
-    const requiredFields = trackingFields[trackingType];
-
-    // Comprobamos que el tipo de registro es compatible.
-    if (!requiredFields) {
-      throw new Error("Tipo de registro no válido.");
-    }
-
-    // Comprobamos que están presentes los campos necesarios.
-    for (const field of requiredFields) {
-      if (data[field] === undefined || data[field] === null) {
-        throw new Error(`El campo ${field} es obligatorio.`);
-      }
-    }
-
-    // Definimos todos los campos de registro deportivo.
-    const availableFields = [
-      "weight_kg",
-      "reps",
-      "duration_seconds",
-      "distance_meters",
-    ];
-
-    // Comprobamos que no se envían campos incompatibles.
-    for (const field of availableFields) {
-      if (
-        !requiredFields.includes(field) &&
-        data[field] !== undefined &&
-        data[field] !== null
-      ) {
-        throw new Error(
-          `El campo ${field} no es compatible con este ejercicio.`,
-        );
-      }
-    }
-
-    // Comprobamos que no se supera el número de series programadas.
-    if (data.set_number > workoutExercise.sets) {
-      throw new Error("Se ha superado el número de series programadas.");
-    }
-
-    // Buscamos si el usuario ha utilizado el identificador
-    // de sesión en otro entrenamiento.
-    const conflictingSession = await ExerciseHistory.findOne({
-      where: {
-        session_uuid: data.session_uuid,
-      },
-      include: [
-        {
-          model: WorkoutExercise,
-          as: "workoutExercise",
-          where: {
-            workout_id: {
-              [Op.ne]: workoutExercise.workout_id,
-            },
-          },
-          required: true,
-          include: [
-            {
-              model: Workout,
-              as: "workout",
-              required: true,
-              include: [
-                {
-                  model: TrainingPlan,
-                  as: "plan",
-                  where: {
-                    user_id: userId,
-                  },
-                  required: true,
-                },
-              ],
-            },
-          ],
-        },
-      ],
+    // Recuperamos y bloqueamos la ejecución deportiva.
+    const execution = await lockExecution(
+      plan,
+      workoutExercise.workout.id,
+      { session_uuid: data.session_uuid },
       transaction,
+    );
+
+    // Impedimos registrar series en ejecuciones cerradas.
+    if (execution.status !== "active")
+      throw new SportError("SESSION_CLOSED", "Ejecución cerrada.");
+
+    // Bloqueamos el ejercicio programado.
+    const locked = await WorkoutExercise.findOne({
+      where: {
+        id,
+        workout_id: execution.workout_id,
+      },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
     });
 
-    // Impedimos reutilizar el identificador de sesión
-    // en otro entrenamiento del mismo usuario.
-    if (conflictingSession) {
-      throw new Error(
-        "El identificador de sesión pertenece a otro entrenamiento.",
+    if (!locked) throw new Error("Ejercicio programado no encontrado.");
+
+    validateMetrics(workoutExercise.exercise.tracking_type, data);
+
+    // ==================================================
+    // VALIDACIÓN DE SERIES ADICIONALES — TF-023
+    // ==================================================
+
+    // Desde la segunda posición comprobamos los huecos bajo el bloqueo de la ejecución.
+    if (data.set_number > 1) {
+      const registeredSets = await ExerciseHistory.findAll({
+        attributes: ["set_number"],
+        where: {
+          workout_session_id: execution.id,
+          workout_exercise_id: id,
+        },
+        transaction,
+      });
+
+      // Aplicamos las reglas de dominio:
+      // - Completar las series planificadas.
+      // - Respetar el máximo de series adicionales.
+      // - Evitar saltos en la numeración.
+      validateSetNumber(
+        locked.sets,
+        data.set_number,
+        registeredSets.map((record) => record.set_number),
       );
     }
 
-    // Creamos el registro de la serie dentro de la transacción.
+    // La serie y la versión se confirman en la misma transacción.
     const exerciseHistory = await ExerciseHistory.create(
       {
         workout_exercise_id: id,
-        session_uuid: data.session_uuid,
+        workout_id: execution.workout_id,
+        workout_session_id: execution.id,
         set_number: data.set_number,
         weight_kg: data.weight_kg ?? null,
         reps: data.reps ?? null,
@@ -292,11 +332,23 @@ const registerSet = async (id, data, userId) => {
       { transaction },
     );
 
-    // Devolvemos el registro creado.
+    // Actualizamos la versión de la ejecución.
+    await bump(execution, transaction);
+
+    // Devolvemos el registro creado y el progreso actualizado.
     // Sequelize confirmará la transacción al finalizar la función.
-    return exerciseHistory;
+    return {
+      exerciseHistory: publicSet(exerciseHistory, execution.session_uuid),
+      session: await summary(
+        execution,
+        workoutExercise.workout,
+        plan,
+        transaction,
+      ),
+    };
   });
 };
+
 // ======================================================
 // BLOQUE 5: RECUPERACIÓN DEL HISTORIAL DE EJERCICIOS
 // ======================================================
@@ -313,6 +365,12 @@ const getExerciseHistory = async (id, userId) => {
 
     // Recuperamos los registros del ejercicio.
     const exerciseHistory = await ExerciseHistory.findAll({
+      include: [
+        {
+          association: "execution",
+          attributes: ["session_uuid"],
+        },
+      ],
       where: {
         workout_exercise_id: id,
       },
@@ -323,11 +381,12 @@ const getExerciseHistory = async (id, userId) => {
     });
 
     // Devolvemos el historial del ejercicio.
-    return exerciseHistory;
+    return exerciseHistory.map((row) => publicSet(row));
   } catch (error) {
     throw error;
   }
 };
+
 // ======================================================
 // BLOQUE 6: HISTORIAL GLOBAL DEL EJERCICIO
 // ======================================================
@@ -339,6 +398,7 @@ const getGlobalExerciseHistory = async (exerciseId, userId) => {
     if (!userId) {
       throw new Error("El propietario es obligatorio.");
     }
+
     // Comprobamos que el ejercicio existe en el catálogo.
     const exercise = await Exercise.findByPk(exerciseId);
 
@@ -350,6 +410,10 @@ const getGlobalExerciseHistory = async (exerciseId, userId) => {
     // en los planes pertenecientes al usuario.
     const history = await ExerciseHistory.findAll({
       include: [
+        {
+          association: "execution",
+          attributes: ["session_uuid"],
+        },
         {
           model: WorkoutExercise,
           as: "workoutExercise",
@@ -389,175 +453,24 @@ const getGlobalExerciseHistory = async (exerciseId, userId) => {
     });
 
     // Devolvemos el historial deportivo.
-    return history;
+    return history.map((row) => publicSet(row));
   } catch (error) {
     throw error;
   }
 };
+
 // ======================================================
-// BLOQUE 7: RECUPERACIÓN DEL PROGRESO DEL ENTRENAMIENTO
-// ======================================================
-
-// Recuperamos el progreso de un entrenamiento del propio usuario.
-const getWorkoutProgress = async (workoutId, userId) => {
-  try {
-    // 7.1. RECUPERACIÓN DEL ENTRENAMIENTO Y SUS REGISTROS
-
-    // Recuperamos el entrenamiento y comprobamos su propietario.
-    const workout = await getWorkoutById(workoutId, userId);
-
-    // Comprobamos que el entrenamiento existe y pertenece al usuario.
-    if (!workout) {
-      throw new Error("Entrenamiento no encontrado.");
-    }
-
-    // Recuperamos las series registradas del entrenamiento.
-    const history = await ExerciseHistory.findAll({
-      include: [
-        {
-          model: WorkoutExercise,
-          as: "workoutExercise",
-          attributes: [],
-          where: {
-            workout_id: workoutId,
-          },
-          required: true,
-        },
-      ],
-
-      // Ordenamos los registros del más reciente al más antiguo.
-      order: [
-        ["performed_at", "DESC"],
-        ["set_number", "ASC"],
-      ],
-    });
-
-    // 7.2. AGRUPACIÓN DE LOS REGISTROS POR SESIÓN
-
-    // Creamos un objeto vacío para almacenar las sesiones.
-    const sessions = {};
-
-    // Recorremos todos los registros recuperados.
-    for (const record of history) {
-      // Recuperamos el identificador de la sesión.
-      const sessionUuid = record.session_uuid;
-
-      // Creamos un array si la sesión todavía no existe.
-      if (!sessions[sessionUuid]) {
-        sessions[sessionUuid] = [];
-      }
-
-      // Añadimos el registro a su sesión correspondiente.
-      sessions[sessionUuid].push(record);
-    }
-
-    // 7.3. CÁLCULO DEL PROGRESO DE CADA SESIÓN
-
-    // Obtenemos los ejercicios programados.
-    const workoutExercises = workout.workoutExercises;
-
-    // Obtenemos el número total de ejercicios.
-    const totalExercises = workoutExercises.length;
-
-    // Almacenamos el progreso de cada sesión.
-    const sessionProgress = [];
-
-    // Recorremos las sesiones agrupadas.
-    for (const [sessionUuid, registeredSets] of Object.entries(sessions)) {
-      // Almacenamos los ejercicios completados de esta sesión.
-      const completedExercises = [];
-
-      // Recorremos los ejercicios programados.
-      for (const workoutExercise of workoutExercises) {
-        // Filtramos las series realizadas de este ejercicio.
-        const exerciseSets = registeredSets.filter(
-          (record) => record.workout_exercise_id === workoutExercise.id,
-        );
-
-        // Recuperamos los números de las series registradas.
-        const registeredNumbers = exerciseSets.map(
-          (record) => record.set_number,
-        );
-
-        // Generamos los números de las series programadas.
-        const requiredNumbers = Array.from(
-          { length: workoutExercise.sets },
-          (_, index) => index + 1,
-        );
-
-        // Comprobamos que todas las series están registradas.
-        const isExerciseCompleted = requiredNumbers.every((setNumber) =>
-          registeredNumbers.includes(setNumber),
-        );
-
-        // Añadimos el ejercicio si está completado.
-        if (isExerciseCompleted) {
-          completedExercises.push(workoutExercise.id);
-        }
-      }
-
-      // Calculamos el porcentaje de ejercicios completados.
-      const progress =
-        totalExercises > 0
-          ? Math.round((completedExercises.length / totalExercises) * 100)
-          : 0;
-
-      // Comprobamos si la sesión está completada.
-      const isCompleted =
-        totalExercises > 0 && completedExercises.length === totalExercises;
-
-      // Recuperamos las fechas de inicio y último registro.
-      const startedAt = registeredSets[registeredSets.length - 1].performed_at;
-
-      const lastPerformedAt = registeredSets[0].performed_at;
-
-      // Almacenamos el progreso completo de la sesión.
-      sessionProgress.push({
-        sessionUuid,
-        registeredSets,
-        completedExercises,
-        totalExercises,
-        progress,
-        isCompleted,
-        startedAt,
-        lastPerformedAt,
-      });
-    }
-
-    // 7.4. IDENTIFICACIÓN DE LA SESIÓN ACTUAL
-
-    // Recuperamos la sesión más reciente.
-    const latestSession = sessionProgress[0] ?? null;
-
-    // Comprobamos si existe una sesión pendiente de continuar.
-    const activeSession =
-      latestSession && !latestSession.isCompleted ? latestSession : null;
-
-    // 7.5. CONSTRUCCIÓN DE LA RESPUESTA DEL PROGRESO
-
-    return {
-      workoutId,
-      totalExercises,
-      latestSession,
-      activeSession,
-      sessions: sessionProgress,
-    };
-  } catch (error) {
-    throw error;
-  }
-};
-// ======================================================
-// BLOQUE 8: ELIMINACIÓN DE REGISTROS DEL HISTORIAL
+// BLOQUE 8: CORRECCIÓN DE REGISTROS DEL HISTORIAL
 // ======================================================
 
-// Eliminamos un registro deportivo perteneciente al usuario.
-const deleteExerciseHistory = async (id, userId) => {
+// PATCH y DELETE comparten la comprobación de propiedad y el orden de bloqueos.
+const changeRecord = async (id, userId, expectedVersion, patch) => {
   // Comprobamos que se haya recibido el identificador del propietario.
   if (!userId) {
     throw new Error("El propietario es obligatorio.");
   }
 
-  // Ejecutamos la eliminación dentro de una transacción.
+  // Ejecutamos la corrección dentro de una transacción.
   return await sequelize.transaction(async (transaction) => {
     // Bloqueamos el usuario para coordinar sus operaciones deportivas.
     const user = await User.findByPk(userId, {
@@ -608,7 +521,7 @@ const deleteExerciseHistory = async (id, userId) => {
       throw new Error("Registro del historial no encontrado.");
     }
 
-    // Bloqueamos el plan para coordinar las operaciones de eliminación.
+    // Bloqueamos el plan para coordinar las correcciones.
     const plan = await TrainingPlan.findOne({
       where: {
         id: exerciseHistory.workoutExercise.workout.plan.id,
@@ -623,24 +536,55 @@ const deleteExerciseHistory = async (id, userId) => {
       throw new Error("Registro del historial no encontrado.");
     }
 
-    // Eliminamos únicamente el registro deportivo seleccionado.
-    const deletedRecords = await ExerciseHistory.destroy({
-      where: {
-        id,
-      },
+    // Bloqueamos la ejecución deportiva.
+    const execution = await lockExecution(
+      plan,
+      exerciseHistory.workout_id,
+      { id: exerciseHistory.workout_session_id },
       transaction,
-    });
+    );
 
-    // Comprobamos que se ha eliminado el registro.
-    if (deletedRecords !== 1) {
-      throw new Error("Registro del historial no encontrado.");
+    if (patch && execution.status !== "active")
+      throw new SportError("SESSION_CLOSED", "Ejecución cerrada.");
+    if (expectedVersion !== undefined && String(execution.version) !== expectedVersion)
+      throw new SportError("SESSION_VERSION_CONFLICT", "El entrenamiento ha cambiado. Revisa la serie.");
+
+    const options = { transaction, lock: transaction.LOCK.UPDATE };
+    const exercise = await WorkoutExercise.findByPk(exerciseHistory.workout_exercise_id, options);
+    const record = await ExerciseHistory.findOne({
+      where: { id, workout_session_id: execution.id, workout_exercise_id: exercise.id },
+      ...options,
+    });
+    if (!record) throw new Error("Registro del historial no encontrado.");
+
+    if (!patch) {
+      // El borrado histórico previo conserva la decisión terminal y el avance.
+      await record.destroy({ transaction });
+      await bump(execution, transaction);
+      return;
     }
 
-    // Indicamos que la eliminación ha finalizado correctamente.
-    // Sequelize confirmará la transacción al terminar esta función.
-    return true;
+    const { tracking_type } = await exercise.getExercise({ transaction });
+    const allowed = [...(trackingFields[tracking_type] ?? []), "rpe"];
+    if (Object.keys(patch).some(key => !allowed.includes(key)))
+      throw new SportError("INVALID_METRICS", "Campo incompatible con este ejercicio.", 400);
+    validateMetrics(tracking_type, { ...record.toJSON(), ...patch });
+    if (Object.entries(patch).some(([field, value]) => Number(record.get(field)) !== value)) {
+      await record.update(patch, { transaction, fields: allowed });
+      await bump(execution, transaction);
+    }
+    return {
+      exerciseHistory: publicSet(record, execution.session_uuid),
+      session: await summary(execution, exerciseHistory.workoutExercise.workout, plan, transaction),
+    };
   });
 };
+
+const updateExerciseHistory = (id, userId, version, patch) =>
+  changeRecord(id, userId, version, patch);
+const deleteExerciseHistory = (id, userId, version) =>
+  changeRecord(id, userId, version, null);
+
 // ======================================================
 // BLOQUE 9: EXPORTACIONES
 // ======================================================
@@ -653,5 +597,6 @@ export {
   getExerciseHistory,
   getGlobalExerciseHistory,
   getWorkoutProgress,
+  updateExerciseHistory,
   deleteExerciseHistory,
 };

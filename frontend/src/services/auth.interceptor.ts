@@ -165,6 +165,18 @@ export const setupAuthInterceptor = (
         throw error;
       }
 
+      // Sin identidad confirmada, solo evitamos la renovación cuando
+      // tampoco existe cookie CSRF: en ese caso no hay sesión que renovar.
+      // Si existe CSRF, puede haber refresh válido tras una recarga con
+      // access caducado, aunque la identidad aún no esté en memoria.
+      if (
+        config.url === "/auth/me" &&
+        config._expectedUserId === null &&
+        !hasCsrfCookie()
+      ) {
+        throw error;
+      }
+
       // Limitamos cada petición a un único reintento.
       if (config._retry) {
         throw new SessionRecoveryError(

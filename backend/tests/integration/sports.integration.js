@@ -1,3 +1,4 @@
+import { openExecution } from "../helpers/sports.helpers.js";
 // ======================================================
 // BLOQUE 1: IMPORTACIONES
 // ======================================================
@@ -443,6 +444,8 @@ test("El historial deportivo permanece aislado entre usuarios", async (t) => {
     };
 
     // Registramos una serie diferente para cada usuario.
+    await openExecution(sessionA, exerciseA, setData);
+    await openExecution(sessionB, exerciseB, setData);
     const responseA = await authenticatedRequest(
       sessionA,
       "post",
@@ -612,6 +615,8 @@ test("La eliminación de un plan respeta la integridad y el aislamiento de datos
     };
 
     // Registramos una serie para cada usuario.
+    await openExecution(sessionA, exerciseA, setData);
+    await openExecution(sessionB, exerciseB, setData);
     const responseA = await authenticatedRequest(
       sessionA,
       "post",

@@ -1,3 +1,4 @@
+import { FRONTEND } from "./e2e/origins";
 import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
@@ -17,7 +18,7 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
 
   use: {
-    baseURL: "http://localhost:5173",
+    baseURL: FRONTEND,
 
     // Utilizamos el Chrome instalado en el ordenador.
     channel: "chrome",

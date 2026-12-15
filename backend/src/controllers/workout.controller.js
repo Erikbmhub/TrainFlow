@@ -1,3 +1,4 @@
+import { SportError } from "../services/workout-session.domain.ts";
 // ======================================================
 // BLOQUE 1: IMPORTACIONES
 // ======================================================
@@ -94,18 +95,18 @@ const registerSet = async (req, res) => {
     const userId = req.user.id;
 
     // Registramos los datos deportivos comprobando la propiedad del ejercicio.
-    const exerciseHistory = await workoutService.registerSet(
-      id,
-      req.body,
-      userId,
-    );
+    const result = await workoutService.registerSet(id, req.body, userId);
 
     // Devolvemos el registro creado correctamente.
     return res.status(201).json({
       message: "Serie registrada correctamente.",
-      exerciseHistory,
+      ...result,
     });
   } catch (error) {
+    if (error instanceof SportError)
+      return res
+        .status(error.status)
+        .json({ code: error.code, message: error.message });
     // Gestionamos los ejercicios inexistentes o que no pertenecen al usuario.
     if (error.message === "Ejercicio programado no encontrado.") {
       return res.status(404).json({
@@ -116,30 +117,17 @@ const registerSet = async (req, res) => {
     // Gestionamos los conflictos por registrar una serie duplicada.
     if (
       error.name === "SequelizeUniqueConstraintError" &&
-      error.parent?.constraint ===
-        "exercise_history_session_exercise_set_unique_idx"
+      error.parent?.constraint === "eh_session_slot_uq"
     ) {
       return res.status(409).json({
+        code: "SET_ALREADY_EXISTS",
         message: "Esta serie ya está registrada.",
-      });
-    }
-
-    // Gestionamos los conflictos con el estado del plan
-    // o con el identificador de la sesión deportiva.
-    if (
-      error.message === "El plan de entrenamiento no está activo." ||
-      error.message ===
-        "El identificador de sesión pertenece a otro entrenamiento."
-    ) {
-      return res.status(409).json({
-        message: error.message,
       });
     }
 
     // Gestionamos los errores de validación deportiva.
     if (
       error.message === "Tipo de registro no válido." ||
-      error.message === "Se ha superado el número de series programadas." ||
       error.message.startsWith("El campo ")
     ) {
       return res.status(400).json({
@@ -274,24 +262,24 @@ const getWorkoutProgress = async (req, res) => {
   }
 };
 // ======================================================
-// BLOQUE 8: ELIMINACIÓN DE REGISTROS DEL HISTORIAL
+// BLOQUE 8: CORRECCIÓN DE REGISTROS DEL HISTORIAL
 // ======================================================
 
-// Eliminamos un registro deportivo del propio usuario.
-const deleteExerciseHistory = async (req, res) => {
+const changeHistory = (edit) => async (req, res) => {
   try {
-    // Recuperamos el identificador del registro desde la URL.
     const { id } = req.params;
-
-    // Recuperamos el identificador del usuario autenticado.
-    const userId = req.user.id;
-
-    // Solicitamos la eliminación del registro comprobando su propietario.
-    await workoutService.deleteExerciseHistory(id, userId);
-
-    // Confirmamos la eliminación sin devolver contenido.
+    const { expectedVersion } = req.query;
+    if (edit) {
+      const result = await workoutService.updateExerciseHistory(id, req.user.id, expectedVersion, req.body);
+      return res.status(200).json({ message: "Serie actualizada.", ...result });
+    }
+    await workoutService.deleteExerciseHistory(id, req.user.id, expectedVersion);
     return res.status(204).send();
   } catch (error) {
+    if (error instanceof SportError)
+      return res
+        .status(error.status)
+        .json({ code: error.code, message: error.message });
     // Gestionamos los registros inexistentes
     // o que no pertenecen al usuario.
     if (error.message === "Registro del historial no encontrado.") {
@@ -301,11 +289,11 @@ const deleteExerciseHistory = async (req, res) => {
     }
 
     // Registramos los errores inesperados sin exponer datos sensibles.
-    console.error("Error inesperado al eliminar el registro deportivo.");
+    console.error("Error inesperado al modificar el registro deportivo.");
 
     // Devolvemos un error interno del servidor.
     return res.status(500).json({
-      message: "Error al eliminar el registro del historial.",
+      message: "Error al modificar el registro del historial.",
     });
   }
 };
@@ -313,7 +301,9 @@ const deleteExerciseHistory = async (req, res) => {
 // BLOQUE 9: EXPORTACIONES
 // ======================================================
 
-// Exportamos las funciones del controlador de entrenamientos.
+const updateExerciseHistory = changeHistory(true);
+const deleteExerciseHistory = changeHistory(false);
+
 export {
   getWorkoutById,
   getWorkoutExerciseById,
@@ -322,4 +312,5 @@ export {
   getGlobalExerciseHistory,
   getWorkoutProgress,
   deleteExerciseHistory,
+  updateExerciseHistory,
 };

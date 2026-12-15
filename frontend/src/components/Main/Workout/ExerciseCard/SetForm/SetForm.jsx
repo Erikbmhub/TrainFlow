@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { Save, CheckCircle } from "lucide-react";
-import { registerSet } from "../../../../../services/workout.service";
+import { Save, CheckCircle, Plus, X, Pencil, Trash2 } from "lucide-react";
 import LoadingIndicator from "../../../../LoadingIndicator";
+import SetCorrectionDialog from "./SetCorrectionDialog";
 import "./SetForm.css";
+
 // ========================================
 // 1. CONFIGURACIÓN DE TIPOS DE REGISTRO
 // ========================================
+
+const MAX_EXTRA_SETS = 10;
 
 const trackingFields = {
   weight_reps: ["weight_kg", "reps"],
@@ -22,7 +25,6 @@ const trackingFields = {
 // 2. CONFIGURACIÓN DE LOS INPUTS
 // ========================================
 
-// Definimos las características de cada campo.
 const fieldConfig = {
   weight_kg: {
     label: "Peso (kg)",
@@ -37,10 +39,10 @@ const fieldConfig = {
     step: 1,
   },
   duration_seconds: {
-    label: "Duración (min)",
-    min: 0.5,
-    max: 35791394,
-    step: 0.5,
+    label: "Duración (s)",
+    min: 1,
+    max: 2147483647,
+    step: 1,
   },
   distance_meters: {
     label: "Distancia (m)",
@@ -56,18 +58,61 @@ const fieldConfig = {
   },
 };
 
+// La edición admite la precisión histórica del peso y el RPE.
+const editConfig = {
+  ...fieldConfig,
+  weight_kg: { ...fieldConfig.weight_kg, step: 0.01 },
+  rpe: { ...fieldConfig.rpe, step: 0.1 },
+};
+
+function readMetrics(fields, values, config) {
+  return Object.fromEntries(fields.map(field => {
+    const value = Number(values[field]);
+    const { min, max, label } = config[field];
+    if (!values[field].trim() || !Number.isFinite(value) || value < min || value > max)
+      throw new Error(`El campo ${label} no es válido.`);
+    return [field, value];
+  }));
+}
+
+const SetInputs = ({ fields, values, onChange, disabled, config = fieldConfig }) => (
+  <div className="set-form__fields">
+    {fields.map((field) => (
+      <label key={field} className="set-form__field">
+        <span className="set-form__label">
+          {config[field].label}
+        </span>
+
+        <input
+          className="set-form__input"
+          type="number"
+          name={field}
+          value={values[field]}
+          min={config[field].min}
+          max={config[field].max}
+          step={config[field].step}
+          onChange={onChange}
+          disabled={disabled}
+          required
+        />
+      </label>
+    ))}
+  </div>
+);
+
 // Componente encargado del registro de series.
 const SetForm = ({
   workoutExercise,
   sessionUuid,
-  onExerciseCompleted,
+  onSave,
+  correction,
+  blocked,
   recoveredSets,
 }) => {
   // ========================================
   // 3. ESTADO DEL FORMULARIO
   // ========================================
 
-  // Almacenamos los valores introducidos.
   const [formData, setFormData] = useState({
     weight_kg: "",
     reps: "",
@@ -76,41 +121,83 @@ const SetForm = ({
     rpe: "",
   });
 
-  // Inicializamos las series con los registros recuperados.
-  const [registeredSets, setRegisteredSets] = useState(() =>
-    [...(recoveredSets ?? [])].sort((a, b) => a.set_number - b.set_number),
+  // Controlamos la apertura del formulario adicional.
+  const [draft, setDraft] = useState(null);
+  const [extraSlot, setExtraSlot] = useState(null);
+
+  // Recuperamos los registros confirmados por el servidor.
+  const registeredSets = recoveredSets;
+
+  // Número de series programadas.
+  const plannedSetCount = workoutExercise.sets;
+
+  // Separamos las series planificadas de las adicionales.
+  const plannedSets = registeredSets.filter(
+    (record) => record.set_number <= plannedSetCount,
   );
 
-  // Controlamos la carga durante el registro.
+  const extraSets = registeredSets.filter(
+    (record) => record.set_number > plannedSetCount,
+  );
+
+  // Creamos un conjunto con los números registrados.
+  const registeredNumbers = new Set(
+    registeredSets.map((record) => record.set_number),
+  );
+
+  // Controlamos las peticiones y el montaje del componente.
   const submitting = useRef(false);
   const mounted = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
+
     return () => {
       mounted.current = false;
     };
   }, []);
 
   const [loading, setLoading] = useState(false);
-
-  // Almacenamos posibles errores.
   const [error, setError] = useState(null);
 
-  // Calculamos el número de la siguiente serie.
-  const nextSetNumber = registeredSets.length + 1;
+  // Buscamos la primera serie planificada pendiente.
+  const nextPlannedSetNumber = Array.from(
+    { length: plannedSetCount },
+    (_, i) => i + 1,
+  ).find((number) => !registeredNumbers.has(number));
 
-  // Comprobamos si hemos realizado todas las series.
-  const isCompleted = registeredSets.length >= workoutExercise.sets;
+  // El ejercicio se completa al registrar todas las planificadas.
+  const isCompleted = nextPlannedSetNumber === undefined;
+
+  // Buscamos la primera posición adicional disponible.
+  const nextExtraSetNumber = Array.from(
+    { length: MAX_EXTRA_SETS },
+    (_, i) => plannedSetCount + i + 1,
+  ).find((number) => !registeredNumbers.has(number));
+
+  // Comprobamos si podemos añadir una serie adicional.
+  const canAddExtraSet =
+    isCompleted &&
+    nextExtraSetNumber !== undefined &&
+    !blocked &&
+    !loading &&
+    Boolean(sessionUuid);
+
+  // Determinamos si estamos registrando una serie adicional.
+  const isExtraMode =
+    isCompleted && extraSlot !== null && extraSlot === nextExtraSetNumber;
+
+  // Determinamos el número de la siguiente serie.
+  const nextSetNumber = isExtraMode ? nextExtraSetNumber : nextPlannedSetNumber;
+
+  // Mostramos el formulario cuando corresponde.
+  const showForm = !isCompleted || isExtraMode;
 
   // ========================================
   // 4. CAMPOS COMPATIBLES
   // ========================================
 
-  // Recuperamos el tipo de registro.
   const trackingType = workoutExercise.exercise.tracking_type;
-
-  // Obtenemos los campos compatibles.
   const fields = trackingFields[trackingType];
 
   // ========================================
@@ -118,21 +205,34 @@ const SetForm = ({
   // ========================================
 
   const handleChange = (event) => {
-    // Recuperamos el nombre y valor del input.
     const { name, value } = event.target;
 
-    // Actualizamos únicamente el campo modificado.
     setFormData((previousData) => ({
       ...previousData,
       [name]: value,
     }));
   };
 
+  // Abrimos el formulario de una serie adicional.
+  const handleAddExtraSet = () => {
+    if (!canAddExtraSet || submitting.current) return;
+
+    setError(null);
+    setExtraSlot(nextExtraSetNumber);
+  };
+
+  // Cancelamos sin realizar peticiones al backend.
+  const handleCancelExtraSet = () => {
+    if (submitting.current || loading) return;
+
+    setExtraSlot(null);
+    setError(null);
+  };
+
   // ========================================
   // 6. VALIDACIÓN DEL TIPO DE REGISTRO
   // ========================================
 
-  // Impedimos mostrar un formulario incompatible.
   if (!fields) {
     return (
       <p className="set-form__error" role="alert">
@@ -141,111 +241,112 @@ const SetForm = ({
     );
   }
 
-  // Añadimos el RPE a todos los tipos de registro.
+  // El RPE continúa siendo obligatorio.
   const visibleFields = [...fields, "rpe"];
+
+  const selected = draft && registeredSets.find(row => row.id === draft.id);
+  const openCorrection = (row, deleting) => {
+    if (!correction.begin()) return;
+    const values = Object.fromEntries(visibleFields.map(field => [field, String(row[field])]));
+    setDraft({ id: row.id, values, deleting });
+    setError(null);
+  };
+  const cancelCorrection = () => {
+    setDraft(null);
+    correction.end();
+  };
 
   // ========================================
   // 7. REGISTRAR UNA SERIE
   // ========================================
 
   const handleSubmit = async (event) => {
-    // Evitamos la recarga de la página.
     event.preventDefault();
 
-    // Comprobamos que podemos registrar una serie.
-    if (submitting.current || !sessionUuid || isCompleted) return;
-    submitting.current = true;
+    // Impedimos registros incompatibles o simultáneos.
+    if (
+      submitting.current ||
+      blocked ||
+      !sessionUuid ||
+      !showForm ||
+      nextSetNumber === undefined
+    ) {
+      return;
+    }
 
-    // Activamos la carga y limpiamos los errores.
+    submitting.current = true;
     setLoading(true);
     setError(null);
 
-    let response;
     try {
-      // Creamos el objeto que enviaremos al backend.
+      // Construimos los datos que enviaremos al backend.
       const setData = {
         session_uuid: sessionUuid,
         set_number: nextSetNumber,
       };
 
-      // Recorremos únicamente los campos compatibles.
-      for (const field of visibleFields) {
-        // Recuperamos el valor introducido.
-        const rawValue = formData[field];
+      Object.assign(setData, readMetrics(visibleFields, formData, fieldConfig));
 
-        // Comprobamos que el campo no esté vacío.
-        if (rawValue.trim() === "") {
-          throw new Error(
-            `El campo ${fieldConfig[field].label} es obligatorio.`,
-          );
-        }
+      // Registramos la serie mediante el servicio existente.
+      await onSave(workoutExercise.id, setData);
 
-        // Convertimos el string a número.
-        const value = Number(rawValue);
-
-        // Comprobamos los límites permitidos.
-        if (
-          !Number.isFinite(value) ||
-          value < fieldConfig[field].min ||
-          value > fieldConfig[field].max
-        ) {
-          throw new Error(`El campo ${fieldConfig[field].label} no es válido.`);
-        }
-
-        // Convertimos los minutos a segundos.
-        setData[field] = field === "duration_seconds" ? value * 60 : value;
+      // Cerramos el formulario adicional tras un guardado exitoso.
+      if (mounted.current && isExtraMode) {
+        setExtraSlot(null);
       }
-
-      // Registramos la serie mediante POST.
-      response = await registerSet(workoutExercise.id, setData);
     } catch (error) {
       if (!mounted.current) return;
-      // Mostramos los errores de validación o del backend.
+
+      // Conservamos los valores introducidos ante errores.
+      if (error.response?.status === 409) setExtraSlot(null);
       setError(
         error.response?.data?.message ||
           error.message ||
           "No se ha podido registrar la serie.",
       );
-      return;
     } finally {
       submitting.current = false;
-      if (mounted.current) setLoading(false);
-    }
 
-    // El POST ya devuelve la serie confirmada. El historial se consulta por separado.
-    if (!mounted.current) return;
-    const updatedSets = [...registeredSets, response.exerciseHistory];
-    setRegisteredSets(updatedSets);
-    if (updatedSets.length >= workoutExercise.sets) {
-      onExerciseCompleted(workoutExercise.id);
+      if (mounted.current) {
+        setLoading(false);
+      }
     }
   };
-
   // ========================================
   // 8. RENDERIZADO DEL FORMULARIO
   // ========================================
 
   return (
-    <form className="set-form" onSubmit={handleSubmit} aria-busy={loading}>
+    <>
+      <form className="set-form" onSubmit={handleSubmit} aria-busy={loading}>
       {/* Cabecera del registro. */}
       <h5 className="set-form__title">
-        Series realizadas: {registeredSets.length}/{workoutExercise.sets}
+        Series realizadas: {plannedSets.length}/{plannedSetCount}
       </h5>
-      {/* Barra de progreso del ejercicio. */}
+
+      {/* Solo las series planificadas cuentan para el progreso. */}
       <progress
         className="set-form__progress"
-        value={registeredSets.length}
-        max={workoutExercise.sets}
+        value={plannedSets.length}
+        max={plannedSetCount}
         aria-label="Progreso del ejercicio"
       />
+
+      {/* Mostramos el número de series adicionales. */}
+      {extraSets.length > 0 && (
+        <p className="set-form__extra-count">
+          Series adicionales: {extraSets.length}/{MAX_EXTRA_SETS}
+        </p>
+      )}
+
       {/* Tabla de series registradas durante la sesión. */}
       {registeredSets.length > 0 && (
         <div className="set-form__history">
           <table className="set-form__table">
-            {/* Cabecera dinámica de la tabla. */}
             <thead>
               <tr>
                 <th>Serie</th>
+                {correction.allowed && <th>Acciones</th>}
 
                 {visibleFields.map((field) => (
                   <th key={field}>{fieldConfig[field].label}</th>
@@ -253,71 +354,88 @@ const SetForm = ({
               </tr>
             </thead>
 
-            {/* Datos de las series guardadas. */}
             <tbody>
-              {registeredSets.map((registeredSet) => (
-                <tr key={registeredSet.id}>
-                  <td>
-                    <div className="set-form__series-number">
-                      <CheckCircle
-                        className="set-form__check-icon"
-                        aria-hidden="true"
-                      />
+              {[...registeredSets]
+                .sort((a, b) => a.set_number - b.set_number)
+                .map((registeredSet) => {
+                  // Identificamos las series adicionales.
+                  const isExtra = registeredSet.set_number > plannedSetCount;
 
-                      {registeredSet.set_number}
-                    </div>
-                  </td>
+                  return (
+                    <tr
+                      key={registeredSet.id}
+                      className={isExtra ? "set-form__extra-row" : undefined}
+                    >
+                      <td>
+                        <div className="set-form__series-number">
+                          <CheckCircle
+                            className="set-form__check-icon"
+                            aria-hidden="true"
+                          />
 
-                  {/* Mostramos los campos compatibles. */}
-                  {visibleFields.map((field) => (
-                    <td key={field}>
-                      {field === "duration_seconds"
-                        ? Number(registeredSet[field]) / 60
-                        : Number(registeredSet[field])}
-                    </td>
-                  ))}
-                </tr>
-              ))}
+                          {registeredSet.set_number}
+
+                          {/* Distintivo de serie adicional. */}
+                          {isExtra && (
+                            <span className="set-form__extra-badge">Extra</span>
+                          )}
+                        </div>
+                      </td>
+
+                      {correction.allowed && (
+                        <td>
+                          <div className="set-form__actions">
+                            <button type="button" disabled={correction.disabled}
+                              aria-label={`Editar serie ${registeredSet.set_number}`}
+                              onClick={() => openCorrection(registeredSet, false)}>
+                              <Pencil size={18} aria-hidden="true" />
+                            </button>
+                            <button type="button" disabled={correction.disabled}
+                              aria-label={`Eliminar serie ${registeredSet.set_number}`}
+                              onClick={() => openCorrection(registeredSet, true)}>
+                              <Trash2 size={18} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </td>
+                      )}
+
+                      {/* Mostramos los campos compatibles. */}
+                      {visibleFields.map((field) => (
+                        <td key={field}>
+                          {Number(registeredSet[field])}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
             </tbody>
           </table>
         </div>
       )}
+
+      {/* El cumplimiento no depende de las series adicionales. */}
+      {isCompleted && (
+        <p className="set-form__completed" role="status">
+          Ejercicio completado.
+        </p>
+      )}
+
       {/* Formulario de la siguiente serie. */}
-      {!isCompleted && (
+      {showForm && (
         <>
           <p className="set-form__set-number">
-            Registrar serie {nextSetNumber}
+            {isExtraMode
+              ? `Registrar serie adicional ${nextSetNumber - plannedSetCount}`
+              : `Registrar serie ${nextSetNumber}`}
           </p>
 
-          <div className="set-form__fields">
-            {/* Generamos los inputs compatibles. */}
-            {visibleFields.map((field) => (
-              <label key={field} className="set-form__field">
-                <span className="set-form__label">
-                  {fieldConfig[field].label}
-                </span>
-
-                <input
-                  className="set-form__input"
-                  type="number"
-                  name={field}
-                  value={formData[field]}
-                  min={fieldConfig[field].min}
-                  max={fieldConfig[field].max}
-                  step={fieldConfig[field].step}
-                  onChange={handleChange}
-                  disabled={loading}
-                  required
-                />
-              </label>
-            ))}
-          </div>
+          <SetInputs fields={visibleFields} values={formData} onChange={handleChange} disabled={loading || blocked} />
 
           {/* Botón de registro. */}
           <button
             type="submit"
             className="set-form__submit"
-            disabled={loading || !sessionUuid}
+            disabled={loading || blocked || !sessionUuid}
             aria-label={loading ? "Guardando serie..." : undefined}
           >
             {loading ? (
@@ -325,17 +443,48 @@ const SetForm = ({
             ) : (
               <>
                 <Save className="set-form__submit-icon" aria-hidden="true" />
-                <span>Guardar serie</span>
+
+                <span>
+                  {isExtraMode ? "Guardar serie adicional" : "Guardar serie"}
+                </span>
               </>
             )}
           </button>
+
+          {/* Cancelación del registro adicional. */}
+          {isExtraMode && (
+            <button
+              type="button"
+              className="set-form__cancel-extra"
+              onClick={handleCancelExtraSet}
+              disabled={loading}
+            >
+              <X className="set-form__action-icon" aria-hidden="true" />
+
+              <span>Cancelar</span>
+            </button>
+          )}
         </>
       )}
 
-      {/* Ejercicio completado. */}
-      {isCompleted && (
-        <p className="set-form__completed" role="status">
-          Ejercicio completado.
+      {/* Botón para añadir nuevas series. */}
+      {isCompleted && !isExtraMode && nextExtraSetNumber !== undefined && (
+        <button
+          type="button"
+          className="set-form__add-extra"
+          onClick={handleAddExtraSet}
+          disabled={!canAddExtraSet}
+        >
+          <Plus className="set-form__action-icon" aria-hidden="true" />
+
+          <span>Añadir serie</span>
+        </button>
+      )}
+
+      {/* Avisamos cuando se alcanza el máximo permitido. */}
+      {isCompleted && nextExtraSetNumber === undefined && (
+        <p className="set-form__extra-limit">
+          Has alcanzado el máximo de {MAX_EXTRA_SETS} series adicionales.
         </p>
       )}
 
@@ -345,7 +494,29 @@ const SetForm = ({
           {error}
         </p>
       )}
-    </form>
+      </form>
+      {selected && (
+        <SetCorrectionDialog
+          title={`${draft.deleting ? "Eliminar" : "Editar"} serie ${selected.set_number} · ${workoutExercise.exercise.name}`}
+          deleting={draft.deleting}
+          checking={correction.unresolved}
+          onClose={cancelCorrection}
+          onConfirm={() => correction.submit(draft.id, draft.deleting ? null
+            : readMetrics(visibleFields, draft.values, editConfig))}
+        >
+          <p>Valores actuales: {visibleFields.map(field =>
+            `${editConfig[field].label}: ${Number(selected[field])}`).join(" · ")}</p>
+          {draft.deleting ? (
+            <p>¿Eliminar esta serie? Las demás conservarán su número.</p>
+          ) : (
+            <SetInputs fields={visibleFields} config={editConfig} values={draft.values}
+              onChange={({ target }) => setDraft({ ...draft,
+                values: { ...draft.values, [target.name]: target.value } })} />
+          )}
+        </SetCorrectionDialog>
+      )}
+    </>
   );
 };
+
 export default SetForm;

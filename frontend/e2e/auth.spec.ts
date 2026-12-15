@@ -5,8 +5,7 @@ import type { Page, BrowserContext } from "@playwright/test";
 // 1. CONFIGURACIÓN DE LAS PRUEBAS
 // ========================================
 
-const FRONTEND = "http://localhost:5173";
-const BACKEND = "http://localhost:3001";
+import { FRONTEND, BACKEND } from "./origins";
 
 const USER_A = {
   identifier: process.env.E2E_USER_A ?? "",

@@ -1,3 +1,4 @@
+import HistoryNotes from "./HistoryNotes";
 import { useState, useEffect, useRef } from "react";
 import {
   Dumbbell,
@@ -233,6 +234,7 @@ const History = () => {
                         <p>
                           {progress.progress}% del ciclo completado
                         </p>
+                        {progress.days?.map(day => <HistoryNotes key={day.id} day={day} />)}
                       </>
                     )}
                   </div>

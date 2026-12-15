@@ -43,12 +43,14 @@ const Plan = () => {
   const { state } = useLocation();
   const navigate = useNavigate();
   const [query, setQuery] = useState(() => ({
-    confirmation: state?.created ? "Plan generado." : "",
+    confirmation: state?.created ? "Plan generado." : state?.workoutConfirmation ?? "",
+    workoutProgress: state?.workoutProgress,
+    workoutConfirmation: state?.workoutConfirmation,
   }));
 
   // Consumimos el aviso para que no reaparezca al recargar o volver con el historial.
   useEffect(() => {
-    if (state?.created) navigate("/plan", { replace: true, state: null });
+    if (state?.created || state?.workoutConfirmation) navigate("/plan", { replace: true, state: null });
   }, [navigate, state]);
 
   // Las consultas posteriores a una escritura nunca repiten el cambio de estado.
@@ -65,7 +67,7 @@ const Plan = () => {
         if (active) {
           const [detail, progress] = await Promise.all([
             getPlanById(active.id),
-            getPlanProgress(active.id),
+            query.workoutProgress?.planId === active.id ? query.workoutProgress : getPlanProgress(active.id),
           ]);
           if (ignore) return;
           setPlan(detail);
@@ -88,7 +90,7 @@ const Plan = () => {
       }
     };
 
-    loadPlan();
+    queueMicrotask(() => { if (!ignore) loadPlan(); });
     return () => {
       ignore = true;
       mounted.current = false;
@@ -140,6 +142,7 @@ const Plan = () => {
         </p>
       </div>
 
+      {!loading && !error && query.workoutConfirmation && <p role="status">{query.workoutConfirmation}</p>}
       {/* Estado de carga. */}
       {loading && (
         <LoadingIndicator message="Consultando tu plan..." />
@@ -275,7 +278,7 @@ const Plan = () => {
                 </h3>
 
                 <span className="plan__progress-count">
-                  {planProgress.completedDays}/{planProgress.daysPerCycle}
+                  {planProgress.advancedDays ?? planProgress.completedDays}/{planProgress.daysPerCycle} días avanzados
                 </span>
               </div>
 
@@ -287,9 +290,9 @@ const Plan = () => {
                 aria-label="Progreso del ciclo deportivo"
               />
 
-              {/* Porcentaje completado. */}
+              {/* Avance del ciclo, incluidos los cierres parciales. */}
               <p className="plan__progress-percentage">
-                {planProgress.progress}% del ciclo completado
+                {planProgress.progress}% de avance del ciclo
               </p>
 
               {/* Identificamos el siguiente entrenamiento. */}

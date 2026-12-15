@@ -3,7 +3,7 @@
 // ======================================================
 
 // Importamos las herramientas de validación de Express.
-import { body, param, validationResult } from "express-validator";
+import { body, param, query, validationResult } from "express-validator";
 
 // ======================================================
 // BLOQUE 2: VALIDACIÓN DEL IDENTIFICADOR
@@ -18,18 +18,7 @@ const validateWorkoutId = [
 // ======================================================
 
 // Validamos los datos enviados para registrar una serie.
-const validateRegisterSet = [
-  // Validamos el identificador de ejecución.
-  body("session_uuid")
-    .isUUID()
-    .withMessage("Identificador de sesión no válido."),
-
-  // Validamos el número de serie.
-  body("set_number")
-    .isInt({ min: 1, max: 2147483647 })
-    .withMessage("El número de serie debe ser un entero positivo.")
-    .toInt(),
-
+const metricRules = () => [
   // Validamos el peso utilizado.
   body("weight_kg")
     .optional({ values: "null" })
@@ -57,7 +46,38 @@ const validateRegisterSet = [
     .isInt({ min: 0, max: 2147483647 })
     .withMessage("La distancia debe ser un entero no negativo.")
     .toInt(),
+];
 
+export const recordVersion = (required) => {
+  const version = query("expectedVersion");
+  if (!required) version.optional();
+  return version.isString().matches(/^[1-9][0-9]{0,18}$/).bail()
+    .custom(value => BigInt(value) <= 9223372036854775807n);
+};
+
+export const validatePatch = [
+  body().custom(data => data && typeof data === "object" && !Array.isArray(data) &&
+    Object.keys(data).length > 0 && Object.entries(data).every(([key, value]) =>
+      Number.isFinite(value) && (key === "weight_kg" ? Number(value.toFixed(2)) === value
+        : key === "rpe" ? Number(value.toFixed(1)) === value : Number.isInteger(value))))
+    .withMessage("Indica valores numéricos con precisión válida."),
+  ...metricRules(),
+  body("rpe").optional().isFloat({ min: 1, max: 10 }).toFloat(),
+];
+
+const validateRegisterSet = [
+  // Validamos el identificador de ejecución.
+  body("session_uuid")
+    .isUUID()
+    .withMessage("Identificador de sesión no válido."),
+
+  // Validamos el número de serie.
+  body("set_number")
+    .isInt({ min: 1, max: 2147483647 })
+    .withMessage("El número de serie debe ser un entero positivo.")
+    .toInt(),
+
+  ...metricRules(),
   // Validamos el esfuerzo percibido.
   body("rpe")
     .isFloat({ min: 1, max: 10 })
