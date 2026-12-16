@@ -268,7 +268,7 @@ paths:
       tags:
       - Plans
       summary: Crear plan de entrenamiento
-      description: Genera y persiste un plan activo a partir de ocho plantillas. Solo se admite un plan activo por usuario. El servidor obtiene el propietario de req.user.id e ignora cualquier user_id del cliente.
+      description: Genera y persiste un plan activo con V1 si se indica level (3–6 días, experto 4–6) o con las ocho plantillas históricas sin level (3–4 días). Solo se admite un plan activo por usuario. El servidor obtiene el propietario de req.user.id e ignora cualquier user_id del cliente.
         Devuelve el plan creado sin las sesiones anidadas.
       parameters:
       - $ref: '#/components/parameters/ExpectedUserId'
@@ -287,6 +287,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+        '422':
+          description: El catálogo disponible no cubre la plantilla.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '409':
           description: Conflicto de identidad (SESSION_IDENTITY_CHANGED) o conflicto deportivo. Ya existe un plan de entrenamiento activo.
           content:
@@ -320,6 +325,7 @@ paths:
                 value:
                   gender: male
                   goal: hybrid
+                  level: intermediate
                   days_per_cycle: 4
                   session_minutes: 60
               strength:
@@ -491,7 +497,7 @@ paths:
       tags:
       - Plans
       summary: Consultar progreso del ciclo
-      description: Cuenta avances confirmados, incluso parciales. El último día inicia un nuevo ciclo.
+      description: Cuenta avances confirmados, incluso parciales. El último día inicia otro ciclo salvo en V1 al terminar la semana 12, cuando el programa queda completado y nextDay es nulo.
       responses:
         '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '200':
@@ -543,7 +549,7 @@ paths:
       tags:
       - Plans
       summary: Actualizar estado
-      description: active → paused, completed o abandoned; paused → active o abandoned. completed y abandoned son
+      description: En V1 el cierre del ciclo 12 completa el plan. El PATCH a completed devuelve 409 PROGRAM_INCOMPLETE. En planes anteriores se admite desde active. Se permite active → paused o abandoned y paused → active o abandoned. completed y abandoned son
         terminales. No se permite reactivar si existe otro plan activo.
       responses:
         '200':
@@ -1532,6 +1538,10 @@ components:
     CreatePlan:
       type: object
       properties:
+        level:
+          type: string
+          enum: [beginner, intermediate, expert]
+          description: Experto exige 4 a 6 días. Sin nivel se admiten 3 o 4 días históricos.
         gender:
           type: string
           enum:
@@ -1547,6 +1557,8 @@ components:
           enum:
           - 3
           - 4
+          - 5
+          - 6
         session_minutes:
           type: integer
           enum:
@@ -1573,6 +1585,7 @@ components:
       type: object
       required: [user_id]
       properties:
+        level: { type: string, nullable: true, enum: [beginner, intermediate, expert, null] }
         user_id:
           type: string
           format: uuid
@@ -1600,6 +1613,8 @@ components:
           enum:
           - 3
           - 4
+          - 5
+          - 6
         session_minutes:
           type: integer
           enum:
@@ -1638,7 +1653,7 @@ components:
         day_number:
           type: integer
           minimum: 1
-          maximum: 4
+          maximum: 6
         estimated_minutes:
           type: integer
           minimum: 1
@@ -1652,6 +1667,8 @@ components:
     Exercise:
       type: object
       properties:
+        automatic: { type: boolean, readOnly: true, description: Compatible con posiciones de V1. }
+        legacy: { type: boolean, readOnly: true, description: Pertenece a la selección histórica. }
         id:
           type: string
           format: uuid
@@ -1722,6 +1739,12 @@ components:
     WorkoutExercise:
       type: object
       properties:
+        schedule:
+          type: array
+          nullable: true
+          minItems: 12
+          maxItems: 12
+          items: { $ref: '#/components/schemas/Dose' }
         id:
           type: string
           format: uuid
@@ -1935,9 +1958,40 @@ components:
       properties:
         session: { $ref: '#/components/schemas/SessionProgress' }
         planProgress: { $ref: '#/components/schemas/PlanProgress' }
+    Prescription:
+      type: object
+      description: Objetivos por UUID de ejercicio programado. La consulta de progreso puede incluir una sugerencia.
+      additionalProperties: { $ref: '#/components/schemas/Dose' }
+    Dose:
+      type: object
+      properties:
+        distance_meters: { type: integer, minimum: 1, description: Distancia prescrita para el trineo. }
+        bodyweight: { type: boolean, description: Registro de repeticiones sin carga externa. }
+        method: { type: string }
+        sets: { type: integer, minimum: 1 }
+        reps: { type: integer, nullable: true }
+        duration_seconds: { type: integer, nullable: true }
+        rest_seconds: { type: integer }
+        target_rpe: { type: number, nullable: true }
+        notes: { type: string }
+        interval:
+          type: object
+          properties:
+            repetitions: { type: integer }
+            workSeconds: { type: integer }
+            recoverySeconds: { type: integer }
+            distanceMeters: { type: number }
+            rpe: { type: integer }
+        suggestion:
+          type: object
+          properties:
+            weight: { type: number }
+            reason: { type: string }
+            approximate: { type: boolean }
     SessionProgress:
       type: object
       properties:
+        prescription: { $ref: '#/components/schemas/Prescription' }
         notes:
           type: array
           items:
@@ -2018,6 +2072,8 @@ components:
     WorkoutProgress:
       type: object
       properties:
+        prescriptionCycle: { type: integer, minimum: 1, maximum: 12 }
+        prescription: { $ref: '#/components/schemas/Prescription' }
         workoutId:
           type: string
           format: uuid
@@ -2046,6 +2102,16 @@ components:
     PlanProgress:
       type: object
       properties:
+        programComplete: { type: boolean }
+        program:
+          type: object
+          properties:
+            week: { type: integer, minimum: 1, maximum: 12 }
+            block: { type: integer, minimum: 1, maximum: 3 }
+            strengthRpe: { type: integer }
+            phase: { type: string }
+            deload: { type: boolean }
+            recentEffort: { type: boolean, description: Último avance hace menos de 24 horas al consultar. }
         planId:
           type: string
           format: uuid
@@ -2055,14 +2121,17 @@ components:
           enum:
           - 3
           - 4
+          - 5
+          - 6
         currentCycle:
           type: integer
           minimum: 1
         nextDay:
+          nullable: true
           type: integer
           minimum: 1
-          maximum: 4
-        advancedDays: { type: integer, minimum: 0, maximum: 3 }
+          maximum: 6
+        advancedDays: { type: integer, minimum: 0, maximum: 6 }
         lastAdvancedAt: { type: string, format: date-time, nullable: true }
         days:
           type: array
@@ -2080,7 +2149,7 @@ components:
           description: Días avanzados del ciclo actual, incluidos cierres parciales.
           type: integer
           minimum: 0
-          maximum: 3
+          maximum: 6
         lastCompletedAt:
           type: string
           format: date-time
@@ -2101,7 +2170,7 @@ components:
             dayNumber:
               type: integer
               minimum: 1
-              maximum: 4
+              maximum: 6
             totalExercises:
               type: integer
               minimum: 0

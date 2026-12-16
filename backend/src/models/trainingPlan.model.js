@@ -60,11 +60,12 @@ const TrainingPlan = sequelize.define(
     },
 
     // Número de días de entrenamiento por ciclo.
+    level: { type: DataTypes.STRING(16), allowNull: true, validate: { isIn: [["beginner", "intermediate", "expert"]] } },
     days_per_cycle: {
       type: DataTypes.INTEGER,
       allowNull: false,
       validate: {
-        isIn: [[3, 4]],
+        isIn: [[3, 4, 5, 6]],
       },
     },
 

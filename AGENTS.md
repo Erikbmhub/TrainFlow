@@ -1,6 +1,6 @@
 # TrainFlow — Directrices de IA y estrategia de producto
 
-**Versión:** 1.24 · **Fecha:** 15/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
+**Versión:** 1.27 · **Fecha:** 16/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
 
 Documento operativo para cualquier asistente de programación. Guardar como `AGENTS.md` en la raíz del repositorio. Leer junto con `docs/SDD.md`, que contiene la especificación técnica y el estado histórico. El README describe el uso y las funcionalidades disponibles. Este archivo establece cómo decidir, priorizar y ejecutar; no sustituye al código ni acredita funciones no implementadas.
 
@@ -41,10 +41,10 @@ Activación: porcentaje de usuarios que generan su primer plan y registran una s
 
 ## 3. Base funcional que hay que preservar
 
-- MVP conocido: fuerza/híbrido; 3 o 4 días por ciclo; sesiones de 60 o 90 minutos; parámetro male/female. Ocho combinaciones de plantillas por modalidad, frecuencia y duración. No confundir el registro de género con una personalización deportiva demostrada.
+- MVP histórico sin nivel: fuerza/híbrido; 3 o 4 días por ciclo; sesiones de 60 o 90 minutos; parámetro male/female. Ocho combinaciones de plantillas por modalidad, frecuencia y duración. No confundir el registro de género con una personalización deportiva demostrada.
 - Generación de plan, consulta de plan activo, sesiones y registro de series, historial y catálogo. RPE obligatorio de 1 a 10. Registrar peso, repeticiones, tiempo o distancia según tracking del ejercicio.
 - TF-056 limita a un plan activo por usuario en development. La demo pública conserva el límite global. Pausar y reanudar conserva el progreso.
-- Base de datos: cinco tablas deportivas originales, `users` y `user_sessions` en development. No inventar tablas ni relaciones. Catálogo conocido de 61 ejercicios, recursos de detalle e imágenes WebP. No sustituir el pipeline de normalización y seed por consultas al proveedor en cada sesión.
+- Base de datos: cinco tablas deportivas originales, `users` y `user_sessions` en development. No inventar tablas ni relaciones. Selección histórica de 61 ejercicios, recursos de detalle e imágenes WebP. No sustituir el pipeline de normalización y seed por consultas al proveedor en cada sesión.
 - Frontend React/Vite, backend Express, Sequelize, PostgreSQL Neon, Render. Mantener separación de responsabilidades y compatibilidad con el sistema existente. TypeScript incremental, no reescritura global.
 - Consultar el punto de continuidad y el roadmap de `docs/SDD.md` para conocer la rama activa, resultados y dependencias. La autenticación no implica propiedad de recursos.
 
@@ -63,7 +63,7 @@ La prioridad aprobada es completar TrainFlow como aplicación deportiva multiusu
 | 4. Preparación comercial | TF-042 y revisión de seguridad, revisión privacidad/licencias, TF-050 marca | Acceso y permisos seguros, recuperación, pruebas y documentación; marca verificada |
 | 5. Monetización y ampliación | TF-046 pagos, TF-048 estadísticas, TF-045 Google, TF-052 MFA/passkeys según riesgo; TypeScript incremental en ambos proyectos | Cada funcionalidad cumple criterios propios; no lanzar pagos sin seguridad y requisitos comerciales |
 
-TF-016 se integró por PR #34 (`316e476`) y TF-067 por PR #35 (`e77ed1c`). Ambas están cerradas en Trello. La prioridad para la Alpha 0.1 privada es TF-023 (sesión de entrenamiento). Los comentarios personales debajo de cada ejercicio son obligatorios y de prioridad alta. Quedan aplazadas la sustitución de ejercicios y las estadísticas avanzadas. Mantener TF-057 (perfil y menú avanzado) en el roadmap. TF-066 mantiene su objetivo de mantenimiento y auditoría de dependencias. El estado de las tarjetas se verifica en Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
+TF-016 se integró por PR #34 (`316e476`) y TF-067 por PR #35 (`e77ed1c`). Ambas están cerradas en Trello. Tras integrar TF-023 por PR #36, TF-068 es la prioridad para la Alpha 0.1 privada. Los comentarios personales debajo de cada ejercicio son obligatorios y de prioridad alta. Quedan aplazadas la sustitución de ejercicios y las estadísticas avanzadas. Mantener TF-057 (perfil y menú avanzado) en el roadmap. TF-066 mantiene su objetivo de mantenimiento y auditoría de dependencias. El estado de las tarjetas se verifica en Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
 
 ### Filtro para nuevas ideas
 
@@ -75,15 +75,15 @@ Conservar la identidad actual mientras se decide el rebranding: azul marino y ve
 
 Para las operaciones asíncronas reales, reutilizar `LoadingIndicator` en la pantalla, sección o acción afectada. Evitar esperas artificiales, avisos duplicados y bloqueos globales innecesarios. Distinguir carga, éxito, vacío y error. Proteger las escrituras contra envíos repetidos. Mantener el foco, los mensajes accesibles, `aria-busy` cuando proceda, el movimiento reducido, ambos temas y el diseño responsive.
 
-Si se pierde la respuesta de una escritura, tratar el resultado como incierto y comprobar el estado persistido antes de repetirla. Cuando el servidor confirma una escritura y falla la consulta posterior, comunicar ambos resultados y reintentar únicamente la lectura. Descartar respuestas de vistas anteriores. Aislar la carga y los errores de historial por ejercicio. Actualizar el progreso con series confirmadas y conservar los valores ante fallos de guardado. Al cambiar de plan, descartar también errores y cierres de carga de consultas anteriores. Mostrar los datos de detalle disponibles mientras carga la imagen y reservar su espacio. Conservar el foco durante el cierre de sesión y evitar duplicar indicadores durante la renovación automática.
+Si se pierde la respuesta de una escritura, tratar el resultado como incierto y comprobar el estado persistido antes de repetirla. Cuando el servidor confirma una escritura y falla la consulta posterior, comunicar ambos resultados y reintentar únicamente la lectura. Descartar respuestas de vistas anteriores. Aislar la carga y los errores de historial por ejercicio. Actualizar el progreso con series confirmadas y conservar los valores ante fallos de guardado. Al cambiar de plan, descartar también errores y cierres de carga de consultas anteriores. Mostrar los datos disponibles durante la carga de una URL de imagen existente. Sin URL o tras error, no montar imagen, contenedor, icono ni espacio de reserva. Conservar el foco durante el cierre de sesión y evitar duplicar indicadores durante la renovación automática.
 
 **TF-067.** Erik confirmó la validación visual local y 120/120 pruebas superadas en tres suites independientes (backend 96/96, indicadores 15/15 y autenticación real 9/9 en una ejecución de 24,5 s). La futura tarjeta de resiliencia de red e idempotencia, pendiente de creación en Trello, abordará las escrituras de resultado incierto y las peticiones sin tiempo máximo explícito. Quedan pendientes la integración exhaustiva con PostgreSQL y la compatibilidad con otros navegadores y lectores de pantalla.
 
-**TF-023 · Continuidad (15/12/2026).** Implementación local en `feature/TF-023-mejoras-entrenamiento`, pendiente de aprobación final, limpieza del entorno temporal, commit, PR a develop, integración y cierre en Trello. La autorización actual solo cubre documentación. El SDD §14 distingue los ensayos anteriores de Codex de las comprobaciones posteriores de Erik y ChatGPT, con 273 pruebas acumuladas en ejecuciones independientes, recorrido manual y restauración en PostgreSQL desechable. Neon sigue pendiente. La sección 2B.2 no autoriza operaciones sobre datos.
+**TF-068 · Continuidad.** Desarrollo funcional finalizado en la rama local, pendiente de aprobación de Erik e integración. No reabrir la implementación ni cerrar la rama sin autorización. Consultar el cierre del 16/12/2026 en el SDD. Para futuros ensayos autorizados, usar solo PostgreSQL desechable identificado. Mantener el nivel independiente de la dificultad del catálogo. Preservar el generador histórico sin nivel y consultar las reglas vigentes en `docs/TRAINING_ENGINE.md`. El estado técnico local no autoriza migrar Neon ni publicar.
 
 **Reglas de sesión deportiva.** Mantener el inicio explícito, una ejecución activa por plan, UUID por propietario, control de versión y protecciones TF-016. Separar cumplimiento de series, cierre y avance. Hasta diez series adicionales por ejercicio y ejecución, sin sumar progreso. Editar solo en ejecución abierta y plan activo. Conservar el borrado histórico sin revertir avances. Mantener los comentarios privados por ejecución y ejercicio programado, fuera del catálogo, logs y almacenamiento del navegador. Cerrar solo con comentarios no avanza el ciclo. Limitar referencias a ejecuciones finalizadas propias y fechar series y comentarios por separado.
 
-Antes de la Alpha 0.1 privada quedan la motivación contextual con mensajes temporales, la resiliencia de red con timeout e idempotencia, la auditoría previa al despliegue y la migración controlada de Neon. Mantener aplazadas la sustitución de ejercicios y las estadísticas avanzadas.
+TF-068 incluye motivación contextual. Antes de la Alpha 0.1 privada quedan la resiliencia de red con timeout e idempotencia, la auditoría previa al despliegue y la migración controlada de Neon. Mantener aplazadas la sustitución de ejercicios y las estadísticas avanzadas.
 
 Backlog visual propuesto, todavía no aprobado como diseño definitivo:
 
@@ -92,7 +92,7 @@ Backlog visual propuesto, todavía no aprobado como diseño definitivo:
 | Consistencia de tipografía, espacios, botones, cards y estados | P1 | Misma jerarquía y lenguaje visual en Home, plan, sesión e historial |
 | Diseño responsive y accesibilidad | P1 | Sin desbordes en móvil, navegación por teclado, foco visible, contraste suficiente y etiquetas de formulario |
 | Carga, vacío, error y confirmaciones | P1 | Cada pantalla ofrece feedback útil y permite recuperarse de errores |
-| Detalle de ejercicios | P1 | Imagen completa sin recorte involuntario, vídeo/instrucciones disponibles cuando existan, alternativas cuando falte recurso |
+| Detalle de ejercicios | P1 | Imagen completa sin recorte involuntario, vídeo/instrucciones disponibles cuando existan, omitir la zona de imagen si falta o falla |
 | Login, registro, perfil y foto opcional | P1 | Formularios coherentes, errores claros, foto no obligatoria; seguridad de subida si se incorpora |
 | Dashboard y visualización de progreso | P2 | Métricas comprensibles basadas en registros reales, sin estadísticas inventadas |
 | Branding, onboarding y landing comercial | P2 | Propuesta de valor clara y marca aprobada antes de publicar |
@@ -135,7 +135,7 @@ Este apartado tiene prioridad sobre la tendencia a dividir artificialmente cada 
 
 ### Metodología permanente de aprendizaje
 
-La prioridad es el aprendizaje de Erik como desarrollador Full Stack por encima de la velocidad de implementación. TF-067 fue una excepción autorizada. Erik autoriza temporalmente la implementación mediante Codex en TF-023, exclusivamente por bloques aprobados. La excepción termina con la tarjeta y no autoriza por sí sola migraciones, operaciones de Git o despliegues.
+La prioridad es el aprendizaje de Erik como desarrollador Full Stack por encima de la velocidad de implementación. TF-067 fue una excepción autorizada. Las autorizaciones de implementación por bloques para TF-023 y TF-068 se limitaron a esas tarjetas. No se extienden a nuevas tareas, migraciones, operaciones de Git ni despliegues.
 
 - Erik participa directamente en la escritura del código y lo incorpora mediante VS Code y Git Bash. ChatGPT entrega el código por bloques funcionales y explica qué archivos cambian, sus responsabilidades y relaciones, las funciones, hooks, tipos, consultas, endpoints y conceptos utilizados.
 - Erik y ChatGPT validan el comportamiento de cada bloque antes de avanzar. Mantener Spec-Driven Development, TypeScript progresivo y commits en español según Conventional Commits. `AGENTS.md` y `docs/SDD.md` son las fuentes de continuidad.

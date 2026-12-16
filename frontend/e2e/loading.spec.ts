@@ -497,12 +497,14 @@ test("LOAD-13: detalle inmediato, imagen pendiente, ausente, fallida y precargad
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
   await button(page, "Remo").click();
-  await expect(dialog.getByText("Imagen pendiente de incorporar")).toBeVisible();
+  await expect(dialog.getByText("Descripción de Remo")).toBeVisible();
+  await expect(media).toHaveCount(0);
   await expect(dialog.locator("img")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Cerrar" }).click();
   await button(page, "Modo oscuro").click();
   await button(page, "Press").click();
-  await expect(dialog.getByText("No se ha podido cargar la imagen.")).toBeVisible();
+  await expect(media).toHaveCount(0);
+  await expect(dialog.locator("img")).toHaveCount(0);
   await expect(dialog.getByText("Descripción de Press")).toBeVisible();
   await page.keyboard.press("Escape");
   await button(page, "Curl").click();
@@ -624,3 +626,39 @@ test("LOAD-15: renovación transparente y respuesta obsoleta al volver a Histori
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(refreshes).toBe(1);
 });
+
+for (const width of [360, 1440]) {
+  for (const theme of ["light", "dark"]) {
+    test(`MEDIA: ficha condicional a ${width}px en tema ${theme}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const images = ["", "   ", "/missing.webp", "/images/exercises/machine-shoulder-press.webp"];
+      await mockWorkout(page, images);
+      await page.route("**/missing.webp", route => route.fulfill({ status: 404 }));
+      await page.goto("/workouts/1");
+      if (theme === "dark") await button(page, "Modo oscuro").click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      const dialog = page.getByRole("dialog");
+      for (const name of ["Sentadilla", "Remo", "Press", "Curl"]) {
+        const failed = name === "Press" ? page.waitForResponse(r => r.url().endsWith("/missing.webp")) : null;
+        await button(page, name).click();
+        await expect(dialog.getByText("Descripción de " + name)).toBeVisible();
+        if (failed) expect((await failed).status()).toBe(404);
+        if (name === "Curl") {
+          await expect(dialog.getByRole("img", { name })).toBeVisible();
+          await expect(dialog.locator(".exercise-detail__media")).toBeVisible();
+        } else {
+          await expect(dialog.locator("img, .exercise-detail__media")).toHaveCount(0);
+          await expect(dialog.locator("h3 + h4")).toHaveText("Descripción");
+        }
+        expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await page.keyboard.press("Escape");
+        await expect(button(page, name)).toBeFocused();
+      }
+      // La siguiente respuesta del catálogo aporta una URL sin cambiar la tarjeta.
+      images[0] = images[3];
+      await page.reload();
+      await button(page, "Sentadilla").click();
+      await expect(dialog.getByRole("img", { name: "Sentadilla" })).toBeVisible();
+    });
+  }
+}

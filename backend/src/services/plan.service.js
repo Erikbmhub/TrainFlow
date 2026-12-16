@@ -168,6 +168,8 @@ const updatePlanStatus = async (id, status, userId) => {
     }
 
     // Comprobamos que la transición de estado esté permitida.
+    if (plan.level && status === "completed")
+      throw new SportError("PROGRAM_INCOMPLETE", "El programa se completa al finalizar el ciclo 12.");
     if (!allowedTransitions[plan.status].includes(status)) {
       throw new Error("Cambio de estado no permitido.");
     }

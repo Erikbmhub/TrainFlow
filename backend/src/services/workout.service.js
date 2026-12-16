@@ -310,7 +310,7 @@ const registerSet = async (id, data, userId) => {
       // - Respetar el máximo de series adicionales.
       // - Evitar saltos en la numeración.
       validateSetNumber(
-        locked.sets,
+        locked.schedule?.[execution.cycle_number-1]?.sets ?? locked.sets,
         data.set_number,
         registeredSets.map((record) => record.set_number),
       );

@@ -43,7 +43,7 @@ const Workout = sequelize.define(
       allowNull: false,
       validate: {
         min: 1,
-        max: 4,
+        max: 6,
       },
     },
 

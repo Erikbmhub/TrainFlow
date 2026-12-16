@@ -63,6 +63,7 @@ const WorkoutExercise = sequelize.define(
     },
 
     // Número de series programadas.
+    schedule: { type: DataTypes.JSONB, allowNull: true },
     sets: {
       type: DataTypes.INTEGER,
       allowNull: false,

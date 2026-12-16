@@ -2,6 +2,8 @@ import api from "./api";
 
 export interface WorkoutSession {
   workoutSessionId: string;
+  cycleNumber: number;
+  advanced?: boolean;
   sessionUuid: string;
   workoutId: string;
   status: "active" | "finished" | "discarded";
@@ -25,7 +27,8 @@ export const readWorkoutSession = async (id: string) =>
 export interface PlanProgress {
   planId: string;
   currentCycle: number;
-  nextDay: number;
+  nextDay: number | null;
+  programComplete?: boolean;
   daysPerCycle: number;
   advancedDays: number;
   activeSession: WorkoutSession | null;

@@ -18,6 +18,7 @@ import WorkoutProgress from "./WorkoutProgress/WorkoutProgress";
 import { useAuth } from "../../../hooks/useAuth";
 import { useWorkoutExecution } from "./useWorkoutExecution";
 import FinishWorkoutDialog from "./FinishWorkoutDialog";
+import Motivation from "./Motivation";
 import ExerciseNotes from "./ExerciseNotes";
 import ExerciseCard from "./ExerciseCard";
 import "./Workout.css";
@@ -85,7 +86,7 @@ const WorkoutSession = ({ id }) => {
         // Comprobamos que la consulta sigue siendo válida.
         if (!ignore) {
           // Almacenamos el entrenamiento programado.
-          setWorkout(workoutData);
+          setWorkout({ ...workoutData, prescription: progressData.prescription, prescriptionCycle: progressData.prescriptionCycle });
 
           if (progressData.activeSession) accept(progressData.activeSession);
           setError(null);
@@ -212,6 +213,7 @@ const WorkoutSession = ({ id }) => {
             </div>
           </article>
           {/* Inicio de la sesión de entrenamiento. */}
+          {execution.feedback && <Motivation key={execution.feedback.id} message={execution.feedback.message} />}
           <div className="workout__session">
             {session?.isCompleted && (
               <p className="workout__progress-completed" role="status">
@@ -264,7 +266,12 @@ const WorkoutSession = ({ id }) => {
                 <ExerciseCard
                   key={workoutExercise.id}
                   references={references}
-                  workoutExercise={workoutExercise}
+                  workoutExercise={{
+                    ...workoutExercise,
+                    ...(!session || session.cycleNumber === workout.prescriptionCycle
+                      ? workout.prescription?.[workoutExercise.id] : {}),
+                    ...session?.prescription?.[workoutExercise.id],
+                  }}
                   sessionUuid={sessionUuid}
                   onSave={execution.save}
                   correction={execution.correction}

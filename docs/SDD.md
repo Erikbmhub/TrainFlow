@@ -1,6 +1,6 @@
 # TrainFlow — Especificación maestra de desarrollo (SDD)
 
-**Versión:** 1.17.0 · **Fecha de corte:** 15/12/2026 · **Responsable:** Erik Buitrago Martín
+**Versión:** 1.20.0 · **Fecha de corte:** 16/12/2026 · **Responsable:** Erik Buitrago Martín
 
 > Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar, comprobar mediante criterios de aceptación y mantener las decisiones versionadas. El código, las migraciones, los tests y el estado real de Git prevalecen sobre cualquier descripción desactualizada. Este documento no contiene credenciales.
 
@@ -126,7 +126,7 @@ node --input-type=module -e 'import "dotenv/config"; const u = new URL(process.e
 
 ## 6. Modelo de datos
 
-TF-023 define nueve tablas de negocio tras diez migraciones en PostgreSQL desechable. Neon development conserva el esquema anterior de siete tablas.
+TF-068 mantiene las nueve tablas de TF-023. La migración 11 añade level, schedule y dos indicadores de catálogo y amplía los días hasta seis. No se consultó Neon para esta tarjeta.
 
 | Tabla | Responsabilidad / relación |
 |---|---|
@@ -157,6 +157,7 @@ erDiagram
         uuid id PK
         uuid user_id FK
         varchar status
+        varchar level
     }
     USERS {
         uuid id PK
@@ -203,7 +204,8 @@ Reglas:
 
 ## 7. Reglas deportivas y producto
 
-- Generación de planes según gender (male/female), goal (strength/hybrid), days_per_cycle (3/4), session_minutes (60/90). Ocho plantillas según objetivo, frecuencia y duración; sexo se registra como parámetro.
+- V1 con nivel aplica la matriz y prescripciones descritas en [Training Engine](TRAINING_ENGINE.md).
+- Generación histórica sin nivel según gender (male/female), goal (strength/hybrid), days_per_cycle (3/4), session_minutes (60/90). Ocho plantillas según objetivo, frecuencia y duración; sexo se registra como parámetro.
 - `session_minutes` representa la duración planificada en minutos. OpenAPI lo declara en la solicitud de creación y en el esquema de respuesta del plan. El validador admite 60 o 90 y convierte el valor a entero. El generador lo usa para elegir la plantilla y persistir el atributo `TrainingPlan.session_minutes` en la columna del mismo nombre. `session_duration` era una denominación documental sin campo asociado. Por separado, `duration_seconds` registra el tiempo realizado en una serie cuando el tipo de seguimiento lo requiere.
 - Un plan activo como máximo por usuario. Desde `active` se admite `paused`, `completed` o `abandoned`. Desde `paused` se permite reanudar sin perder progreso o abandonar. Los otros dos estados son finales.
 - Orden por día y bloques warmup/power/main/accessory/conditioning; selección de ejercicios según plantilla y catálogo. Desbloqueo progresivo y avance por ciclos; recuperar sesiones pendientes y últimos registros.
@@ -234,7 +236,7 @@ En TF-056 hay 18 rutas con 20 operaciones. El contrato se mantiene en `backend/s
 
 ### Aislamiento y concurrencia (TF-056)
 
-Las 14 operaciones deportivas exigen `requireAuth` con cookie `trainflow_access`. Las cinco escrituras requieren además `trainflow_csrf` y `x-csrf-token` coincidentes. El único propietario válido procede de `req.user.id`. Planes, entrenamientos, ejercicios programados, progreso e historial se filtran por esa identidad, también para admin. Rol y suscripción son independientes. TF-042 reservará rutas específicas para gestionar terceros. Un recurso personal ajeno o inexistente devuelve 404. El catálogo es común y un ejercicio existente sin historial propio devuelve 200 con `[]`.
+Las 22 operaciones deportivas exigen `requireAuth` con cookie `trainflow_access`. Las 11 escrituras requieren además `trainflow_csrf` y `x-csrf-token` coincidentes. El único propietario válido procede de `req.user.id`. Planes, entrenamientos, ejercicios programados, progreso e historial se filtran por esa identidad, también para admin. Rol y suscripción son independientes. TF-042 reservará rutas específicas para gestionar terceros. Un recurso personal ajeno o inexistente devuelve 404. El catálogo es común y un ejercicio existente sin historial propio devuelve 200 con `[]`.
 
 Las escrituras bloquean primero la fila del usuario y después la del plan existente cuando procede. Esto serializa la creación y reactivación concurrentes, el registro frente a pausa o borrado y la eliminación simultánea de series. El índice `exercise_history_session_exercise_set_unique_idx` impide duplicar una serie del mismo ejercicio y ejecución. El servicio rechaza con 409 reutilizar un `session_uuid` en otro entrenamiento del mismo usuario. Dos usuarios pueden compartir el valor sin mezclar registros.
 
@@ -245,7 +247,8 @@ Las escrituras bloquean primero la fila del usuario y después la del plan exist
 - Kinetic (https://kinetic.place/, https://api.kinetic.place/v1/exercises), origen principal; Free Exercise DB como alternativa explorada. No asumir licencia comercial. Revisar condiciones y atribución.
 - Pipeline: origen bruto → selección/normalización → validaciones → JSON local → seeder PostgreSQL (UPSERT, conserva UUID existentes). No depender de fetch directo del proveedor para cada sesión.
 - Campos: nombre ES, descripción/instrucciones, categoría, músculos principales/secundarios, equipamiento, dificultad, movimiento, tracking, vídeo, imagen, source y external_id. Revisar casos Yoke Walk, Split Squat, Bradford/Rocky Press.
-- Catálogo conocido: 61 ejercicios; 61 vídeos y 61 imágenes WebP tras TF-034 según README. Recursos en `frontend/public/images/exercises/`, mapeo `exercise-images.json`; rutas almacenadas en image_url. TF-035 corrigió recorte de imágenes. Revisión anatómica/técnica y licencias pendiente.
+- TF-068 unifica 908 registros y mantiene 137 candidatos automáticos. Si falta una imagen o falla su carga, se omite la zona completa.
+- Catálogo histórico: 61 ejercicios; 61 vídeos y 61 imágenes WebP tras TF-034 según README. Recursos en `frontend/public/images/exercises/`, mapeo `exercise-images.json`; rutas almacenadas en image_url. TF-035 corrigió recorte de imágenes. Revisión anatómica/técnica y licencias pendiente.
 - Preferencia: modelos anatómicos 3D grises, músculos activos naranja/rojo; animados si viable, estáticos aceptables; evitar fotografías de personas. Referencias MoveKit, GymVisual, RepDB; alternativas exploratorias Weger, OpenGym 3D, ExerciseDB. No proveedores contratados ni licencias confirmadas.
 - Tema claro: #f3f5f8, #517b12, #c5f52e, texto #111b39. Oscuro: #111b39, #1e2b4c, #c5f52e, texto blanco. Variables CSS en index.css, estilos globales App.css y componentes BEM; mantener tema y accesibilidad. Iconografía Lucide React. Confirmar valores actuales en código.
 
@@ -401,7 +404,8 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | TF-066 | Mantenimiento y auditoría de dependencias | Pendiente |
 | TF-067 | Indicadores de carga y estados asíncronos del frontend | Completada e integrada por PR #35 (`e77ed1c`) |
 | TF-057 | Perfil, configuración personal y menú avanzado `UserMenu.tsx` | Pendiente |
-| TF-023 | Mejoras de la sesión de entrenamiento | Prioridad Alpha 0.1 privada, bloque 5 aprobado, bloque 6 pendiente de aprobación |
+| TF-023 | Mejoras de la sesión de entrenamiento | Integrada por PR #36 en cd79b23 |
+| TF-068 | Training Engine V1 | Implementación local pendiente de integración |
 | Pendiente de creación | Resiliencia de red, timeout e idempotencia | Antes del despliegue privado |
 | Pendiente de creación | Motivación contextual | Prioridad alta antes del despliegue Alpha 0.1 |
 | TF-058 | Contratos API | Pendiente |
@@ -419,6 +423,8 @@ La revisión del diff confirmó que el lockfile incorpora el compilador y sus pa
 El roadmap no supone que todas las tarjetas estén creadas o aprobadas en Trello.
 
 ## 14. Punto de continuidad (actualizar por hito)
+
+**16/12/2026 · TF-068** · Desarrollo funcional finalizado. [Cierre local y evidencias](#cierre-local-de-tf-068). Pendiente de aprobación de Erik e integración en `develop`. Rama `feature/TF-068-training-engine` sobre PR #36 (`cd79b23`). Véanse los hitos al final del documento y [Training Engine](TRAINING_ENGINE.md). El estado de TF-023 siguiente es anterior a su integración.
 
 **15/12/2026 · [TF-023](https://trello.com/c/7xWGQVCB)** · Implementación local en `feature/TF-023-mejoras-entrenamiento` desde `e77ed1c`. Pendiente de aprobación final de Erik, limpieza del entorno temporal, commit, PR a develop, integración y cierre en Trello. Solo se autoriza el cierre documental. Véase «Validación final de TF-023» al final de los bloques. Los pendientes de cada bloque describen su fecha de ejecución.
 
@@ -903,9 +909,9 @@ Erik y ChatGPT confirmaron ESLint, TypeScript de backend y frontend, build front
 
 **Roadmap pendiente.** Mantener separadas la motivación contextual mediante mensajes temporales y la resiliencia de red, timeout e idempotencia. Antes de la Alpha 0.1 privada quedan la auditoría previa al despliegue y la migración controlada de Neon, con decisión expresa sobre datos existentes según 2B.2. Sustitución de ejercicios y estadísticas avanzadas siguen aplazadas.
 
-### Motivación contextual · Tarjeta independiente pendiente de creación
+### Motivación contextual · Propuesta histórica incorporada en TF-068
 
-Prioridad alta antes del despliegue de la Alpha 0.1 privada. Componente reutilizable en TypeScript para mensajes variados según el evento, únicamente tras confirmación del backend al registrar series, completar ejercicios o finalizar entrenamientos. Duración aproximada de dos segundos durante las series y tres al finalizar el entrenamiento. Desaparición automática con transición suave y recuperación del estado visual habitual. Respetar ambos temas y movimiento reducido. No bloquear la interacción, acumular mensajes ni repetirlos por recargas o respuestas obsoletas. Sin sonido ni vibración por defecto, sin tablas ni peticiones HTTP adicionales. Solo se documenta el requisito.
+Prioridad alta antes del despliegue de la Alpha 0.1 privada. Componente reutilizable en TypeScript para mensajes variados según el evento, únicamente tras confirmación del backend al registrar series, completar ejercicios o finalizar entrenamientos. Duración aproximada de dos segundos durante las series y tres al finalizar el entrenamiento. Desaparición automática con transición suave y recuperación del estado visual habitual. Respetar ambos temas y movimiento reducido. No bloquear la interacción, acumular mensajes ni repetirlos por recargas o respuestas obsoletas. Sin sonido ni vibración por defecto, sin tablas ni peticiones HTTP adicionales. La implementación posterior forma parte de TF-068.
 
 ### Continuación y mejoras pendientes
 
@@ -1000,3 +1006,50 @@ La revisión de `git log` confirma que la implementación inicial de TF-037 se i
 Los planes de entrenamiento, entrenamientos asociados e historiales deportivos anteriores a la implantación del sistema multiusuario son datos de prueba desechables. Su futura eliminación requerirá autorización expresa y comprobación del entorno Neon antes de ejecutar cualquier operación. Se conservarán los usuarios autorizados que Erik decida mantener, el catálogo de ejercicios, las imágenes, las migraciones y la estructura. No se ha eliminado ningún dato en esta sesión.
 
 En el cierre de TF-037 quedaban pendientes la revisión de concurrencia y atomicidad de la rotación del refresh token, la revisión del mecanismo CSRF y su vinculación con la sesión, la invalidación inmediata de access tokens de sesiones revocadas y la revisión del rate limiting detrás del proxy de producción. Estos puntos no se implementan en esta corrección documental.
+
+## Hitos previos de TF-068
+
+**TF-068 · 1.** Base cd79b23. Erik autorizó la implementación por bloques en esta rama. Solo PostgreSQL desechable verificado. Sin operaciones sobre Neon ni publicación. Véase docs/TRAINING_ENGINE.md.
+
+**TF-068 · 2.** Maestro único exercises.json generado con 908 claves, 114 imágenes y 26 candidatos V1 en la primera versión, ampliados a 137 en la revisión. La migración 11 exige sincronizar después el maestro. Conservar fuentes y permisos multimedia por separado.
+
+**TF-068 · 3.** Plantillas deterministas de fuerza e híbrido para 60/90 min. Nivel explícito para V1, experto desde cuatro días. Validaciones al final de este documento.
+
+**TF-068 · 4.** Prescripciones por ciclo y sugerencias conservadoras basadas en series planificadas propias. Descargas 4/8/12. Cierre del programa dentro de la transacción de TF-023.
+
+**TF-068 · 5.** React ofrece nivel y frecuencia, fase, objetivos, intervalos y aceptación opcional de carga. Mensajes temporales tras confirmación.
+
+**TF-068 · 6.** Validación acumulada en ejecuciones separadas, 332/332 (169 ordinarias, 89 integración, 7 sesiones, 3 V1 PostgreSQL, 55 Playwright simuladas, 9 autenticación real). Imágenes condicionales sin reserva si faltan o fallan. Revisión profesional, licencias multimedia, seguridad de despliegue, Neon e integración pendientes.
+
+**Evidencia local.** PostgreSQL temporal en 127.0.0.1:55468 identificado por marca. Once migraciones aplicadas por interfaz Sequelize, con reversión de la 11 verificada posteriormente en otra base temporal. Comparación de los 61 registros históricos con Git y de los 908 UUID antes y después de repetir el UPSERT. Chrome real a 375 × 812 verificó inicio de sesión, creación de híbrido experto de seis días, inicio, registro, recarga y ausencia de desborde horizontal en la vista comprobada. El recorrido de 36 avances utilizó API real y cierres parciales. En Playwright simulado se verificó la ficha a 360/1440 px, ambos temas, imagen válida, URL vacía o con espacios, error 404 y URL añadida. ESLint, TypeScript backend y frontend, tipos estrictos E2E y build Vite en modo test correctos. La ejecución de autenticación satisfactoria usó credenciales temporales de longitud admitida tras corregir una preparación inválida. El contenedor del ensayo se retiró y se comprobó su ausencia.
+
+**Límites.** Resultados acumulados sin sumar reintentos. Sin validación clínica o profesional, medición física de tiempos, prueba exhaustiva de todas las combinaciones con navegador y BD, otros navegadores o verificación individual de vídeos. Sin cambios en Neon, producción ni Trello. Implementación local pendiente de revisión e integración.
+
+**TF-068 · Revisión de catálogo y calidad.** 137 ejercicios alcanzables en 44 configuraciones (61 históricos y 76 de la ampliación). Mantener variantes por identidad y compatibilidad revisada, independientes de las imágenes y estables por programa. 771 pendientes. Pruebas específicas 76/76 en ejecuciones separadas (54 de motor, 10 de Swagger, 7 de sesiones y 5 de motor en PostgreSQL). Reversión y reaplicación de la 11 correctas sin planes. Reversión bloqueada con V1 mediante P0001. No sumar estas pruebas a los recuentos anteriores. Sin cambios en Neon.
+
+## Cierre local de TF-068
+
+**16/12/2026 · Pendiente de integración.** Desarrollo funcional finalizado en `feature/TF-068-training-engine`. Falta la aprobación de Erik para cerrar la rama. Quedan pendientes commit, PR a `develop`, integración y cierre administrativo. No se autoriza migrar Neon ni desplegar.
+
+Erik confirmó estas cinco ejecuciones independientes el 16/12/2026.
+
+| Ejecución | Resultado | Cobertura |
+|---|---:|---|
+| `npm test` (backend) | 175/175 | Pruebas ordinarias |
+| `workout-session.postgres.js` | 7/7 | Migraciones, registro de series, historial y cierre de sesiones |
+| `engine.postgres.js` | 5/5 | Migración 11, UPSERT, periodización, aislamiento, concurrencia y planes de referencia |
+| `npm run test:integration` | 89/89 | Integración con PostgreSQL desechable |
+| `npm run test:e2e` | 64/64 | 9 de autenticación con backend real y 55 de interfaz con API simulada |
+| **Total acumulado del 16/12** | **340/340** | **0 fallos y 0 omitidas** |
+
+PostgreSQL desechable en Docker, identificado con `verifyDisposable`. Se usaron variables y usuarios ficticios temporales, Express en 3101 y frontend en 5273. E2E-01 falló inicialmente porque Express estaba detenido. Tras arrancarlo en el entorno aislado, pasó individualmente y dentro de la suite completa. Solo se cuenta la suite completa. Se detuvo el backend y se retiró el contenedor. No se editó `.env` ni se operó contra Neon.
+
+Se aplicaron las 11 migraciones desde una base vacía mediante la interfaz de Sequelize. Se revirtió y reaplicó la 11. El UPSERT conservó los UUID del catálogo de 908 ejercicios, con 137 seleccionables automáticamente, incluidos los 61 históricos. Se verificaron 36 avances parciales en 12 semanas de un plan de referencia, el plan experto de fuerza de seis días y la comparación de [cinco planes](TRAINING_ENGINE.md#validación-del-16122026).
+
+**Recuentos anteriores.** El subtotal de 165/165 corresponde a las cuatro ejecuciones de PostgreSQL, integración y E2E incluidas en el total final. Los resultados históricos de 332/332 y 76/76 se solapan con estas suites. Se conservan los recuentos anteriores de 169 pruebas ordinarias y 54 específicas del motor sin sumarlos de nuevo.
+
+**Comprobaciones técnicas.** Pasaron el typecheck del backend y el lint, el typecheck y el build de Vite del frontend. Vite emitió una advertencia no bloqueante por el tamaño del bundle JavaScript (661,88 kB minificado y 194,81 kB con gzip). Queda pendiente evaluar la división del código (*code splitting*) para reducir la carga inicial.
+
+**Revisión documental.** OpenAPI 3.0.3 recoge el nivel opcional, las frecuencias, las prescripciones, las sugerencias y el cierre del programa. ER v3 conserva nueve tablas y once relaciones. La migración 11 añade `exercises.legacy`, `exercises.automatic`, `training_plans.level` y `workout_exercises.schedule` y amplía los días admisibles.
+
+**Pendiente de nomenclatura.** En `backend/tests/integration/user.integration.js`, sustituir «Conecta correctamente con Neon development» por «Conecta correctamente con PostgreSQL en el entorno de pruebas». Mantener intactas las comprobaciones. Antes de la Alpha privada siguen pendientes resiliencia de red, idempotencia, auditoría y migración controlada. Se mantienen los límites de revisión deportiva y licencias multimedia.

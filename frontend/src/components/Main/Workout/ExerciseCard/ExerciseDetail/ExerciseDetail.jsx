@@ -13,26 +13,24 @@ import "./ExerciseDetail.css";
 const ExerciseImage = ({ src, name }) => {
   const [status, setStatus] = useState("loading");
 
+  if (status === "error") return null;
+
   return (
     <div className="exercise-detail__media" aria-busy={status === "loading"}>
       {status === "loading" && (
         <LoadingIndicator size="sm" message="Cargando imagen..." />
       )}
-      {status === "error" ? (
-        <p role="status">No se ha podido cargar la imagen.</p>
-      ) : (
-        <img
-          src={src}
-          alt={name}
-          hidden={status !== "ready"}
-          ref={(image) => {
-            // Una imagen en caché puede estar completa al montar el elemento.
-            if (image?.complete && image.naturalWidth > 0) setStatus("ready");
-          }}
-          onLoad={() => setStatus("ready")}
-          onError={() => setStatus("error")}
-        />
-      )}
+      <img
+        src={src}
+        alt={name}
+        hidden={status !== "ready"}
+        ref={(image) => {
+          // Una imagen en caché puede estar completa al montar el elemento.
+          if (image?.complete && image.naturalWidth > 0) setStatus("ready");
+        }}
+        onLoad={() => setStatus("ready")}
+        onError={() => setStatus("error")}
+      />
     </div>
   );
 };
@@ -84,12 +82,8 @@ const ExerciseDetail = ({ exercise, onClose }) => {
       <h3 tabIndex={-1}>{exercise.name}</h3>
 
       {/* Imagen del ejercicio. */}
-      {exercise.image_url?.trim() ? (
-        <ExerciseImage key={exercise.image_url} src={exercise.image_url} name={exercise.name} />
-      ) : (
-        <div className="exercise-detail__media">
-          <p>Imagen pendiente de incorporar</p>
-        </div>
+      {exercise.image_url?.trim() && (
+        <ExerciseImage key={exercise.image_url} src={exercise.image_url.trim()} name={exercise.name} />
       )}
 
       {/* Descripción general. */}

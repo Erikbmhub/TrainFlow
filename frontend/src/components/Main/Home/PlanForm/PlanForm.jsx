@@ -22,6 +22,7 @@ const PlanForm = () => {
   const [formData, setFormData] = useState({
     gender: "male",
     goal: "strength",
+    level: "beginner",
     days_per_cycle: 3,
     session_minutes: 60,
   });
@@ -61,6 +62,8 @@ const PlanForm = () => {
     // Actualizamos únicamente el campo seleccionado.
     setFormData((previousData) => ({
       ...previousData,
+      ...(name === "level" && value === "expert" && previousData.days_per_cycle === 3
+        ? { days_per_cycle: 4 } : {}),
       [name]: parsedValue,
     }));
   };
@@ -181,40 +184,27 @@ const PlanForm = () => {
         </div>
       </fieldset>
 
-      {/* Selección de días por ciclo. */}
+      <fieldset className="plan-form__group" disabled={loading}>
+        <legend className="plan-form__label">Nivel</legend>
+        <div className="plan-form__options">
+          {Object.entries({ beginner: "Iniciación", intermediate: "Intermedio", expert: "Experto" }).map(([value,label]) =>
+            <label key={value} className="plan-form__option">
+              <input className="plan-form__input" type="radio" name="level" value={value}
+                checked={formData.level === value} onChange={handleChange} />
+              <span className="plan-form__option-text">{label}</span>
+            </label>)}
+        </div>
+      </fieldset>
       <fieldset className="plan-form__group" disabled={loading}>
         <legend className="plan-form__label">Días por ciclo</legend>
-
         <div className="plan-form__options">
-          <label className="plan-form__option">
-            <input
-              className="plan-form__input"
-              type="radio"
-              name="days_per_cycle"
-              value={3}
-              checked={formData.days_per_cycle === 3}
-              onChange={handleChange}
-            />
-
-            <CalendarDays className="plan-form__icon" aria-hidden="true" />
-
-            <span className="plan-form__option-text">3 días</span>
-          </label>
-
-          <label className="plan-form__option">
-            <input
-              className="plan-form__input"
-              type="radio"
-              name="days_per_cycle"
-              value={4}
-              checked={formData.days_per_cycle === 4}
-              onChange={handleChange}
-            />
-
-            <CalendarDays className="plan-form__icon" aria-hidden="true" />
-
-            <span className="plan-form__option-text">4 días</span>
-          </label>
+          {[3,4,5,6].filter(n => n !== 3 || formData.level !== "expert").map(n =>
+            <label key={n} className="plan-form__option">
+              <input className="plan-form__input" type="radio" name="days_per_cycle" value={n}
+                checked={formData.days_per_cycle === n} onChange={handleChange} />
+              <CalendarDays className="plan-form__icon" aria-hidden="true" />
+              <span className="plan-form__option-text">{n} días</span>
+            </label>)}
         </div>
       </fieldset>
 

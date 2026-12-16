@@ -20,6 +20,7 @@ async function openWorkout(
   day = 1,
   prescribed = 1,
   tracking = "reps",
+  engine = false,
 ) {
   const api = {
     writes: [] as number[],
@@ -228,6 +229,7 @@ async function openWorkout(
     if (path === "/api/workouts/1/progress") {
       return route.fulfill({
         json: {
+          ...(engine ? { prescriptionCycle: 1, prescription: { 1: { suggestion: { weight: 62.5, reason: "Series completas" } } } } : {}),
           sessions: [snapshot()],
           activeSession: status === "active" ? snapshot() : null,
         },
@@ -1247,4 +1249,27 @@ test("WORK-17: referencias agrupadas, fechas, adicionales y registro independien
   await expect(panels.first().getByText("Controlar el descenso")).toBeVisible();
   expect(api.references).toBe(1);
   expect(api.histories).toBe(0);
+});
+
+test("ENGINE: carga opcional, confirmación temporal, recuperación sin duplicar y ficha sin imagen", async ({ page }) => {
+  const api = await openWorkout(page, 1, true, 1, 2, "weight_reps", true);
+  const kg = page.locator('input[name="weight_kg"]');
+  await expect(kg).toHaveAttribute("placeholder", "62.5");
+  await expect(kg).toHaveValue("");
+  await button(page,"Guardar serie").click();
+  expect(api.writes).toHaveLength(0);
+  await button(page,"Usar 62.5 kg").click();
+  await expect(kg).toHaveValue("62.5");
+  await kg.fill("60");
+  await page.locator('input[name="reps"]').fill("8");
+  await page.locator('input[name="rpe"]').fill("6");
+  await button(page,"Guardar serie").click();
+  await expect(page.getByText("Primera serie completada.")).toBeVisible();
+  await expect(page.getByText("Primera serie completada.")).toHaveCount(0);
+  await page.reload();
+  await expect(button(page,"Editar serie 1")).toBeVisible();
+  await expect(page.locator(".training-feedback")).toHaveCount(0);
+  await button(page,"Movimiento 1").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.locator("dialog img, dialog .exercise-detail__media")).toHaveCount(0);
 });

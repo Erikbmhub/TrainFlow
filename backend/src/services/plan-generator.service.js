@@ -21,6 +21,8 @@ import strengthTemplates from "../data/templates/strength-templates.js";
 import hybridTemplates from "../data/templates/hybrid-templates.js";
 
 // Unificamos las ocho plantillas en un único array.
+import { TemplateError, buildWorkouts, validFrequency } from "../training-engine/templates.ts";
+
 const templates = [...strengthTemplates, ...hybridTemplates];
 
 // ======================================================
@@ -43,8 +45,8 @@ const validateParameters = (parameters) => {
   }
 
   // Validamos el número de sesiones.
-  if (![3, 4].includes(days_per_cycle)) {
-    throw new Error("El número de días debe ser 3 o 4.");
+  if (!validFrequency(parameters.level, days_per_cycle)) {
+    throw new Error("Nivel o frecuencia incompatible.");
   }
 
   // Validamos la duración de las sesiones.
@@ -84,17 +86,18 @@ const findTemplate = (parameters) => {
 // ======================================================
 
 // Recuperamos los ejercicios disponibles en PostgreSQL.
-const getExercises = async () => {
+const getExercises = async (level) => {
   try {
     // Consultamos todos los ejercicios mediante Sequelize.
     const exercises = await Exercise.findAll({
+      where: level ? { automatic: true } : { legacy: true },
       raw: true,
       order: [["name", "ASC"]],
     });
 
     // Comprobamos que el catálogo contiene ejercicios.
     if (exercises.length === 0) {
-      throw new Error("El catálogo de ejercicios está vacío.");
+      throw new TemplateError("El catálogo de ejercicios está vacío.");
     }
 
     // Devolvemos el array de ejercicios.
@@ -264,19 +267,20 @@ const generatePlan = async (parameters) => {
     validateParameters(parameters);
 
     // Recuperamos la plantilla correspondiente.
-    const template = findTemplate(parameters);
+    const template = parameters.level ? null : findTemplate(parameters);
 
     // Recuperamos el catálogo de PostgreSQL.
-    const exercises = await getExercises();
+    const exercises = await getExercises(parameters.level);
 
     // Generamos todas las sesiones del plan.
-    const workouts = template.workouts.map((workout) => {
+    const workouts = parameters.level ? buildWorkouts(parameters, exercises) : template.workouts.map((workout) => {
       return generateWorkout(workout, exercises);
     });
 
     // Devolvemos el plan generado.
     return {
       name: parameters.goal === "strength" ? "Plan de fuerza" : "Plan híbrido",
+      level: parameters.level ?? null,
       gender: parameters.gender,
       goal: parameters.goal,
       days_per_cycle: parameters.days_per_cycle,
@@ -330,6 +334,7 @@ const savePlan = async (generatedPlan, userId) => {
       {
         user_id: userId,
         name: generatedPlan.name,
+        level: generatedPlan.level,
         gender: generatedPlan.gender,
         goal: generatedPlan.goal,
         days_per_cycle: generatedPlan.days_per_cycle,
