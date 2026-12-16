@@ -3,6 +3,7 @@
 // ======================================================
 
 // Importamos los métodos de validación.
+import { validFrequency } from "../training-engine/templates.ts";
 import { body, param, validationResult } from "express-validator";
 
 
@@ -22,10 +23,10 @@ const validateCreatePlan = [
     .isIn(["strength", "hybrid"])
     .withMessage("Modalidad de entrenamiento no válida."),
 
-  // Validamos el número de días.
+  body("level").optional().isString().isIn(["beginner", "intermediate", "expert"]),
   body("days_per_cycle")
-    .isIn([3, 4])
-    .withMessage("El número de días debe ser 3 o 4.")
+    .custom((value, { req }) => ["number","string"].includes(typeof value) && /^[3-6]$/.test(String(value)) && validFrequency(req.body.level, Number(value)))
+    .withMessage("Frecuencia incompatible con el nivel seleccionado.")
     .toInt(),
 
   // Validamos la duración de la sesión.

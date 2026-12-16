@@ -1,3 +1,5 @@
+import { phase } from "../training-engine/period.ts";
+import { suggest } from "../training-engine/load.ts";
 import { Op, Transaction, QueryTypes } from "sequelize";
 import { sequelize } from "../config/database.js";
 import { User, TrainingPlan, Workout, WorkoutExercise, WorkoutSession, ExerciseSessionNote, ExerciseHistory } from "../models/associations.js";
@@ -27,7 +29,13 @@ const ordered = [["exercise_order", "ASC"]];
 const exercisesFor = (workout_id, transaction) =>
   WorkoutExercise.findAll({ where: { workout_id }, order: ordered, include: [{ association: "exercise", attributes: ["name"] }], transaction });
 
+function targets(exercises, cycle) {
+  return Object.fromEntries(exercises.filter(e => e.schedule).map(e => [e.id, e.schedule[cycle-1]]));
+}
+
 function summarize(execution, workout, plan, exercises, records, notes = execution.notes ?? []) {
+  const prescription = targets(exercises, execution.cycle_number);
+  const planned = exercises.map(e => ({ id:e.id, sets:prescription[e.id]?.sets ?? e.sets }));
   const order = new Map(exercises.map((e, i) => [e.id, i]));
   const dates = records.map(r => r.performed_at).sort((a, b) => a - b);
   const registeredSets = records.map(r => publicSet(r, execution.session_uuid))
@@ -48,7 +56,7 @@ function summarize(execution, workout, plan, exercises, records, notes = executi
       exerciseName: exercises[order.get(n.workout_exercise_id)]?.exercise?.name,
       comment: n.comment,
     })),
-    ...progressOf(exercises, registeredSets), registeredSets,
+    ...(plan.level ? { prescription } : {}), ...progressOf(planned, registeredSets), registeredSets,
   };
 }
 
@@ -73,7 +81,12 @@ async function position(plan, transaction) {
 }
 
 async function planState(plan, transaction) {
-  const { currentCycle, nextDay, lastAdvancedAt } = await position(plan, transaction);
+  const pos = await position(plan, transaction);
+  const programComplete = Boolean(plan.level && pos.currentCycle > 12);
+  const currentCycle = programComplete ? 12 : pos.currentCycle;
+  const nextDay = programComplete ? null : pos.nextDay;
+  const advancedDays = programComplete ? plan.days_per_cycle : pos.nextDay - 1;
+  const lastAdvancedAt = pos.lastAdvancedAt;
   const daysPerCycle = plan.days_per_cycle;
   const workouts = await Workout.findAll({
     where: { plan_id: plan.id }, include: [{ association: "workoutExercises" }],
@@ -102,7 +115,7 @@ async function planState(plan, transaction) {
     WHERE s.plan_id = :plan AND s.user_id = :owner
       AND NOT EXISTS (
         SELECT 1 FROM workout_exercises e
-        CROSS JOIN LATERAL generate_series(1,e.sets) slot(n)
+        CROSS JOIN LATERAL generate_series(1,coalesce((e.schedule->(s.cycle_number-1)->>'sets')::integer,e.sets)) slot(n)
         WHERE e.workout_id = s.workout_id AND NOT EXISTS (
           SELECT 1 FROM exercise_history r WHERE r.workout_session_id = s.id
             AND r.workout_exercise_id = e.id AND r.set_number = slot.n
@@ -110,8 +123,12 @@ async function planState(plan, transaction) {
       )`, { replacements: { plan: plan.id, owner: plan.user_id }, type: QueryTypes.SELECT, transaction });
   return {
     planId: plan.id, daysPerCycle, currentCycle, nextDay, days, lastAdvancedAt,
-    completedDays: nextDay - 1, advancedDays: nextDay - 1, lastCompletedAt: last.completed,
-    progress: Math.round(100 * (nextDay - 1) / daysPerCycle),
+    ...(plan.level ? { programComplete, program: {
+      ...phase(currentCycle,plan.level),
+      recentEffort: Boolean(lastAdvancedAt && Date.now() - lastAdvancedAt.getTime() < 24*60*60*1000),
+    } } : {}),
+    completedDays: advancedDays, advancedDays, lastCompletedAt: last.completed,
+    progress: Math.round(100 * advancedDays / daysPerCycle),
     nextWorkout: days.find(d => d.dayNumber === nextDay) ?? null,
     activeSession: active ? summarize(active, activeWorkout, plan, activeWorkout.workoutExercises, active.records) : null,
   };
@@ -135,7 +152,21 @@ export const getWorkoutProgress = (id, user_id) => snapshot(async transaction =>
     order: [["started_at", "DESC"], ["id", "DESC"]],
   });
   const sessions = rows.map(s => summarize(s, workout, workout.plan, exercises, s.records));
+  let prescription, prescriptionCycle;
+  if (workout.plan.level) {
+    const { currentCycle } = await position(workout.plan, transaction);
+    const week = Math.min(12,currentCycle);
+    prescriptionCycle = week;
+    prescription = targets(exercises,week);
+    for (const e of exercises) {
+      const history = sessions.map(s => ({ ...s, registeredSets:
+        s.registeredSets.filter(r => r.workout_exercise_id === e.id) }));
+      const suggestion = suggest(e.schedule,week,workout.plan.level,history);
+      if (suggestion) prescription[e.id] = { ...prescription[e.id], suggestion };
+    }
+  }
   return {
+    ...(prescription ? { prescription, prescriptionCycle } : {}),
     workoutId: workout.id, totalExercises: exercises.length, sessions,
     latestSession: sessions[0] ?? null, activeSession: sessions.find(s => s.status === "active") ?? null,
   };
@@ -207,6 +238,9 @@ export const closeSession = (id, user_id, target, input) => sequelize.transactio
       status: target, advance_reason: reason, version: String(BigInt(row.version) + 1n),
       [target === "finished" ? "finished_at" : "discarded_at"]: new Date(),
     }, { transaction });
+    if (plan.level && reason === "finish" && row.cycle_number === 12 &&
+        workout.day_number === plan.days_per_cycle)
+      await plan.update({ status:"completed" }, { transaction });
     session = summarize(row, workout, plan, exercises, records, notes);
   }
   return { session, planProgress: await planState(plan, transaction) };
@@ -244,7 +278,8 @@ export async function workoutReferences(id, owner) {
     ), requested AS (
       SELECT DISTINCT e.exercise_id FROM workout_exercises e JOIN target t ON t.id = e.workout_id
     ), eligible AS (
-      SELECT e.exercise_id, e.id AS programmed, e.sets, e.exercise_order,
+      SELECT e.exercise_id, e.id AS programmed,
+             coalesce((e.schedule->(s.cycle_number-1)->>'sets')::integer,e.sets) AS sets, e.exercise_order,
              s.id AS execution, s.finished_at
       FROM requested r
       JOIN workout_exercises e ON e.exercise_id = r.exercise_id

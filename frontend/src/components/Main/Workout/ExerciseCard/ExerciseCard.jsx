@@ -151,7 +151,8 @@ const ExerciseCard = ({
               {workoutExercise.target_rpe}
             </span>
 
-            <span className="exercise-card__metric-label">RPE objetivo</span>
+            <span className="exercise-card__metric-label">{["aerobic","hiit","recovery"].includes(workoutExercise.method)
+              ? "RPE cardiovascular" : workoutExercise.method ? "RPE de fuerza" : "RPE objetivo"}</span>
           </div>
         )}
       </div>
@@ -160,6 +161,10 @@ const ExerciseCard = ({
       {workoutExercise.notes && (
         <p className="exercise-card__notes">{workoutExercise.notes}</p>
       )}
+      {workoutExercise.interval && <p className="exercise-card__notes">
+        {workoutExercise.interval.repetitions} × {workoutExercise.interval.workSeconds} s de carrera
+        · {workoutExercise.interval.recoverySeconds} s de recuperación entre intervalos.
+      </p>}
       {references && <PreviousWorkout reference={references[exercise.id]} />}
       {/* Registro de series de la sesión actual. */}
       <div className="exercise-card__session-status">

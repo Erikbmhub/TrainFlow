@@ -54,6 +54,9 @@ module.exports = {
 
       // Validamos las longitudes máximas.
       validateFieldLengths(exercises);
+      if (exercises.some(row => typeof row.legacy !== "boolean" || typeof row.automatic !== "boolean"
+          || !row.external_id || !row.source || !row.instructions?.trim()))
+        throw new Error("Regenera el catálogo maestro antes de importar.");
 
       console.log("Validación correcta: longitudes de los campos.");
 
@@ -77,7 +80,7 @@ module.exports = {
               image_url,
               video_url,
               source,
-              external_id
+              external_id, legacy, automatic
             )
             SELECT *
             FROM jsonb_to_recordset(CAST($1 AS jsonb)) AS exercise (
@@ -94,9 +97,10 @@ module.exports = {
               image_url TEXT,
               video_url TEXT,
               source TEXT,
-              external_id TEXT
+              external_id TEXT, legacy BOOLEAN, automatic BOOLEAN
             )
             ON CONFLICT (source, external_id) DO UPDATE SET
+  legacy = EXCLUDED.legacy, automatic = EXCLUDED.automatic,
   name = EXCLUDED.name,
   description = EXCLUDED.description,
   instructions = EXCLUDED.instructions,

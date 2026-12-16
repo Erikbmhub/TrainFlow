@@ -1,3 +1,4 @@
+import Motivation from "../Workout/Motivation";
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -142,7 +143,7 @@ const Plan = () => {
         </p>
       </div>
 
-      {!loading && !error && query.workoutConfirmation && <p role="status">{query.workoutConfirmation}</p>}
+      {!loading && !error && query.workoutConfirmation && <Motivation duration={3000} message={query.workoutConfirmation} />}
       {/* Estado de carga. */}
       {loading && (
         <LoadingIndicator message="Consultando tu plan..." />
@@ -268,6 +269,15 @@ const Plan = () => {
               </div>
             </div>
           </article>
+          {planProgress?.program && <section aria-label="Programa de entrenamiento">
+            <h3>Semana deportiva {planProgress.currentCycle} de 12 · Bloque {planProgress.program.block}</h3>
+            <p>{planProgress.program.phase} · RPE de fuerza {planProgress.program.strengthRpe}/10</p>
+            <progress aria-label="Avance del programa" max={12 * plan.days_per_cycle}
+              value={(planProgress.currentCycle - 1) * plan.days_per_cycle + planProgress.advancedDays} />
+            {planProgress.program.deload && <p>Reduce el volumen y el esfuerzo esta semana.</p>}
+            {planProgress.program.recentEffort && <p>Has entrenado en las últimas 24 horas. Revisa tu recuperación antes de continuar.</p>}
+            <p>Descansa entre esfuerzos intensos y antes de repetir impactos. El ciclo espera a que te recuperes.</p>
+          </section>}
           {/* Progreso del ciclo deportivo actual. */}
           {planProgress && (
             <article className="plan__progress">

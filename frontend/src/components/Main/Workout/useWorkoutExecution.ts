@@ -21,6 +21,7 @@ function message(error: unknown) {
 
 export function useWorkoutExecution(id: string) {
   const navigate = useNavigate();
+  const [feedback, setFeedback] = useState<{id:string; message:string} | null>(null);
   const [session, setSession] = useState<WorkoutSession | null>(null);
   const current = useRef<WorkoutSession | null>(null);
   const mounted = useRef(false);
@@ -86,6 +87,9 @@ export function useWorkoutExecution(id: string) {
         return;
       }
       const confirmation = next.status === "discarded" ? "Entrenamiento descartado."
+        : workoutProgress?.programComplete ? "Programa de 12 semanas completado."
+        : next.advanced && workoutProgress?.currentCycle && workoutProgress.currentCycle > next.cycleNumber
+          ? "Semana deportiva completada."
         : `Entrenamiento finalizado al ${next.progress} %.`;
       // El plan consume el avance confirmado una vez. No transportar series de otra ejecución.
       navigate("/plan", {
@@ -169,8 +173,17 @@ export function useWorkoutExecution(id: string) {
     setPending(writes.current);
     setNotice("");
     try {
-      const result = await registerSet(exerciseId, data);
+      const result: { session: WorkoutSession } = await registerSet(exerciseId, data);
       accept(result.session);
+      if (mounted.current && current.current === result.session) {
+        const saved = result.session.registeredSets.find(r =>
+          r.workout_exercise_id === exerciseId && r.set_number === data.set_number);
+        if (saved) setFeedback({ id:saved.id, message:
+          result.session.completedExercises.includes(exerciseId) && !active.completedExercises.includes(exerciseId)
+            ? "Ejercicio completado."
+            : data.set_number === 1 ? "Primera serie completada."
+            : data.set_number === 2 ? "¡Segunda serie, sigue así!" : "Serie guardada." });
+      }
     } catch (error) {
       if (!mounted.current) return;
       if (needsRead(error)) {
@@ -298,7 +311,7 @@ export function useWorkoutExecution(id: string) {
     if (!drafts.current.size) setNotice(old => old.startsWith("Guarda o cancela") ? "" : old);
   }
 
-  return { markDraft, saveNote, session, accept, save, busy, pending, notice, unresolved, dialog, requestFinish, editing, correction,
+  return { feedback, markDraft, saveNote, session, accept, save, busy, pending, notice, unresolved, dialog, requestFinish, editing, correction,
     cancel: () => setDialog(false), confirm: () => perform("close"),
     start: () => perform("start"), retry: () => perform("read") };
 }

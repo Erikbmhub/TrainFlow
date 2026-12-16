@@ -75,7 +75,7 @@ function readMetrics(fields, values, config) {
   }));
 }
 
-const SetInputs = ({ fields, values, onChange, disabled, config = fieldConfig }) => (
+const SetInputs = ({ fields, values, onChange, disabled, suggestion, config = fieldConfig }) => (
   <div className="set-form__fields">
     {fields.map((field) => (
       <label key={field} className="set-form__field">
@@ -87,6 +87,7 @@ const SetInputs = ({ fields, values, onChange, disabled, config = fieldConfig })
           className="set-form__input"
           type="number"
           name={field}
+          placeholder={field === "weight_kg" ? suggestion?.weight : undefined}
           value={values[field]}
           min={config[field].min}
           max={config[field].max}
@@ -429,7 +430,16 @@ const SetForm = ({
               : `Registrar serie ${nextSetNumber}`}
           </p>
 
-          <SetInputs fields={visibleFields} values={formData} onChange={handleChange} disabled={loading || blocked} />
+          {workoutExercise.suggestion && visibleFields.includes("weight_kg") && (
+            <div className="exercise-card__notes">
+              <p>{workoutExercise.suggestion.reason}. Peso orientativo según tu material.</p>
+              <button type="button" disabled={loading || blocked || !sessionUuid}
+                onClick={() => handleChange({ target: { name: "weight_kg", value: String(workoutExercise.suggestion.weight) } })}>
+                Usar {workoutExercise.suggestion.weight} kg
+              </button>
+            </div>
+          )}
+          <SetInputs fields={visibleFields} suggestion={workoutExercise.suggestion} values={formData} onChange={handleChange} disabled={loading || blocked} />
 
           {/* Botón de registro. */}
           <button

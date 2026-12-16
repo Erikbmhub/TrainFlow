@@ -4,6 +4,7 @@ import { SportError } from "../services/workout-session.domain.ts";
 // ======================================================
 
 // Importamos el servicio de gestión de planes.
+import { TemplateError } from "../training-engine/templates.ts";
 import * as planService from "../services/plan.service.js";
 
 // ======================================================
@@ -28,6 +29,7 @@ const createPlan = async (req, res) => {
       plan,
     });
   } catch (error) {
+    if (error instanceof TemplateError) return res.status(422).json({ message: error.message });
     // Gestionamos los conflictos por tener otro plan activo.
     if (
       error.message === "Ya existe un plan de entrenamiento activo." ||

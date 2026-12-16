@@ -116,6 +116,8 @@ const Exercise = sequelize.define(
     },
 
     // Identificador del ejercicio en la API original.
+    legacy: { type: DataTypes.BOOLEAN, defaultValue: false },
+    automatic: { type: DataTypes.BOOLEAN, defaultValue: false },
     external_id: {
       type: DataTypes.STRING(100),
       allowNull: true,

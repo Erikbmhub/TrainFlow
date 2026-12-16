@@ -292,3 +292,22 @@
   color: var(--color-text);
   overflow-wrap: anywhere;
 }
+
+.training-feedback {
+  position: fixed;
+  inset: auto 1rem 1rem;
+  z-index: 20;
+  margin: auto;
+  width: fit-content;
+  max-width: calc(100vw - 2rem);
+  border: 1px solid currentColor;
+  padding: .8rem 1rem;
+  border-radius: 1rem;
+  background: Canvas;
+  color: CanvasText;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .training-feedback { animation: training-feedback-in .16s ease-out; }
+  @keyframes training-feedback-in { from { opacity: 0; transform: translateY(.3rem); } }
+}

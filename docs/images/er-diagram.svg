@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 665" role="img" aria-labelledby="title description">
-  <title id="title">TrainFlow · Modelo entidad-relación v2</title>
+  <title id="title">TrainFlow · Modelo entidad-relación v3</title>
   <desc id="description">Nueve tablas de negocio. Las flechas apuntan de la tabla padre a la dependiente. Series y comentarios comparten ejecución y ejercicio programado.</desc>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto"><path fill="#42627b" d="M0 0L8 4L0 8Z"/></marker>
@@ -12,7 +12,7 @@
     </style>
   </defs>
   <rect width="1060" height="665" fill="#f3f7fa"/>
-  <text x="30" y="35" class="heading">TrainFlow  /  TF-023   ·   ER v2</text>
+  <text x="30" y="35" class="heading">TrainFlow  /  TF-068   ·   ER v3</text>
   <text x="510" y="35">1 → 0..N   ·   PK UUID en cada tabla</text>
   <g stroke="#42627b" stroke-width="2" fill="none" marker-end="url(#arrow)">
     <path d="M330 115H380"/>
@@ -43,13 +43,13 @@
     <rect class="box" width="300" height="100" rx="9"/>
     <text class="entity" x="10" y="28">exercises</text>
     <text x="10" y="57" style="font-size:13px">id</text>
-    <text x="10" y="80" style="font-size:13px">Catálogo compartido</text>
+    <text x="10" y="80" style="font-size:13px">legacy, automatic</text>
   </g>
   <g transform="translate(30 215)">
     <rect class="box" width="300" height="100" rx="9"/>
     <text class="entity" x="10" y="28">training_plans</text>
     <text x="10" y="57" style="font-size:13px">id, user_id</text>
-    <text x="10" y="80" style="font-size:13px">status</text>
+    <text x="10" y="80" style="font-size:13px">status, level</text>
   </g>
   <g transform="translate(380 215)">
     <rect class="box" width="300" height="100" rx="9"/>
@@ -61,7 +61,7 @@
     <rect class="box" width="300" height="100" rx="9"/>
     <text class="entity" x="10" y="28">workout_exercises</text>
     <text x="10" y="57" style="font-size:13px">id, workout_id, exercise_id</text>
-    <text x="10" y="80" style="font-size:13px">Objetivos y orden</text>
+    <text x="10" y="80" style="font-size:13px">exercise_order, schedule</text>
   </g>
   <g transform="translate(30 395)">
     <rect class="sport" width="300" height="100" rx="9"/>

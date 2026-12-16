@@ -1,6 +1,6 @@
 # TrainFlow
 
-**Versión documental 1.0 · 15/12/2026**
+**Versión documental 1.3 · 16/12/2026**
 
 Your training. Your progress.
 [Abrir TrainFlow — Demo en producción](https://trainflow-vs1r.onrender.com)
@@ -28,7 +28,8 @@ Desde TF-016, React recupera la sesión al recargar, renueva el acceso y protege
 | --- | --- |
 | Producción (main) | Demo deportiva compartida, sin autenticación. |
 | Desarrollo (`develop`) | TF-016 y TF-067 integradas mediante PR #34 y #35. |
-| `feature/TF-023-mejoras-entrenamiento` | Sesiones deportivas validadas localmente, pendientes de aprobación final e integración. Neon sigue sin migrar a TF-023. |
+| TF-023 | Integrada en develop por PR #36 (`cd79b23`). |
+| `feature/TF-068-training-engine` | [Training Engine V1](docs/TRAINING_ENGINE.md) local. Requiere migración 11 y sincronización del catálogo en entorno aislado. |
 
 ## Documentación del proyecto
 
@@ -60,8 +61,10 @@ Si el servidor confirmó el cambio y falla la consulta posterior, usa **Reintent
 
 ### Planificación deportiva
 
-- Generación de planes según sexo, modalidad (fuerza o híbrido), días por ciclo (3/4) y duración (60/90 min).
-- Ocho plantillas deportivas según modalidad, frecuencia y duración; el sexo se registra como parámetro.
+- Elige fuerza o híbrido, iniciación o intermedio (3–6 días) o experto (4–6). Las sesiones se diseñan dentro de un máximo de 60 o 90 minutos. El sexo se registra sin determinar capacidades.
+- El programa dura 12 semanas deportivas. Cada una termina al avanzar todos sus días. Las semanas 4, 8 y 12 reducen volumen y esfuerzo. El último cierre completa el programa. Los planes previos conservan su funcionamiento.
+- En fuerza, si hay series comparables, puedes aceptar el peso orientativo o escribir el tuyo. Ver una sugerencia deja el campo vacío. Registra siempre tu RPE real. En intervalos registra el esfuerzo realizado en cada repetición.
+- Los planes son experimentales para adultos sanos y presuponen acceso al material indicado. Revisa las fichas antes de entrenar y adapta los descansos a tu recuperación.
 - En TF-056 cada usuario puede tener un único plan activo. La demo pública mantiene el límite global.
 - Posibilidad de pausar y reanudar planes conservando su progreso.
 - Entrenamientos ordenados por día y bloques deportivos.
@@ -79,7 +82,7 @@ Si el servidor confirmó el cambio y falla la consulta posterior, usa **Reintent
 
 ### Catálogo y detalle de ejercicios
 
-- Catálogo inicial de 61 ejercicios seleccionados y adaptados.
+- Catálogo maestro de 908 ejercicios, con selección automática restringida.
 - Ficha detallada de cada ejercicio mediante ventana modal.
 - Ilustraciones anatómicas generadas mediante IA en formato WebP.
 - Descripción e instrucciones de ejecución.
@@ -196,7 +199,7 @@ Las migraciones, seeders y pruebas se mantienen en el backend. El frontend no ac
 
 ## Gestión del catálogo de ejercicios
 
-TrainFlow dispone de un catálogo inicial de 61 ejercicios seleccionados de Kinetic, adaptados y normalizados según las necesidades deportivas de la aplicación.
+La fuente Kinetic contiene 908 identificadores. Las 61 adaptaciones históricas y las 847 de la ampliación cubren esa misma descarga. El único maestro es `backend/src/data/catalog/exercises.json`. La interfaz recibe solo los ejercicios del plan. Las consultas de V1 filtran `automatic` en PostgreSQL y comprueban la identidad y los requisitos de cada posición. Los clientes sin nivel conservan la selección `legacy`.
 
 El catálogo se almacena en PostgreSQL y se consulta mediante el backend, evitando depender de solicitudes en tiempo real a un proveedor externo de ejercicios.
 
@@ -226,12 +229,13 @@ flowchart TD
     A[kinetic-es.json] --> E[Normalizador]
     B[selected-exercises.json] --> E
     C[exercise-overrides.json] --> E
+    N[exercises-expansion.json] --> E
     D[exercise-images.json] --> E
     L[Archivos WebP del frontend] --> F
     E --> F[Validación de datos e imágenes]
     F --> G[exercises.json]
     G --> H[Seeder: UPSERT]
-    H --> I[(PostgreSQL / Neon)]
+    H --> I[(PostgreSQL)]
     I --> J[API REST]
     J --> M[Workout / ExerciseCard]
     M --> K[ExerciseDetail]
@@ -243,7 +247,8 @@ flowchart TD
 | Archivo | Responsabilidad |
 | --- | --- |
 | kinetic-es.json | Catálogo original de ejercicios procedente de Kinetic. |
-| selected-exercises.json | Selección de ejercicios utilizados en TrainFlow. |
+| selected-exercises.json | Selección histórica de 61 ejercicios. |
+| exercises-expansion.json | Fuente adicional de 847 adaptaciones, pendiente de revisión deportiva. |
 | exercise-overrides.json | Adaptación de los datos al modelo deportivo de TrainFlow. |
 | exercise-images.json | Asociación de imágenes mediante el identificador externo del ejercicio. |
 | normalize-exercise-catalog.js | Selección, normalización, asignación de imágenes y validación. |
@@ -271,6 +276,8 @@ El proceso de normalización comprueba:
 Si alguna validación falla, el proceso se detiene antes de generar el catálogo actualizado.
 
 ### Sincronización del catálogo
+
+**TF-068** permite ejecutar `catalog:normalize` sin base de datos. El seeder requiere el esquema 11. Los comandos de CLI siguientes son la referencia general del proyecto y pueden apuntar a Neon. Para ensayos de esta rama usa únicamente el [procedimiento aislado](docs/TRAINING_ENGINE.md#ensayo-aislado).
 
 Desde la raíz del proyecto:
 
@@ -321,11 +328,11 @@ La importación se ejecuta dentro de una transacción de PostgreSQL. Si se produ
 
 Este sistema permite ampliar el catálogo progresivamente sin eliminar ni recrear tablas.
 
-Antes de ejecutar una sincronización local, comprobar que DATABASE_URL apunta a Neon development. El seeder utiliza la configuración protegida de Sequelize CLI; la sincronización de producción requiere un procedimiento independiente.
+Para TF-068 no se autoriza sincronizar Neon. La CLI de desarrollo y sus guardas son independientes del ensayo desechable. La sincronización de producción requiere un procedimiento específico.
 
 ### Recursos multimedia
 
-El catálogo cuenta con 61 ilustraciones anatómicas generadas mediante inteligencia artificial.
+Hay 114 WebP locales. Si falta la URL o falla la carga, la ficha omite la imagen y su contenedor. Al incorporar un WebP, actualiza el mapa por identificador y regenera y sincroniza el maestro en el entorno autorizado. La siguiente lectura mostrará la imagen sin cambiar React.
 
 Características:
 
@@ -373,7 +380,7 @@ El navegador carga la imagen como recurso estático y los vídeos se consultan m
 
 ## Modelo entidad-relación
 
-### Esquema local de TF-023 · ER v2
+### Esquema local de TF-068 · ER v3
 
 ![Relaciones entre usuarios, sesiones y datos deportivos](docs/images/er-diagram.svg)
 
@@ -388,6 +395,7 @@ erDiagram
         uuid id PK
         uuid user_id FK
         varchar status
+        varchar level
     }
     TRAINING_PLANS ||--o{ WORKOUTS : contiene
     WORKOUTS ||--o{ WORKOUT_EXERCISES : programa
@@ -417,10 +425,10 @@ Cada sesión de autenticación y cada plan pertenecen a un usuario. El índice �
 
 | Tabla | PK | FK → tabla referenciada | Función |
 | --- | --- | --- | --- |
-| training_plans | id | user_id → users.id | Parámetros y estado del plan. |
+| training_plans | id | user_id → users.id | Parámetros, nivel opcional y estado del plan. |
 | workouts | id | plan_id → training_plans.id | Entrenamientos del ciclo. |
-| exercises | id | — | Catálogo reutilizable de ejercicios. |
-| workout_exercises | id | workout_id → workouts.id; exercise_id → exercises.id | Ejercicios programados, orden, bloques, series y objetivos. |
+| exercises | id | — | Catálogo con indicadores legacy y automatic. |
+| workout_exercises | id | workout_id → workouts.id; exercise_id → exercises.id | Orden, bloques y objetivos. schedule conserva las 12 prescripciones de V1. |
 | workout_sessions | id | (plan_id, user_id) → training_plans · (workout_id, plan_id) → workouts | Estado, ciclo, versión y avance. |
 | exercise_history | id | (workout_session_id, workout_id) → workout_sessions · (workout_exercise_id, workout_id) → workout_exercises | Serie, métricas y RPE. |
 | exercise_session_notes | id | Las mismas dos FK compuestas que exercise_history | Un comentario por ejecución y ejercicio programado. |
@@ -519,7 +527,7 @@ Tras la rotación o revocación, `requireAuth` rechaza el JWT anterior en la sig
 
 ## API REST
 
-En TF-056 las 14 operaciones deportivas requieren la cookie HttpOnly `trainflow_access`. Para las cinco escrituras (POST, PATCH y DELETE), envía también la cookie `trainflow_csrf` y copia su valor en la cabecera `x-csrf-token`. El servidor usa exclusivamente `req.user.id` para determinar la propiedad, incluso para administradores. El rol y la suscripción son independientes.
+Las 22 operaciones deportivas requieren la cookie HttpOnly `trainflow_access`. Para las 11 escrituras (POST, PUT, PATCH y DELETE), envía también la cookie `trainflow_csrf` y copia su valor en la cabecera `x-csrf-token`. El servidor usa exclusivamente `req.user.id` para determinar la propiedad, incluso para administradores. El rol y la suscripción son independientes.
 
 Una sesión inválida devuelve 401. Un CSRF incorrecto devuelve 403. Los recursos personales ajenos o inexistentes devuelven 404. El catálogo es compartido y el historial de un ejercicio existente sin series propias devuelve una lista vacía. Ambos DELETE devuelven 204 sin cuerpo y conservan el catálogo y los datos de otros usuarios.
 
@@ -756,6 +764,12 @@ Las futuras migraciones de producción deberán ejecutarse de forma controlada y
 
 ## Testing y validaciones
 
+### TF-068 · Validación local
+
+El 16/12/2026 pasaron 340 de 340 pruebas sin fallos ni omisiones en cinco ejecuciones independientes. El backend superó las 175 pruebas ordinarias. Sesiones (7), motor (5) e integración (89) usaron PostgreSQL desechable en Docker. Playwright (64) combinó autenticación contra Express y pruebas de interfaz con API simulada. La rama sigue pendiente de aprobación e integración.
+
+Consulta el [ensayo aislado](docs/TRAINING_ENGINE.md#ensayo-aislado) y la [evidencia de cierre](docs/SDD.md#cierre-local-de-tf-068).
+
 ### TF-023 · Validación local
 
 273/273 acumuladas en ejecuciones independientes (118 ordinarias, 89 de integración PostgreSQL, 7 de sesiones deportivas, 9 de autenticación real en dos ejecuciones y 50 WORK/LOAD con API simulada). Erik comprobó el recorrido completo con dos cuentas ficticias. La restauración en otra base desechable igualó los recuentos de diez tablas. Véase el [SDD, sección 14](docs/SDD.md) para incidencias, procedencia y límites.
@@ -870,9 +884,11 @@ Resultado de la normalización actual:
 
 | Indicador | Resultado |
 | --- | --- |
-| Ejercicios normalizados | 61 |
-| Ejercicios con imagen | 61 |
-| Ejercicios sin imagen | 0 |
+| Ejercicios normalizados | 908 |
+| Ejercicios con imagen | 114 |
+| Ejercicios sin imagen | 794 |
+| Seleccionables por V1 | 137 |
+| Pendientes de revisión para V1 | 771 |
 | Errores de normalización | 0 |
 
 La sincronización mediante el seeder se ha ejecutado correctamente y se ha comprobado el funcionamiento de la ficha de ejercicios en el entorno local.
@@ -907,7 +923,7 @@ TrainFlow parte de un MVP monousuario con datos compartidos y una arquitectura p
 
 ### Próximas mejoras
 
-- Motivación contextual con mensajes temporales y resiliencia de red con timeout e idempotencia.
+- Resiliencia de red con timeout e idempotencia.
 - Auditoría previa al despliegue y migración controlada de Neon antes de la Alpha 0.1 privada.
 - TF-057 (perfil, fotografía opcional y menú avanzado de usuario).
 - Verificación de correo y recuperación de cuenta (TF-051).
@@ -916,7 +932,7 @@ TrainFlow parte de un MVP monousuario con datos compartidos y una arquitectura p
 - Finalización y abandono de planes desde la interfaz.
 - Historial detallado de series.
 - Sustitución de ejercicios y estadísticas avanzadas (aplazadas).
-- Ampliación del catálogo de ejercicios.
+- Revisión deportiva de las candidaturas restantes del catálogo.
 - Revisión anatómica y técnica de las ilustraciones.
 - Revisión de licencias de recursos externos.
 - Internacionalización completa.
