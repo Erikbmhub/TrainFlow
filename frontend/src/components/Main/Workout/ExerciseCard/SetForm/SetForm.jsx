@@ -2,78 +2,23 @@ import { useEffect, useRef, useState } from "react";
 import { Save, CheckCircle, Plus, X, Pencil, Trash2 } from "lucide-react";
 import LoadingIndicator from "../../../../LoadingIndicator";
 import SetCorrectionDialog from "./SetCorrectionDialog";
+import {
+  MAX_EXTRA_SETS,
+  editConfig,
+  fieldConfig,
+  getTrackingFields,
+  readMetrics,
+} from "./SetFormMetrics";
+import { selectSetPositions } from "./SetFormSelectors";
 import "./SetForm.css";
 
 // ========================================
 // 1. CONFIGURACIÓN DE TIPOS DE REGISTRO
 // ========================================
 
-const MAX_EXTRA_SETS = 10;
-
-const trackingFields = {
-  weight_reps: ["weight_kg", "reps"],
-  reps: ["reps"],
-  time: ["duration_seconds"],
-  distance: ["distance_meters"],
-  distance_time: ["distance_meters", "duration_seconds"],
-  weight_distance: ["weight_kg", "distance_meters"],
-  weight_time: ["weight_kg", "duration_seconds"],
-  weight_distance_time: ["weight_kg", "distance_meters", "duration_seconds"],
-};
-
 // ========================================
 // 2. CONFIGURACIÓN DE LOS INPUTS
 // ========================================
-
-const fieldConfig = {
-  weight_kg: {
-    label: "Peso (kg)",
-    min: 0,
-    max: 9999.99,
-    step: 0.05,
-  },
-  reps: {
-    label: "Repeticiones",
-    min: 0,
-    max: 2147483647,
-    step: 1,
-  },
-  duration_seconds: {
-    label: "Duración (s)",
-    min: 1,
-    max: 2147483647,
-    step: 1,
-  },
-  distance_meters: {
-    label: "Distancia (m)",
-    min: 0,
-    max: 2147483647,
-    step: 1,
-  },
-  rpe: {
-    label: "RPE real",
-    min: 1,
-    max: 10,
-    step: 0.5,
-  },
-};
-
-// La edición admite la precisión histórica del peso y el RPE.
-const editConfig = {
-  ...fieldConfig,
-  weight_kg: { ...fieldConfig.weight_kg, step: 0.01 },
-  rpe: { ...fieldConfig.rpe, step: 0.1 },
-};
-
-function readMetrics(fields, values, config) {
-  return Object.fromEntries(fields.map(field => {
-    const value = Number(values[field]);
-    const { min, max, label } = config[field];
-    if (!values[field].trim() || !Number.isFinite(value) || value < min || value > max)
-      throw new Error(`El campo ${label} no es válido.`);
-    return [field, value];
-  }));
-}
 
 const SetInputs = ({ fields, values, onChange, disabled, suggestion, config = fieldConfig }) => (
   <div className="set-form__fields">
@@ -133,18 +78,15 @@ const SetForm = ({
   const plannedSetCount = workoutExercise.sets;
 
   // Separamos las series planificadas de las adicionales.
-  const plannedSets = registeredSets.filter(
-    (record) => record.set_number <= plannedSetCount,
-  );
-
-  const extraSets = registeredSets.filter(
-    (record) => record.set_number > plannedSetCount,
-  );
-
-  // Creamos un conjunto con los números registrados.
-  const registeredNumbers = new Set(
-    registeredSets.map((record) => record.set_number),
-  );
+  const {
+    plannedSets,
+    extraSets,
+    nextExtraSetNumber,
+    isCompleted,
+    isExtraMode,
+    nextSetNumber,
+    showForm,
+  } = selectSetPositions(registeredSets, plannedSetCount, extraSlot);
 
   // Controlamos las peticiones y el montaje del componente.
   const submitting = useRef(false);
@@ -161,21 +103,6 @@ const SetForm = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // Buscamos la primera serie planificada pendiente.
-  const nextPlannedSetNumber = Array.from(
-    { length: plannedSetCount },
-    (_, i) => i + 1,
-  ).find((number) => !registeredNumbers.has(number));
-
-  // El ejercicio se completa al registrar todas las planificadas.
-  const isCompleted = nextPlannedSetNumber === undefined;
-
-  // Buscamos la primera posición adicional disponible.
-  const nextExtraSetNumber = Array.from(
-    { length: MAX_EXTRA_SETS },
-    (_, i) => plannedSetCount + i + 1,
-  ).find((number) => !registeredNumbers.has(number));
-
   // Comprobamos si podemos añadir una serie adicional.
   const canAddExtraSet =
     isCompleted &&
@@ -184,22 +111,12 @@ const SetForm = ({
     !loading &&
     Boolean(sessionUuid);
 
-  // Determinamos si estamos registrando una serie adicional.
-  const isExtraMode =
-    isCompleted && extraSlot !== null && extraSlot === nextExtraSetNumber;
-
-  // Determinamos el número de la siguiente serie.
-  const nextSetNumber = isExtraMode ? nextExtraSetNumber : nextPlannedSetNumber;
-
-  // Mostramos el formulario cuando corresponde.
-  const showForm = !isCompleted || isExtraMode;
-
   // ========================================
   // 4. CAMPOS COMPATIBLES
   // ========================================
 
   const trackingType = workoutExercise.exercise.tracking_type;
-  const fields = trackingFields[trackingType];
+  const fields = getTrackingFields(trackingType);
 
   // ========================================
   // 5. GESTIÓN DE LOS INPUTS
