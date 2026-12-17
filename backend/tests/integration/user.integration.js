@@ -69,7 +69,7 @@ function expectDatabaseError(code, constraint) {
 // CONEXIÓN
 // ========================================
 
-test("Conecta correctamente con Neon development", async () => {
+test("Conecta correctamente con el entorno PostgreSQL de pruebas", async () => {
   await assert.doesNotReject(sequelize.authenticate());
 });
 

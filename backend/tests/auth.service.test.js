@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
+import { LOCAL_TEST_DATABASE_URL } from "./helpers/test-database-urls.js";
 
-process.env.DATABASE_URL =
-  "postgresql://test:test@127.0.0.1:5432/trainflow_test";
+process.env.DATABASE_URL = LOCAL_TEST_DATABASE_URL;
 process.env.JWT_SECRET = "test-secret-with-at-least-32-characters";
 
 const { createAccessToken, hashPassword, verifyPassword } =

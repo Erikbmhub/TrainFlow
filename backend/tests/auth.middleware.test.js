@@ -1,10 +1,10 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
+import { LOCAL_TEST_DATABASE_URL } from "./helpers/test-database-urls.js";
 
 process.env.NODE_ENV = "test";
-process.env.DATABASE_URL =
-  "postgresql://test:test@127.0.0.1:5432/trainflow_test";
+process.env.DATABASE_URL = LOCAL_TEST_DATABASE_URL;
 process.env.JWT_SECRET = "test-secret-with-at-least-32-characters";
 
 const { requireAuth } = await import("../src/middlewares/auth.middleware.ts");
@@ -22,9 +22,7 @@ const USER_ID = "2f5e3d8e-6b28-4c3a-a61c-5fd5fa9e7d25";
 const SESSION_ID = "8a34c3bc-7c21-4c98-a4e1-1f93cb08c2d7";
 
 // Cerramos Sequelize al finalizar las pruebas.
-after(async () => {
-  await sequelize.close();
-});
+after(() => sequelize.close());
 
 // Simulamos una respuesta de Express.
 const response = () => ({

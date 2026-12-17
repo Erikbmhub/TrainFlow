@@ -13,6 +13,11 @@ import planRoutes from "./routes/plan.routes.js";
 import workoutRoutes from "./routes/workout.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import { parseCookies } from "./utils/cookies.js";
+import {
+  handleNoteBodyError,
+  noteRoute,
+  skipNoteLog,
+} from "./middlewares/note-privacy.middleware.ts";
 
 // Creamos la aplicación Express.
 const app = express();
@@ -33,11 +38,7 @@ app.use(
 );
 
 // Registramos las peticiones HTTP en la consola.
-const noteRoute = "/api/workout-sessions/:workoutSessionId/exercises/:workoutExerciseId/note";
-// Las rutas de notas no registran URL, parámetros ni contenido personal.
-app.use(morgan("dev", {
-  skip: req => /^\/api\/workout-sessions\/[^/]+\/exercises\/[^/]+\/note\/?(?:\?|$)/i.test(req.originalUrl),
-}));
+app.use(morgan("dev", { skip: skipNoteLog }));
 
 // Permitimos recibir datos en formato JSON.
 app.use(express.json());
@@ -48,11 +49,8 @@ app.use((req, _res, next) => {
 
 // Permitimos recibir datos de formularios.
 app.use(express.urlencoded({ extended: true }));
-// Los errores del parser pueden incluir fragmentos del cuerpo original.
-app.use(noteRoute, (error, _req, res, next) => {
-  if (!error.type) return next(error);
-  res.status(error.status === 413 ? 413 : 400).json({ code: "INVALID_NOTE", message: "Cuerpo no válido." });
-});
+app.use(noteRoute, handleNoteBodyError);
+
 // ==============================
 // RUTAS DE LA API
 // ==============================

@@ -9,7 +9,7 @@ import app from "./app.js";
 import { connectDB } from "./config/database.js";
 
 // Importamos la validación del secreto JWT.
-import { getJwtSecret } from "./services/auth.service.js";
+import { getJwtSecret } from "./config/jwt.ts";
 
 // Obtenemos el puerto de las variables de entorno.
 const PORT = process.env.PORT || 3001;
@@ -22,7 +22,13 @@ const startServer = async () => {
     console.log("Configuración JWT validada correctamente");
 
     // Comprobamos la conexión a PostgreSQL.
-    await connectDB();
+    try {
+      await connectDB();
+    } catch (error) {
+      console.error("Error al conectar con PostgreSQL:", error.message);
+      return process.exit(1);
+    }
+    console.log("Conexión a PostgreSQL establecida correctamente");
 
     // Arrancamos el servidor.
     app.listen(PORT, () => {
@@ -37,4 +43,4 @@ const startServer = async () => {
 };
 
 // Ejecutamos la función de arranque.
-startServer();
+await startServer();
