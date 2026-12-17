@@ -8,7 +8,7 @@ import { noteExerciseId, sessionId, fields, startBody, closeBody } from "../vali
 import { Router } from "express";
 
 // Importamos el controlador de entrenamientos.
-import * as workoutController from "../controllers/workout.controller.js";
+import * as workoutController from "../controllers/workout.controller.ts";
 
 // Importamos los middlewares de seguridad.
 import { requireAuth } from "../middlewares/auth.middleware.ts";

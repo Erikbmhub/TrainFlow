@@ -1,3 +1,9 @@
+/** @typedef {import("../types/sport.types.ts").UUID} UUID */
+/** @typedef {import("../types/sport.types.ts").CreatePlanInput} CreatePlanInput */
+/** @typedef {import("../types/sport.types.ts").PlanStatus} PlanStatus */
+/** @typedef {import("../types/sport.types.ts").TrainingPlan} TrainingPlan */
+/** @typedef {import("../types/sport.types.ts").PlanProgress} PlanProgress */
+
 // ======================================================
 // BLOQUE 1: IMPORTACIONES
 // ======================================================
@@ -18,17 +24,21 @@ import {
 import { sequelize } from "../config/database.js";
 
 // Importamos el generador de planes.
-import { createTrainingPlan as createPlan } from "./plan-generator.service.js";
+import { createTrainingPlan as createPlanGenerator } from "./plan-generator.service.js";
 
 import { SportError } from "../errors/sport-error.ts";
 import { activePlanExists, planNotFound, rethrowPlanConflict } from "./plan-errors.ts";
 import { getPlanProgress } from "./workout-session.service.js";
+
+/** @type {(parameters: CreatePlanInput, userId: UUID) => Promise<TrainingPlan>} */
+const createPlan = createPlanGenerator;
 
 // ======================================================
 // BLOQUE 2: CREACIÓN Y CONSULTA DE PLANES
 // ======================================================
 
 // Recuperamos únicamente los planes del usuario autenticado.
+/** @param {UUID} userId @returns {Promise<TrainingPlan[]>} */
 const getPlans = async (userId) => {
   if (!userId) {
     throw new Error("El propietario es obligatorio.");
@@ -42,6 +52,7 @@ const getPlans = async (userId) => {
   });
 };
 // Recuperamos el plan activo del usuario autenticado.
+/** @param {UUID} userId @returns {Promise<TrainingPlan | null>} */
 const getActivePlan = async (userId) => {
   if (!userId) {
     throw new Error("El propietario es obligatorio.");
@@ -59,6 +70,7 @@ const getActivePlan = async (userId) => {
 // ======================================================
 
 // Recuperamos un plan con sus sesiones y ejercicios.
+/** @param {UUID} id @param {UUID} userId @returns {Promise<TrainingPlan>} */
 const getPlanById = async (id, userId) => {
   if (!userId) {
     throw new Error("El propietario es obligatorio.");
@@ -117,6 +129,7 @@ const allowedTransitions = {
   abandoned: [],
 };
 // 4.2. Actualizamos el estado de un plan del propio usuario.
+/** @param {UUID} id @param {PlanStatus} status @param {UUID} userId @returns {Promise<TrainingPlan>} */
 const updatePlanStatus = async (id, status, userId) => {
   // Comprobamos que se haya recibido el identificador del propietario.
   if (!userId) {
@@ -191,6 +204,7 @@ const updatePlanStatus = async (id, status, userId) => {
 // ======================================================
 
 // Eliminamos un plan del propio usuario y sus registros asociados.
+/** @param {UUID} id @param {UUID} userId @returns {Promise<boolean>} */
 const deletePlan = async (id, userId) => {
   // Comprobamos que se haya recibido el identificador del propietario.
   if (!userId) {

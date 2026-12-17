@@ -3,9 +3,25 @@ import { test, expect, type Page } from "@playwright/test";
 
 test.use({ serviceWorkers: "block" });
 
+const resourceUuid = (value: number) =>
+  `00000000-0000-4000-8000-${String(value).padStart(12, "0")}`;
+const planId = resourceUuid(1);
+const secondPlanId = resourceUuid(2);
+const workoutId = resourceUuid(10);
+const secondWorkoutId = resourceUuid(20);
+const workoutExerciseId = resourceUuid(11);
+const secondWorkoutExerciseId = resourceUuid(12);
+const exerciseHistoryId = resourceUuid(501);
+
 const plan = {
-  id: 1, name: "Fuerza A", days_per_cycle: 3, session_minutes: 60, workouts: [],
+  id: planId, name: "Fuerza A", days_per_cycle: 3, session_minutes: 60, workouts: [],
 };
+const progressDay = { id: workoutId, name: "Día 1", dayNumber: 1, totalExercises: 0, progress: 0, isCompleted: false, advanced: false };
+const planProgress = (overrides: Record<string, unknown> = {}) => ({
+  planId, daysPerCycle: 3, currentCycle: 1, nextDay: 1, days: [progressDay],
+  lastAdvancedAt: null, completedDays: 0, advancedDays: 0, lastCompletedAt: null,
+  progress: 0, nextWorkout: progressDay, activeSession: null, ...overrides,
+});
 
 // Solo se retiene la respuesta simulada, sin temporizadores en la aplicación.
 function gate() {
@@ -45,7 +61,7 @@ async function mockApi(page: Page, active = true) {
       } });
     }
 
-    const write = key === "POST /api/plans" || key === "PATCH /api/plans/1/status";
+    const write = key === "POST /api/plans" || key === `PATCH /api/plans/${planId}/status`;
     if (write) api.writes.push(request.postDataJSON().status ?? "create");
     if (api.hold) await api.hold.wait;
     if (key === api.fail) return respond({ message: "Fallo simulado" }, 500);
@@ -56,16 +72,16 @@ async function mockApi(page: Page, active = true) {
       case "GET /api/plans":
         return respond(api.paused ? [
           { ...plan, status: "paused" },
-          { ...plan, id: 2, name: "Fuerza B", status: "paused" },
+          { ...plan, id: secondPlanId, name: "Fuerza B", status: "paused" },
         ] : []);
-      case "GET /api/plans/1":
+      case `GET /api/plans/${planId}`:
         return respond(plan);
-      case "GET /api/plans/1/progress":
-        return respond({ currentCycle: 1, completedDays: 0, daysPerCycle: 3, progress: 0, nextDay: 1 });
+      case `GET /api/plans/${planId}/progress`:
+        return respond(planProgress());
       case "POST /api/plans":
         api.active = true;
         return respond(plan, 201);
-      case "PATCH /api/plans/1/status":
+      case `PATCH /api/plans/${planId}/status`:
         api.active = request.postDataJSON().status === "active";
         api.paused = !api.active;
         return respond({ ...plan, status: request.postDataJSON().status });
@@ -179,7 +195,7 @@ test("LOAD-06: tras escrituras confirmadas solo se reintentan lecturas", async (
   for (const [action, fail, confirmation] of [
     ["Generar mi plan", "GET /api/plans/active", "Plan generado."],
     ["Pausar plan", "GET /api/plans", "Plan pausado."],
-    ["Reanudar plan", "GET /api/plans/1/progress", "Plan reanudado."],
+    ["Reanudar plan", `GET /api/plans/${planId}/progress`, "Plan reanudado."],
   ]) {
     api.fail = fail;
     await button(page, action).first().click();
@@ -192,8 +208,8 @@ test("LOAD-06: tras escrituras confirmadas solo se reintentan lecturas", async (
   expect(api.writes).toEqual(["create", "paused", "active"]);
 });
 
-const historyPath = "/api/workouts/1/references";
-const setsPath = "/api/workout-exercises/11/sets";
+const historyPath = `/api/workouts/${workoutId}/references`;
+const setsPath = `/api/workout-exercises/${workoutExerciseId}/sets`;
 const sessionUuid = "22222222-2222-4222-8222-222222222222";
 
 async function mockWorkout(page: Page, images: string[] = []) {
@@ -205,10 +221,13 @@ async function mockWorkout(page: Page, images: string[] = []) {
     failures: new Set<string>(),
     started: true,
   };
-  const execution = (workoutId: number, uuid = sessionUuid) => ({
-    workoutId, sessionUuid: uuid, workoutSessionId: "test-session", version: "1",
-    canWrite: true, status: "active", completedExercises: [], registeredSets: [],
-    pendingExercises: [11, 12], registeredSetCount: 0, progress: 0, isCompleted: false,
+  const execution = (executionWorkoutId: string, uuid = sessionUuid) => ({
+    workoutId: executionWorkoutId, sessionUuid: uuid, workoutSessionId: resourceUuid(900), version: "1",
+    cycleNumber: 1, dayNumber: 1, canWrite: true, status: "active", startedAt: "2026-12-17T10:00:00Z",
+    finishedAt: null, discardedAt: null, firstPerformedAt: null, lastPerformedAt: null,
+    isFinished: false, isCompleted: false, advanced: false, advanceReason: "none", notes: [],
+    completedExercises: [], registeredSets: [], totalExercises: 2, pendingPlannedSets: 2,
+    pendingExercises: [workoutExerciseId, secondWorkoutExerciseId], registeredSetCount: 0, progress: 0,
   });
   await page.route(/\/api\/(workouts|workout-sessions|exercises|workout-exercises)\//, async (route) => {
     const request = route.request();
@@ -224,37 +243,37 @@ async function mockWorkout(page: Page, images: string[] = []) {
       } });
     }
     if (path.endsWith("/sessions")) {
-      return route.fulfill({ status: 201, json: execution(1, request.postDataJSON().session_uuid) });
+      return route.fulfill({ status: 201, json: execution(workoutId, request.postDataJSON().session_uuid) });
     }
-    if (path === "/api/workout-sessions/test-session") {
-      return route.fulfill({ json: execution(1) });
+    if (path === `/api/workout-sessions/${resourceUuid(900)}`) {
+      return route.fulfill({ json: execution(workoutId) });
     }
     if (post) {
-      const exerciseHistory = { id: 501, workout_exercise_id: 11, ...request.postDataJSON() };
+      const exerciseHistory = { id: exerciseHistoryId, workout_exercise_id: workoutExerciseId, ...request.postDataJSON() };
       return route.fulfill({ status: 201, json: {
-        exerciseHistory, session: { ...execution(1), version: "2", completedExercises: [11],
-          registeredSets: [exerciseHistory], registeredSetCount: 1, pendingExercises: [12], progress: 50 },
+        exerciseHistory, session: { ...execution(workoutId), version: "2", completedExercises: [workoutExerciseId],
+          registeredSets: [exerciseHistory], registeredSetCount: 1, pendingExercises: [secondWorkoutExerciseId], progress: 50 },
       } });
     }
     if (path.endsWith("/progress")) {
-      return route.fulfill({ json: { activeSession: api.started ? execution(Number(path.split("/")[3])) : null } });
+      return route.fulfill({ json: { activeSession: api.started ? execution(path.includes(secondWorkoutId) ? secondWorkoutId : workoutId) : null } });
     }
     if (path.endsWith("/references")) {
       const reference = {
         setsFinishedAt: "2026-12-10T12:00:00Z", comment: null, commentFinishedAt: null,
         sets: [{ set_number: 1, additional: false, weight_kg: 35, reps: 8, rpe: 7 }],
       };
-      const entries = Array.from({ length: Math.max(2, images.length) - 1 }, (_, i) => [102 + i, reference]);
+      const entries = Array.from({ length: Math.max(2, images.length) - 1 }, (_, i) => [resourceUuid(102 + i), reference]);
       return route.fulfill({ json: Object.fromEntries(entries) });
     }
-    const id = Number(path.split("/").pop());
+    const id = path.includes(secondWorkoutId) ? 2 : 1;
     return route.fulfill({ json: {
-      id, name: "Entrenamiento " + id, day_number: 1, estimated_minutes: 60,
+      id: path.includes(secondWorkoutId) ? secondWorkoutId : workoutId, name: "Entrenamiento " + id, day_number: 1, estimated_minutes: 60,
       plan: { status: "active" },
       workoutExercises: ["Sentadilla", "Remo", "Press", "Curl"].slice(0, Math.max(2, images.length)).map((name, index) => ({
-        id: 11 + index, exercise_order: index + 1, block_type: "main", sets: 1, reps: 8,
+        id: resourceUuid(11 + index), exercise_order: index + 1, block_type: "main", sets: 1, reps: 8,
         exercise: {
-          id: 101 + index, name, tracking_type: "weight_reps",
+          id: resourceUuid(101 + index), name, tracking_type: "weight_reps",
           image_url: images[index], description: "Descripción de " + name,
         },
       })),
@@ -273,20 +292,20 @@ async function fillSet(page: Page) {
 
 test("LOAD-07: espera al progreso y descarta la consulta del entrenamiento anterior", async ({ page }) => {
   const api = await mockWorkout(page);
-  const progress = "/api/workouts/1/progress";
+  const progress = `/api/workouts/${workoutId}/progress`;
   const hold = gate();
   api.holds.set(progress, hold);
-  await page.goto("/workouts/1");
+  await page.goto(`/workouts/${workoutId}`);
   await expect(indicator(page, "Consultando entrenamiento")).toBeVisible();
   await expect.poll(() => api.requests.includes(progress)).toBe(true);
   await expect(page.locator(".exercise-card")).toHaveCount(0);
 
   // Cambiamos el parámetro de la ruta sin recargar la aplicación.
-  api.failures.add("/api/workouts/2/progress");
-  await page.evaluate(() => {
-    history.pushState({}, "", "/workouts/2");
+  api.failures.add(`/api/workouts/${secondWorkoutId}/progress`);
+  await page.evaluate((nextWorkoutId) => {
+    history.pushState({}, "", `/workouts/${nextWorkoutId}`);
     window.dispatchEvent(new PopStateEvent("popstate"));
-  });
+  }, secondWorkoutId);
   await expect(page.getByRole("alert")).toContainText("Consulta fallida");
   api.failures.clear();
   await button(page, "Reintentar consulta").click();
@@ -306,7 +325,7 @@ test("LOAD-08: el historial agrupado se recupera sin bloquear los registros", as
   api.holds.set(historyPath, hold);
   api.failures.add(historyPath);
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/workouts/1");
+  await page.goto(`/workouts/${workoutId}`);
   await expect(indicator(page, "Consultando historial")).toHaveCount(1);
   await expect(page.locator(".exercise-card")).toHaveCount(2);
   await button(page, "Modo oscuro").click();
@@ -332,7 +351,7 @@ test("LOAD-09: dos envíos, una serie y progreso confirmado del 50 %", async ({ 
   const api = await mockWorkout(page);
   const hold = gate();
   api.holds.set(setsPath, hold);
-  await page.goto("/workouts/1");
+  await page.goto(`/workouts/${workoutId}`);
   await fillSet(page);
   const card = firstCard(page);
   await card.locator("form").evaluate((form: HTMLFormElement) => {
@@ -355,7 +374,7 @@ test("LOAD-10: conserva valores tras error y recupera el historial sin repetir e
   const api = await mockWorkout(page);
   api.failures.add(setsPath);
   api.failures.add(historyPath);
-  await page.goto("/workouts/1");
+  await page.goto(`/workouts/${workoutId}`);
   await fillSet(page);
   const card = firstCard(page);
   const save = card.getByRole("button", { name: "Guardar serie" });
@@ -392,7 +411,7 @@ async function mockHistory(page: Page) {
     requests: [] as string[],
     holds: new Map<string, ReturnType<typeof gate>>(),
   };
-  await page.route(/\/api\/plans(\/\d+\/progress)?$/, async (route) => {
+  await page.route(/\/api\/plans(?:\/[^/]+\/progress)?$/, async (route) => {
     const path = new URL(route.request().url()).pathname;
     api.requests.push(route.request().method() + " " + path);
     const hold = api.holds.get(path);
@@ -401,12 +420,12 @@ async function mockHistory(page: Page) {
     if (path === "/api/plans") {
       const first = { ...plan, created_at: "2026-12-01", status: "active" };
       return route.fulfill({ json: api.empty ? [] : [
-        first, { ...first, id: 2, name: "Fuerza B", status: "paused" },
+        first, { ...first, id: secondPlanId, name: "Fuerza B", status: "paused" },
       ] });
     }
-    const first = path === "/api/plans/1/progress";
+    const first = path === `/api/plans/${planId}/progress`;
     return route.fulfill({ json: {
-      currentCycle: 1, completedDays: first ? 1 : 2, daysPerCycle: 3, progress: first ? 33 : 67,
+      ...planProgress({ completedDays: first ? 1 : 2, advancedDays: first ? 1 : 2, progress: first ? 33 : 67 }),
     } });
   });
   return api;
@@ -424,7 +443,7 @@ test("LOAD-11: historial vacío y cambio de plan con una respuesta tardía", asy
   api.empty = false;
   await page.reload();
   const first = gate();
-  const path = "/api/plans/1/progress";
+  const path = `/api/plans/${planId}/progress`;
   api.holds.set(path, first);
   const cards = page.locator(".history__card");
   const open = cards.first().getByRole("button");
@@ -450,7 +469,7 @@ test("LOAD-12: recuperación independiente del listado y progreso mediante GET",
   api.fail = "/api/plans";
   await page.goto("/history");
   await expect(page.getByRole("alert")).toContainText("recuperar el historial");
-  api.fail = "/api/plans/1/progress";
+  api.fail = `/api/plans/${planId}/progress`;
   await button(page, "Reintentar historial").click();
   await button(page, "Consultar progreso").first().click();
   await expect(page.getByRole("alert")).toContainText("recuperar el progreso");
@@ -460,7 +479,7 @@ test("LOAD-12: recuperación independiente del listado y progreso mediante GET",
   await button(page, "Reintentar progreso").click();
   await expect(page.getByText("33% del ciclo completado")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
-  expect(api.requests.slice(before)).toEqual(["GET /api/plans/1/progress"]);
+  expect(api.requests.slice(before)).toEqual([`GET /api/plans/${planId}/progress`]);
   expect(api.requests.every(request => request.startsWith("GET "))).toBe(true);
 });
 
@@ -475,7 +494,7 @@ test("LOAD-13: detalle inmediato, imagen pendiente, ausente, fallida y precargad
   });
   await page.route("**/demo-error.svg", route => route.fulfill({ status: 404 }));
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/workouts/1");
+  await page.goto(`/workouts/${workoutId}`);
   await expect(page.getByText("35 kg")).toHaveCount(3);
   await page.evaluate(async src => {
     const cached = new Image();
@@ -634,7 +653,7 @@ for (const width of [360, 1440]) {
       const images = ["", "   ", "/missing.webp", "/images/exercises/machine-shoulder-press.webp"];
       await mockWorkout(page, images);
       await page.route("**/missing.webp", route => route.fulfill({ status: 404 }));
-      await page.goto("/workouts/1");
+      await page.goto(`/workouts/${workoutId}`);
       if (theme === "dark") await button(page, "Modo oscuro").click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       const dialog = page.getByRole("dialog");

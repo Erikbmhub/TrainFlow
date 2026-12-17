@@ -11,7 +11,7 @@ const { sequelize } = await import("../src/config/database.js");
 const { User, TrainingPlan, Workout, WorkoutExercise, WorkoutSession, ExerciseHistory, Exercise } =
   await import("../src/models/associations.js");
 const service = await import("../src/services/workout.service.js");
-const controller = await import("../src/controllers/workout.controller.js");
+const controller = await import("../src/controllers/workout.controller.ts");
 
 const owner = randomUUID();
 const id = randomUUID();

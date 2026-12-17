@@ -6,6 +6,7 @@ import {
   writeNote, editSet, removeSet, type SetMetrics,
   startWorkout, closeWorkout, readWorkoutSession, type WorkoutSession, type PlanProgress,
 } from "../../../services/workout-session.service";
+import type { SetInput } from "../../../types/sport.types";
 
 function needsRead(error: unknown) {
   if (!isAxiosError(error)) return true;
@@ -165,7 +166,7 @@ export function useWorkoutExecution(id: string) {
     }
   }
 
-  async function save(exerciseId: string, data: { session_uuid: string; set_number: number }) {
+  async function save(exerciseId: string, data: SetInput) {
     const active = current.current;
     if (!active?.canWrite || active.sessionUuid !== data.session_uuid ||
         lock.current || dialog || unresolved) throw new Error("Consulta el estado de la sesión.");

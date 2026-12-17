@@ -1,8 +1,18 @@
 import type { RequestHandler } from "express";
 import { sendSportError } from "./sport-error-response.ts";
 import { workoutReferences, changeNote, startSession, readSession, closeSession } from "../services/workout-session.service.js";
+import type { CloseSessionInput, NoteInput, StartSessionInput } from "../types/sport.types.ts";
 
-export function sessionAction(action: "references" | "start" | "read" | "finished" | "discarded" | "saveNote" | "deleteNote"): RequestHandler {
+type SessionParams = {
+  id: string;
+  workoutSessionId: string;
+  workoutExerciseId: string;
+};
+type SessionQuery = { expectedVersion?: string };
+type SessionBody = StartSessionInput & CloseSessionInput & NoteInput;
+type SessionHandler = RequestHandler<SessionParams, unknown, SessionBody, SessionQuery>;
+
+export function sessionAction(action: "references" | "start" | "read" | "finished" | "discarded" | "saveNote" | "deleteNote"): SessionHandler {
   return async (req, res) => {
     try {
       if (!req.user) {
