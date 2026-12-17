@@ -1,6 +1,6 @@
 # TrainFlow — Directrices de IA y estrategia de producto
 
-**Versión:** 1.27 · **Fecha:** 16/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
+**Versión:** 1.28 · **Fecha:** 17/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
 
 Documento operativo para cualquier asistente de programación. Guardar como `AGENTS.md` en la raíz del repositorio. Leer junto con `docs/SDD.md`, que contiene la especificación técnica y el estado histórico. El README describe el uso y las funcionalidades disponibles. Este archivo establece cómo decidir, priorizar y ejecutar; no sustituye al código ni acredita funciones no implementadas.
 
@@ -63,7 +63,7 @@ La prioridad aprobada es completar TrainFlow como aplicación deportiva multiusu
 | 4. Preparación comercial | TF-042 y revisión de seguridad, revisión privacidad/licencias, TF-050 marca | Acceso y permisos seguros, recuperación, pruebas y documentación; marca verificada |
 | 5. Monetización y ampliación | TF-046 pagos, TF-048 estadísticas, TF-045 Google, TF-052 MFA/passkeys según riesgo; TypeScript incremental en ambos proyectos | Cada funcionalidad cumple criterios propios; no lanzar pagos sin seguridad y requisitos comerciales |
 
-TF-016 se integró por PR #34 (`316e476`) y TF-067 por PR #35 (`e77ed1c`). Ambas están cerradas en Trello. Tras integrar TF-023 por PR #36, TF-068 es la prioridad para la Alpha 0.1 privada. Los comentarios personales debajo de cada ejercicio son obligatorios y de prioridad alta. Quedan aplazadas la sustitución de ejercicios y las estadísticas avanzadas. Mantener TF-057 (perfil y menú avanzado) en el roadmap. TF-066 mantiene su objetivo de mantenimiento y auditoría de dependencias. El estado de las tarjetas se verifica en Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
+TF-016 se integró por PR #34 (`316e476`) y TF-067 por PR #35 (`e77ed1c`). Ambas están cerradas en Trello. TF-023 y TF-068 se integraron mediante las PR #36 y #37, respectivamente. Los comentarios personales debajo de cada ejercicio son obligatorios y de prioridad alta. Quedan aplazadas la sustitución de ejercicios y las estadísticas avanzadas. Mantener TF-057 (perfil y menú avanzado) en el roadmap. TF-066 mantiene su objetivo de mantenimiento y auditoría de dependencias. El estado de las tarjetas se verifica en Trello. Consultar el punto de continuidad del SDD para la siguiente tarjeta acordada. La seguridad y los requisitos de lanzamiento son transversales; no aplazar controles críticos por pertenecer a una etapa posterior. Google, MFA y estadísticas pueden adelantarse si existe una dependencia o requisito justificado.
 
 ### Filtro para nuevas ideas
 
@@ -79,7 +79,9 @@ Si se pierde la respuesta de una escritura, tratar el resultado como incierto y 
 
 **TF-067.** Erik confirmó la validación visual local y 120/120 pruebas superadas en tres suites independientes (backend 96/96, indicadores 15/15 y autenticación real 9/9 en una ejecución de 24,5 s). La futura tarjeta de resiliencia de red e idempotencia, pendiente de creación en Trello, abordará las escrituras de resultado incierto y las peticiones sin tiempo máximo explícito. Quedan pendientes la integración exhaustiva con PostgreSQL y la compatibilidad con otros navegadores y lectores de pantalla.
 
-**TF-068 · Continuidad.** Desarrollo funcional finalizado en la rama local, pendiente de aprobación de Erik e integración. No reabrir la implementación ni cerrar la rama sin autorización. Consultar el cierre del 16/12/2026 en el SDD. Para futuros ensayos autorizados, usar solo PostgreSQL desechable identificado. Mantener el nivel independiente de la dificultad del catálogo. Preservar el generador histórico sin nivel y consultar las reglas vigentes en `docs/TRAINING_ENGINE.md`. El estado técnico local no autoriza migrar Neon ni publicar.
+**TF-068 · Completada.** PR #37 integrada en `develop` mediante `702b43f`. El SDD conserva las 340/340 pruebas en cinco ejecuciones independientes. Mantener el nivel independiente de la dificultad del catálogo, el generador histórico sin nivel y las reglas de `docs/TRAINING_ENGINE.md`. La integración no autoriza migrar Neon ni publicar.
+
+**TF-069 · Tres bloques aceptados en su alcance.** En `feature/TF-069-arquitectura-base`, el arranque decide cuándo finalizar el proceso, la conexión propaga errores y `config/jwt.ts` concentra la configuración de firma. Mantener en `app.js` el orden de montaje de Express y en `note-privacy.middleware.ts` la exclusión de comentarios del registro HTTP y el tratamiento de errores de lectura del cuerpo. Bloque 3 limitado a infraestructura de pruebas y nombre del caso de conexión. Validación final local de 352/352 en cinco ejecuciones, más comprobación específica de comentarios autenticados en los registros de aplicación. Contenedor desechable retirado. Pendiente de aprobación final e integración. Ver §14 del SDD.
 
 **Reglas de sesión deportiva.** Mantener el inicio explícito, una ejecución activa por plan, UUID por propietario, control de versión y protecciones TF-016. Separar cumplimiento de series, cierre y avance. Hasta diez series adicionales por ejercicio y ejecución, sin sumar progreso. Editar solo en ejecución abierta y plan activo. Conservar el borrado histórico sin revertir avances. Mantener los comentarios privados por ejecución y ejercicio programado, fuera del catálogo, logs y almacenamiento del navegador. Cerrar solo con comentarios no avanza el ciclo. Limitar referencias a ejecuciones finalizadas propias y fechar series y comentarios por separado.
 
@@ -114,6 +116,16 @@ No cambiar simultáneamente estructura, lógica y apariencia salvo necesidad. Pr
 
 ## 7. Arquitectura y decisiones de ingeniería
 
+**Política obligatoria desde el 17/12/2026.** Mantener un monolito modular, comprensible y escalable, proporcionado al tamaño de TrainFlow. Evitar microservicios y reescrituras completas. Aplicar SOLID cuando simplifique el cambio o las pruebas.
+
+- Cada módulo debe tener una responsabilidad clara. Preferir funciones cohesivas, comprensibles y comprobables por separado. Justificar cada extracción por responsabilidades o motivos de cambio, nunca solo por el número de líneas. Evitar duplicidades, ciclos de dependencias y acoplamiento innecesario.
+- Reservar `server.js` para el arranque y `app.js` para configurar Express. Separar configuración, rutas, middleware, validadores, adaptación HTTP en controladores, coordinación de casos de uso en servicios, reglas de dominio y persistencia. Mantener las decisiones de negocio fuera de rutas, controladores y vistas.
+- En React, separar presentación, estado y coordinación asíncrona. Usar hooks para el comportamiento con estado, servicios para HTTP y funciones puras para cálculos independientes de React.
+- Adoptar TypeScript progresivamente en modo estricto. Definir contratos claros entre módulos y errores estructurados con códigos estables. Evitar decisiones basadas únicamente en el mensaje de error.
+- Refactorizar en bloques pequeños y reversibles. Preservar comportamiento y contratos salvo cambio funcional expresamente autorizado. Separar cambios estructurales, funcionales y visuales. Conservar seguridad, privacidad, aislamiento por propietario, límites transaccionales y orden de bloqueos.
+- Distinguir costes observados de hipótesis. Medir antes de optimizar y comparar después en condiciones equivalentes.
+
+
 - Flujo: React → servicio HTTP → ruta/validador → controlador → servicio de negocio cuando proceda → modelo → PostgreSQL. Evitar lógica deportiva y permisos dispersos en componentes o controladores.
 - No introducir una capa adicional si no tiene responsabilidad clara. Reutilizar código existente; KISS, DRY y separación de responsabilidades. No hacer abstracciones especulativas.
 - Consultar el árbol, package.json, modelos y rutas afectados antes de recomendar dependencias o cambios. Verificar documentación vigente si hay incompatibilidad o dudas de versiones.
@@ -135,19 +147,22 @@ Este apartado tiene prioridad sobre la tendencia a dividir artificialmente cada 
 
 ### Metodología permanente de aprendizaje
 
+El objetivo formativo de cada bloque es que Erik pueda explicar la responsabilidad, las entradas, las salidas y las dependencias de cada módulo afectado, incluidos los efectos secundarios y la propagación de errores.
+
 La prioridad es el aprendizaje de Erik como desarrollador Full Stack por encima de la velocidad de implementación. TF-067 fue una excepción autorizada. Las autorizaciones de implementación por bloques para TF-023 y TF-068 se limitaron a esas tarjetas. No se extienden a nuevas tareas, migraciones, operaciones de Git ni despliegues.
 
 - Erik participa directamente en la escritura del código y lo incorpora mediante VS Code y Git Bash. ChatGPT entrega el código por bloques funcionales y explica qué archivos cambian, sus responsabilidades y relaciones, las funciones, hooks, tipos, consultas, endpoints y conceptos utilizados.
 - Erik y ChatGPT validan el comportamiento de cada bloque antes de avanzar. Mantener Spec-Driven Development, TypeScript progresivo y commits en español según Conventional Commits. `AGENTS.md` y `docs/SDD.md` son las fuentes de continuidad.
-- Evitar delegar automáticamente el desarrollo completo en Codex. Reservarlo principalmente para auditorías, revisión de seguridad, pruebas, detección de errores y tareas repetitivas. Cualquier implementación autónoma de Codex requiere autorización expresa de Erik para el alcance concreto.
+- Codex puede implementar refactorizaciones y otros cambios de código solo con autorización expresa de Erik para el bloque concreto. Trabajar con una tarjeta y una rama por objetivo. Antes de implementar, especificar cada bloque mediante un prompt directo que delimite objetivo, alcance, exclusiones, contratos que preservar, riesgos y criterios de aceptación verificables.
+- La autorización de implementación no incluye operaciones contra bases de datos, commits, push, merges ni despliegues. Cada una requiere aprobación de Erik. Las pruebas destructivas de PostgreSQL solo se permiten en bases desechables, aisladas y verificadas antes de ejecutar.
 
 ### Flujo estándar por tarjeta
 
 1. **Contexto mínimo:** comprobar rama, cambios locales y archivos relevantes una vez al inicio o cuando cambien. Si ya hay evidencia reciente, reutilizarla. Leer SDD y requisitos de la tarjeta. No repetir preguntas respondidas.
 2. **Especificar:** objetivo, alcance, exclusiones, dependencias, reglas, criterios de aceptación y riesgos. Mostrar una propuesta breve. Preguntar solo si una decisión del propietario realmente cambia la implementación.
 3. **Implementar:** entregar un bloque coherente de archivos y comandos. Indicar rutas exactas; usar diff pequeño si es fácil de aplicar o archivo completo si reduce errores. Explicar conceptos nuevos una vez, con ejemplo breve si ayuda.
-4. **Validar:** ejecutar en bloque las comprobaciones independientes y seguras. Agrupar sintaxis, lint/build y tests pertinentes. Separar tests ordinarios de integración. Para DB, usar entorno permitido y transacciones con rollback. Comprobar resultados observables, no inferirlos de mensajes genéricos.
-5. **Cerrar:** actualizar documentación, revisar diff/staged, commit en español, push, PR a develop y confirmar integración. Actualizar Trello solo con evidencia. No promover a main automáticamente.
+4. **Validar:** según el alcance, agrupar lint, typecheck, build y pruebas ordinarias. Distinguir integración y E2E. Respetar las autorizaciones anteriores y usar rollback cuando proceda. Comprobar resultados observables y señalar las validaciones pendientes.
+5. **Cerrar:** revisar arquitectura y diff antes de aceptar el bloque. Actualizar `AGENTS.md`, `docs/SDD.md` y la documentación pertinente en cada cierre de bloque. Al cerrar la tarjeta, seguir el protocolo de la sección 10 con las autorizaciones correspondientes.
 
 ### Reglas concretas para ahorrar iteraciones
 
@@ -167,6 +182,10 @@ La prioridad es el aprendizaje de Erik como desarrollador Full Stack por encima 
 
 ## 9. Criterios de aceptación y definición de terminado
 
+**Condición obligatoria para cualquier bloque y tarjeta.** El funcionamiento y las pruebas superadas son insuficientes por sí solos. Antes de aceptar, revisar el diff completo, incluidos archivos nuevos, y comprobar separación de responsabilidades, mantenibilidad, seguridad, privacidad, contratos y coherencia entre código, comentarios y documentación. Resolver los incumplimientos del alcance antes de cerrar.
+
+Cada implementación debe entregar un informe con archivos modificados, decisiones y justificación, riesgos, pruebas realizadas y resultados, comprobaciones no ejecutadas y cambios pendientes.
+
 - Objetivo observable satisfecho; pruebas positivas, negativas y regresiones relevantes. Para permisos, probar acceso propio y ajeno. Para restricciones SQL, comprobar error exacto. Para UI, probar móvil/escritorio y estados de carga/error/vacío.
 - `npm test` y pruebas de integración cuando sean pertinentes; build/lint en los componentes modificados si están configurados. No inventar scripts ni resultados. No ejecutar pruebas de escritura en producción.
 - Mantener la base de pruebas descrita en el SDD y actualizar recuentos con resultados reales. Separar pruebas funcionales de simulaciones de bloqueo esperadas.
@@ -180,8 +199,8 @@ Al retomar, leer `AGENTS.md`, `docs/SDD.md` y la sección pertinente del README.
 
 | Documento | Mantener actualizado cuando… |
 |---|---|
-| `AGENTS.md` | Cambie una regla de colaboración, estrategia de producto, criterio de prioridad o directriz de arquitectura estable |
-| `docs/SDD.md` | Se apruebe o implemente una especificación, se cierre una tarjeta, cambie una decisión técnica o el punto de recuperación |
+| `AGENTS.md` | Se cierre cada bloque o cambie una regla de colaboración, estrategia de producto, criterio de prioridad o directriz de arquitectura estable |
+| `docs/SDD.md` | Se cierre cada bloque, se apruebe o implemente una especificación, se cierre una tarjeta, cambie una decisión técnica o el punto de recuperación |
 | `README.md` | Cambie la instalación, ejecución, funcionamiento, arquitectura pública, comandos o despliegue |
 | Trello | Cambien alcance, dependencias, aceptación o estado real de una tarjeta |
 | Código, tests y migraciones | Cambie la implementación efectiva; constituyen evidencia ejecutable |

@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 
 // Importamos Supertest para realizar peticiones HTTP.
 import request from "supertest";
+import { LOCAL_TEST_DATABASE_URL } from "./helpers/test-database-urls.js";
 
 // ======================================================
 // BLOQUE 2: CONFIGURACIÓN DEL ENTORNO DE PRUEBAS
@@ -18,9 +19,8 @@ import request from "supertest";
 // Configuramos un entorno independiente de producción.
 process.env.NODE_ENV = "test";
 
-// Utilizamos una URL ficticia sin acceder a Neon.
-process.env.DATABASE_URL =
-  "postgresql://test:test@127.0.0.1:5432/trainflow_test";
+// Configuramos la URL local antes de importar la aplicación.
+process.env.DATABASE_URL = LOCAL_TEST_DATABASE_URL;
 
 // Importamos la aplicación después de configurar el entorno.
 const { default: app } = await import("../src/app.js");
@@ -29,9 +29,7 @@ const { default: app } = await import("../src/app.js");
 const { sequelize } = await import("../src/config/database.js");
 
 // Cerramos Sequelize al finalizar todas las pruebas.
-after(async () => {
-  await sequelize.close();
-});
+after(() => sequelize.close());
 
 // ======================================================
 // BLOQUE 3: PRUEBA DEL ESTADO DE LA API

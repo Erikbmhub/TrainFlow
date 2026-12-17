@@ -1,18 +1,16 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
+import { LOCAL_TEST_DATABASE_URL } from "./helpers/test-database-urls.js";
 
 process.env.NODE_ENV = "test";
-process.env.DATABASE_URL =
-  "postgresql://test:test@127.0.0.1:5432/trainflow_test";
+process.env.DATABASE_URL = LOCAL_TEST_DATABASE_URL;
 process.env.JWT_SECRET = "test-secret-with-at-least-32-characters";
 
 const { default: app } = await import("../src/app.js");
 const { sequelize } = await import("../src/config/database.js");
 
-after(async () => {
-  await sequelize.close();
-});
+after(() => sequelize.close());
 
 test("POST /api/auth/register - Rechaza datos incompletos", async () => {
   const response = await request(app).post("/api/auth/register").send({

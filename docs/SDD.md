@@ -1,6 +1,6 @@
 # TrainFlow — Especificación maestra de desarrollo (SDD)
 
-**Versión:** 1.20.0 · **Fecha de corte:** 16/12/2026 · **Responsable:** Erik Buitrago Martín
+**Versión:** 1.21.0 · **Fecha de corte:** 17/12/2026 · **Responsable:** Erik Buitrago Martín
 
 > Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar, comprobar mediante criterios de aceptación y mantener las decisiones versionadas. El código, las migraciones, los tests y el estado real de Git prevalecen sobre cualquier descripción desactualizada. Este documento no contiene credenciales.
 
@@ -38,13 +38,21 @@ La prioridad aprobada es completar TrainFlow como aplicación deportiva multiusu
 
 ### Acuerdo permanente de aprendizaje
 
-Erik prioriza su aprendizaje como desarrollador Full Stack por encima de la velocidad de implementación. TF-067 fue una excepción autorizada. Para TF-023 Erik autorizó temporalmente la implementación mediante Codex por bloques, con aprobación expresa antes de cada bloque. Fuera de estas excepciones, Erik escribirá e incorporará el código mediante VS Code y Git Bash. ChatGPT entregará el código por bloques funcionales, explicará los archivos afectados, sus responsabilidades y relaciones, el funcionamiento de las funciones, hooks, tipos, consultas, endpoints y demás conceptos. Cada bloque se validará antes de avanzar.
+Al revisar cada módulo, identificar su responsabilidad, qué entradas recibe, qué devuelve o modifica, de qué depende y cómo comunica los errores. Comprobar estas relaciones con un ejemplo del bloque.
 
-Evitar delegar automáticamente el desarrollo completo en Codex. Su uso principal será la auditoría, la revisión de seguridad, las pruebas, la detección de errores y las tareas repetitivas. Toda implementación autónoma de Codex requerirá autorización expresa de Erik. Se mantienen Spec-Driven Development, TypeScript progresivo, Conventional Commits en español y las fuentes de continuidad `AGENTS.md` y `docs/SDD.md`.
+Erik prioriza su aprendizaje como desarrollador Full Stack por encima de la velocidad de implementación. TF-067 fue una excepción autorizada. Para TF-023 Erik autorizó temporalmente la implementación mediante Codex por bloques, con aprobación expresa antes de cada bloque. Salvo autorización expresa para el bloque concreto, Erik escribirá e incorporará el código mediante VS Code y Git Bash. ChatGPT entregará el código por bloques funcionales, explicará los archivos afectados, sus responsabilidades y relaciones, el funcionamiento de las funciones, hooks, tipos, consultas, endpoints y demás conceptos. Cada bloque se validará antes de avanzar.
+
+Las autorizaciones de TF-067, TF-023 y TF-068 son históricas. Desde el 17/12/2026, Codex puede implementar refactorizaciones expresamente autorizadas por Erik. Toda implementación requiere un alcance aprobado. Se mantienen Spec-Driven Development, TypeScript progresivo, Conventional Commits en español y las fuentes de continuidad `AGENTS.md` y `docs/SDD.md`.
 
 ## 3. Flujo de trabajo SDD, Trello y Git
 
 Tablero histórico: Would Love to Do – Manifest. Identificadores TF-xxx. Una tarjeta y una rama por objetivo; separar mejoras independientes. Consultar el tablero real antes de cambiar estados o crear números nuevos.
+
+### Protocolo obligatorio por bloque
+
+Dentro de la tarjeta y rama del objetivo, especificar cada bloque antes de implementarlo. Usar un prompt directo que indique qué se puede cambiar, qué queda fuera, los contratos y comportamientos esperados, los riesgos y los criterios verificables de la plantilla siguiente. Separar refactorización, funcionalidad y diseño visual. Una refactorización mantiene el comportamiento y los contratos existentes salvo cambio funcional autorizado expresamente.
+
+La aprobación del bloque no autoriza commits, push, merges, despliegues ni operaciones contra bases de datos. Obtener aprobación para esas operaciones. Ejecutar pruebas destructivas de PostgreSQL únicamente en bases desechables, aisladas y verificadas.
 
 ### Plantilla de especificación por tarjeta
 
@@ -79,6 +87,21 @@ Antes de cambiar de rama, comprobar cambios sin guardar; no descartar ni arrastr
 Aplicar la Definition of Done documental de `AGENTS.md`: actualizar SDD antes de PR, revisar README, AGENTS, OpenAPI y diagramas según impacto; tras integración, registrar evidencia real y siguiente tarea. Mantener un único punto de continuidad y evitar duplicar estados en AGENTS. No crear un ciclo de commits únicamente para registrar el hash de cada actualización documental. Para una tarea puramente documental, validar diff y coherencia; no repetir todos los tests si no cambió código ni configuración. Trello se actualiza al verificar el cierre; si no hay acceso, dejarlo indicado.
 
 ## 4. Arquitectura y tecnologías
+
+### Política de arquitectura obligatoria · 17/12/2026
+
+El objetivo es un **monolito modular** con responsabilidades claras y dependencias sencillas. La auditoría estática de `develop` en `702b43f` detectó servicios y componentes sobrecargados, contratos deportivos incompletos y acoplamiento entre módulos. Aplicar los criterios de `AGENTS.md`, sección 7, a cada tarea. La evolución será incremental, sin microservicios ni reescrituras completas.
+
+| Área | Criterio de revisión |
+|---|---|
+| Arranque y HTTP | `server.js` arranca el proceso y `app.js` configura Express. Configuración, rutas, middleware, validación y controladores tienen funciones diferenciadas. |
+| Casos de uso | Los servicios coordinan operaciones y transacciones. El dominio concentra las reglas comprobables de forma independiente. La persistencia encapsula consultas, modelos y asociaciones. |
+| React | Las vistas presentan datos, los hooks coordinan estado y asincronía, los servicios gestionan HTTP y los cálculos independientes se prueban como funciones puras. |
+| Contratos | TypeScript estricto y progresivo, entradas y salidas explícitas, errores estructurados y decisiones por códigos estables. |
+| Mantenibilidad | Funciones cohesivas, dependencias sin ciclos y duplicación controlada. Justificar separaciones por responsabilidad. Aplicar SOLID cuando aporte valor y evitar capas especulativas. |
+| Seguridad y rendimiento | Preservar privacidad, identidad, propiedad, transacciones y orden de bloqueos. Distinguir hipótesis de mediciones y comparar el rendimiento antes y después de optimizar. |
+
+### Implementación y antecedentes técnicos
 
 Entorno de trabajo: Windows 11, VS Code, Git Bash; Node 24.21.0, npm 11.19.0 (versiones observadas, no requisitos permanentes). Backend Express 5, Sequelize 6.37.8, CLI 6.6.5, pg, PostgreSQL Neon, dotenv, Helmet, CORS, morgan, express-validator. Frontend React 19, Vite, Axios, React Router, Lucide React, CSS. Testing node:test, node:assert/strict y Supertest. API OpenAPI/Swagger. Render para frontend y backend.
 
@@ -329,6 +352,16 @@ Verificación de correo y recuperación segura de contraseñas corresponden a TF
 
 ## 11. Testing y criterios de aceptación
 
+### Aceptación obligatoria de bloques y tarjetas
+
+Antes de aceptar cada bloque, revisar la arquitectura y el diff completo, incluidos los archivos nuevos. Comprobar responsabilidades, mantenibilidad, seguridad, aislamiento, contratos y coherencia de código, comentarios y documentación. Una ejecución correcta y pruebas verdes por sí solas no acreditan el cierre.
+
+Validar según el alcance con lint, typecheck, build, pruebas ordinarias, integración y E2E. Al refactorizar, comprobar equivalencia del comportamiento y de los contratos afectados. En cambios transaccionales, incluir regresiones de propiedad y concurrencia. Aplicar las restricciones de la sección 3.
+
+Al cerrar cada bloque, actualizar `AGENTS.md`, este SDD y la documentación pertinente. Informar de archivos modificados, decisiones, riesgos, pruebas realizadas y resultados, validaciones sin ejecutar y cambios pendientes.
+
+### Evidencias y criterios de pruebas por etapa
+
 Desde backend:
 
 ```bash
@@ -405,7 +438,7 @@ Estado histórico según conversaciones y README disponible; contrastar Trello/G
 | TF-067 | Indicadores de carga y estados asíncronos del frontend | Completada e integrada por PR #35 (`e77ed1c`) |
 | TF-057 | Perfil, configuración personal y menú avanzado `UserMenu.tsx` | Pendiente |
 | TF-023 | Mejoras de la sesión de entrenamiento | Integrada por PR #36 en cd79b23 |
-| TF-068 | Training Engine V1 | Implementación local pendiente de integración |
+| TF-068 | Training Engine V1 | Completada e integrada en `develop` mediante PR #37 (`702b43f`) |
 | Pendiente de creación | Resiliencia de red, timeout e idempotencia | Antes del despliegue privado |
 | Pendiente de creación | Motivación contextual | Prioridad alta antes del despliegue Alpha 0.1 |
 | TF-058 | Contratos API | Pendiente |
@@ -422,9 +455,64 @@ La revisión del diff confirmó que el lockfile incorpora el compilador y sus pa
 
 El roadmap no supone que todas las tarjetas estén creadas o aprobadas en Trello.
 
+### Mejoras arquitectónicas pendientes · 17/12/2026
+
+La lista registra trabajo pendiente de especificación y autorización. No fija identificadores de Trello ni un orden de ejecución. La resiliencia de red e idempotencia sigue siendo requisito previo a la Alpha privada.
+
+| Objetivo | Resultado que se deberá comprobar |
+|---|---|
+| Limpieza estructural de bajo riesgo | Eliminar redundancias y clarificar el arranque sin alterar el comportamiento. |
+| Refactorización de `SetForm` | Separar cálculo, envío y presentación conservando valores, foco y reglas de series. |
+| Errores estructurados | Clasificar por código estable y conservar estados y respuestas HTTP. |
+| Contratos TypeScript deportivos | Cubrir planes, progreso, sesiones, series y prescripciones en coherencia con OpenAPI. |
+| Resiliencia de red e idempotencia | Acotar esperas y reconciliar escrituras inciertas sin duplicarlas. |
+| Separación de servicios deportivos | Aislar consultas, escrituras y reglas preservando propiedad, transacciones y bloqueos. |
+| Refactorización de hooks y pantallas | Separar coordinación y presentación conservando el descarte de respuestas obsoletas. |
+| Modularización de autenticación | Delimitar configuración, identidad, tokens y sesiones manteniendo renovación, revocación y coordinación entre pestañas. |
+| Simplificación del Training Engine | Comprobar equivalencia de las 44 configuraciones V1 válidas y las ocho plantillas históricas. |
+| Medición y optimización del rendimiento | Establecer una línea base de consultas, respuestas y carga inicial antes de decidir optimizaciones y comparar resultados. |
+
 ## 14. Punto de continuidad (actualizar por hito)
 
-**16/12/2026 · TF-068** · Desarrollo funcional finalizado. [Cierre local y evidencias](#cierre-local-de-tf-068). Pendiente de aprobación de Erik e integración en `develop`. Rama `feature/TF-068-training-engine` sobre PR #36 (`cd79b23`). Véanse los hitos al final del documento y [Training Engine](TRAINING_ENGINE.md). El estado de TF-023 siguiente es anterior a su integración.
+**17/12/2026 · Continuidad en `develop`.** TF-068 completada e integrada mediante PR #37, merge `702b43f`, desde `feature/TF-068-training-engine` sobre la base de la PR #36 (`cd79b23`). El [cierre local](#cierre-local-de-tf-068) conserva la evidencia del 16/12/2026 de 340/340 pruebas en cinco ejecuciones independientes, sin fallos ni omisiones. Véase [Training Engine](TRAINING_ENGINE.md).
+
+**17/12/2026 · [TF-069](https://trello.com/c/wEOkrVLm) · Tres bloques aceptados en su alcance, validación local superada, pendiente de aprobación final e integración.** Rama `feature/TF-069-arquitectura-base` desde `develop` (`702b43f`). Rige la política de arquitectura de las secciones 3, 4 y 11.
+
+| Validación final | Resultado | Cobertura |
+|---|---:|---|
+| Backend ordinario | 187/187 | Ejecución aislada, incluidas las regresiones de arranque y privacidad |
+| `workout-session.postgres.js` | 7/7 | Esquema vacío, migraciones, sesiones, comentarios y aislamiento |
+| `engine.postgres.js` | 5/5 | Migración del motor, catálogo, planes y concurrencia |
+| `npm run test:integration` | 89/89 | Integración sobre la misma base desechable |
+| `npm run test:e2e` | 64/64 | Chrome, 9 casos de autenticación real y 55 con API simulada (19 de carga y 36 de entrenamiento) |
+| **Total de cinco ejecuciones** | **352/352** | **Sin fallos ni omisiones** |
+
+**Aislamiento y limpieza.** Docker Desktop local con la imagen disponible de PostgreSQL 18.6, almacenamiento tmpfs y puerto aleatorio publicado en 127.0.0.1. Se comprobó el nombre dentro del contenedor antes de asignar el comentario de identidad. `verifyDisposable` validó el destino antes de las migraciones, de cada suite PostgreSQL, de la comprobación adicional y del arranque E2E. Esquema público inicialmente vacío. Variables de proceso efímeras, sin modificar `.env`, sin CLI de development ni Neon. Express en 3101 y Vite en 5273, modo aislado, health 200, dos altas ficticias por API con 201. Tras las pruebas se confirmó la salida de ambos procesos, la ausencia del contenedor y cero escuchas en los tres puertos. Informes de Playwright en el directorio temporal del sistema.
+
+**Privacidad comprobada por separado, sin sumar al total.** Ensayo temporal con Supertest, Express, autenticación real, CSRF y PostgreSQL desechable. Se crearon y editaron dos valores ficticios únicos del mismo comentario (201 y 200), se leyó el valor actualizado y se verificó la ausencia tras borrar (204). En stdout y stderr se observó el GET de control de la ejecución. No aparecieron los dos valores, la ruta de nota, el identificador de ejercicio, el parámetro de versión ni los valores de cookies o CSRF comprobados. El GET ordinario sí registra la ruta con el identificador de ejecución. La evidencia se limita a ese recorrido y a la aplicación local. No cubre proxies, Render, registros de PostgreSQL ni otros navegadores.
+
+**Revisión final.** Typecheck de backend y frontend, sintaxis de archivos JS/TS afectados y `git diff --check` correctos. Revisados imports, reexportaciones JWT y cinco archivos nuevos. Sin cambios de contrato HTTP, instalación, esquema ni despliegue que requieran actualizar README, OpenAPI o diagramas. Sin correcciones funcionales durante la validación. Esperar aprobación antes de operaciones Git de cierre.
+
+**Bloque 3 aceptado por Erik en su alcance.** Los resultados y límites de cada bloque corresponden a su validación parcial.
+
+- `backend/tests/helpers/test-database-urls.js` exporta dos cadenas locales distintas sin entradas, dependencias ni efectos secundarios. Cuatro suites usan la primera y tres la segunda. Cada una asigna su valor original a `DATABASE_URL` antes de importar dinámicamente los módulos que construyen Sequelize. Estas constantes por sí solas no aíslan la red.
+- En las pruebas de app, middleware y rutas de autenticación, el gancho `after` devuelve directamente la promesa de `sequelize.close()`. El ejecutor espera el cierre y recibe cualquier rechazo. En `tests/integration/user.integration.js` solo se renombró el caso de conexión al entorno PostgreSQL de pruebas.
+- Node 24.21.0. Sintaxis verificada en nueve archivos con `node --check`. Typecheck y 187/187 pruebas ordinarias superadas con el aislamiento del bloque 1, sin fallos, cancelaciones ni omisiones. Sin ejecución de integración ni acceso a bases reales. Sin cambios en `src` durante este bloque.
+- Para futuras tarjetas, revisar nueve capturas que solo relanzan el error en los servicios deportivos de planes (2), generador (3) y entrenamientos (4). Verificar propagación y transacciones al intervenir. Evaluar el máximo de BIGINT duplicado en los validadores de entrenamientos y sesiones cuando se revise la validación de versiones. Ambos ámbitos quedan excluidos del bloque 3.
+
+**Bloque 2 aceptado por Erik en su alcance.**
+
+- Privacidad HTTP de comentarios. `app.js` monta Morgan antes de procesar el cuerpo y el manejador de errores después de JSON, cookies y formularios, antes de las rutas. `src/middlewares/note-privacy.middleware.ts` reúne la ruta, el filtro sobre la URL original y la respuesta genérica `INVALID_NOTE` (400 o 413). Mantiene la delegación de errores sin tipo mediante `next(error)`.
+- Seis casos HTTP de `tests/note-privacy.test.js` pasaron antes y después de la extracción. Cubren el registro de salud sin cabeceras privadas, PUT y DELETE sin sesión (401), JSON incompleto (400), JSON excesivo y exceso de parámetros de formulario (413). Se comprobó la salida textual de stdout y stderr con datos ficticios. Un séptimo caso comprueba la propagación del error original.
+- Node 24.21.0. Sintaxis de los tres archivos del bloque, typecheck y 187/187 pruebas ordinarias superadas sin fallos, cancelaciones ni omisiones, con el aislamiento del bloque 1. Sin pruebas de escritura autenticada contra PostgreSQL ni verificación de registros de infraestructura. Sin cambios de contrato, dependencias o despliegue. Esperar revisión.
+
+**Bloque 1 aceptado por Erik en su alcance.**
+
+- `server.js` valida JWT, espera a `connectDB()` y solo entonces llama a `app.listen`. Conserva los mensajes y la salida 1 ante configuración inválida o fallo de conexión. `config/database.js` propaga el error original de Sequelize. `app.js` conserva la configuración de Express.
+- `config/jwt.ts` lee el secreto en cada llamada, exige al menos 32 caracteres y define las opciones de firma existentes. `auth.service.js` conserva la firma y las exportaciones previas para mantener compatibles los consumidores. Sin cambios en middleware, sesiones, cookies, API ni esquema.
+- Node 24.21.0. Sintaxis de los cinco archivos de código y pruebas verificada con `node --check`. En backend pasaron `npm run typecheck` y `npm test` (180/180, cero fallos, cancelaciones u omisiones). Las cinco pruebas de `tests/startup.test.js` cubren el límite del secreto, la propagación del error, ambos fallos de arranque y el orden correcto en caso de éxito.
+- Revisión del arranque ESM con Node 24.21.0. Al diferir `authenticate()` con `setImmediate`, la prueba detectó que `import()` terminaba antes de la llamada a `listen` (4/5 pruebas específicas con la llamada original). Con `await startServer()` la importación espera esa llamada, sin esperar el evento HTTP de escucha. Typecheck y 180/180 pruebas ordinarias superadas en aislamiento. Verificadas las referencias y reexportaciones de `getJwtSecret` y `ACCESS_TOKEN_TTL`, incluidos los archivos nuevos.
+- Pruebas ordinarias con URL local ficticia, sin cargar el .env del proyecto y con conexiones TCP de Node restringidas a loopback, bloqueando también el puerto 5432. Arranque simulado sin PostgreSQL real. Sin integración, E2E, commit ni despliegue. Detenerse hasta revisión. Los estados previos de TF-023 y TF-068 son antecedentes.
 
 **15/12/2026 · [TF-023](https://trello.com/c/7xWGQVCB)** · Implementación local en `feature/TF-023-mejoras-entrenamiento` desde `e77ed1c`. Pendiente de aprobación final de Erik, limpieza del entorno temporal, commit, PR a develop, integración y cierre en Trello. Solo se autoriza el cierre documental. Véase «Validación final de TF-023» al final de los bloques. Los pendientes de cada bloque describen su fecha de ejecución.
 
@@ -1029,7 +1117,7 @@ En el cierre de TF-037 quedaban pendientes la revisión de concurrencia y atomic
 
 ## Cierre local de TF-068
 
-**16/12/2026 · Pendiente de integración.** Desarrollo funcional finalizado en `feature/TF-068-training-engine`. Falta la aprobación de Erik para cerrar la rama. Quedan pendientes commit, PR a `develop`, integración y cierre administrativo. No se autoriza migrar Neon ni desplegar.
+**Estado histórico previo a la PR #37.** **16/12/2026 · Pendiente de integración.** Desarrollo funcional finalizado en `feature/TF-068-training-engine`. Falta la aprobación de Erik para cerrar la rama. Quedan pendientes commit, PR a `develop`, integración y cierre administrativo. No se autoriza migrar Neon ni desplegar.
 
 Erik confirmó estas cinco ejecuciones independientes el 16/12/2026.
 

@@ -4,21 +4,11 @@ import jwt from "jsonwebtoken";
 import { Op, fn, col, where } from "sequelize";
 import { User, UserSession } from "../models/associations.js";
 import { sequelize } from "../config/database.js";
+import { ACCESS_TOKEN_TTL, accessTokenOptions, getJwtSecret } from "../config/jwt.ts";
 
 const AUTH_COOKIE_NAME = "trainflow_access";
 const REFRESH_COOKIE_NAME = "trainflow_refresh";
 const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const ACCESS_TOKEN_TTL = "15m";
-
-const getJwtSecret = () => {
-  const secret = process.env.JWT_SECRET;
-
-  if (!secret || secret.length < 32) {
-    throw new Error("JWT_SECRET no está configurado correctamente.");
-  }
-
-  return secret;
-};
 
 const hashPassword = (password) =>
   argon2.hash(password, {
@@ -47,12 +37,7 @@ const createAccessToken = (user, sessionId) =>
       role: user.role,
     },
     getJwtSecret(),
-    {
-      algorithm: "HS256",
-      expiresIn: ACCESS_TOKEN_TTL,
-      issuer: "trainflow-api",
-      audience: "trainflow-web",
-    },
+    { ...accessTokenOptions },
   );
 
 const hashRefreshToken = (token) =>

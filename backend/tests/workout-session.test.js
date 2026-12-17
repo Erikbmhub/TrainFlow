@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 import request from "supertest";
+import { OFFLINE_DATABASE_URL } from "./helpers/test-database-urls.js";
 import { cursor, progressOf, decideClosure, validateSetNumber } from "../src/services/workout-session.domain.ts";
 import migration from "../migrations/20261214120000-create-workout-sessions.cjs";
 
 process.env.NODE_ENV = "test";
-process.env.DATABASE_URL = "postgres://127.0.0.1:1/offline";
+process.env.DATABASE_URL = OFFLINE_DATABASE_URL;
 process.env.JWT_SECRET = randomUUID();
 const { default: app } = await import("../src/app.js");
 const { sequelize } = await import("../src/config/database.js");
