@@ -18,28 +18,17 @@ import {
 import { sequelize } from "../config/database.js";
 
 // Importamos el generador de planes.
-import { createTrainingPlan } from "./plan-generator.service.js";
+import { createTrainingPlan as createPlan } from "./plan-generator.service.js";
 
-import { SportError } from "./workout-session.domain.ts";
+import { SportError } from "../errors/sport-error.ts";
+import { activePlanExists, planNotFound, rethrowPlanConflict } from "./plan-errors.ts";
 import { getPlanProgress } from "./workout-session.service.js";
 
 // ======================================================
 // BLOQUE 2: CREACIÓN Y CONSULTA DE PLANES
 // ======================================================
 
-// 2.1. Creamos un nuevo plan de entrenamiento.
-const createPlan = async (parameters, userId) => {
-  try {
-    // Generamos y guardamos el plan.
-    const plan = await createTrainingPlan(parameters, userId);
-
-    // Devolvemos el plan creado.
-    return plan;
-  } catch (error) {
-    throw error;
-  }
-};
-// 2.2. Recuperamos únicamente los planes del usuario autenticado.
+// Recuperamos únicamente los planes del usuario autenticado.
 const getPlans = async (userId) => {
   if (!userId) {
     throw new Error("El propietario es obligatorio.");
@@ -52,7 +41,7 @@ const getPlans = async (userId) => {
     order: [["created_at", "DESC"]],
   });
 };
-// 2.3. Recuperamos el plan activo del usuario autenticado.
+// Recuperamos el plan activo del usuario autenticado.
 const getActivePlan = async (userId) => {
   if (!userId) {
     throw new Error("El propietario es obligatorio.");
@@ -71,54 +60,50 @@ const getActivePlan = async (userId) => {
 
 // Recuperamos un plan con sus sesiones y ejercicios.
 const getPlanById = async (id, userId) => {
-  try {
-    if (!userId) {
-      throw new Error("El propietario es obligatorio.");
-    }
-
-    // Buscamos el plan por identificador y propietario.
-    const plan = await TrainingPlan.findOne({
-      where: {
-        id,
-        user_id: userId,
-      },
-      // Incluimos las sesiones asociadas.
-      include: [
-        {
-          model: Workout,
-          as: "workouts",
-          include: [
-            {
-              model: WorkoutExercise,
-              as: "workoutExercises",
-              include: [
-                {
-                  model: Exercise,
-                  as: "exercise",
-                },
-              ],
-            },
-          ],
-        },
-      ],
-
-      // Ordenamos las sesiones y sus ejercicios.
-      order: [
-        [{ model: Workout, as: "workouts" }, "day_number", "ASC"],
-        [
-          { model: Workout, as: "workouts" },
-          { model: WorkoutExercise, as: "workoutExercises" },
-          "exercise_order",
-          "ASC",
-        ],
-      ],
-    });
-
-    // Devolvemos el plan completo o null si no existe.
-    return plan;
-  } catch (error) {
-    throw error;
+  if (!userId) {
+    throw new Error("El propietario es obligatorio.");
   }
+
+  // Buscamos el plan por identificador y propietario.
+  const plan = await TrainingPlan.findOne({
+    where: {
+      id,
+      user_id: userId,
+    },
+    // Incluimos las sesiones asociadas.
+    include: [
+      {
+        model: Workout,
+        as: "workouts",
+        include: [
+          {
+            model: WorkoutExercise,
+            as: "workoutExercises",
+            include: [
+              {
+                model: Exercise,
+                as: "exercise",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+
+    // Ordenamos las sesiones y sus ejercicios.
+    order: [
+      [{ model: Workout, as: "workouts" }, "day_number", "ASC"],
+      [
+        { model: Workout, as: "workouts" },
+        { model: WorkoutExercise, as: "workoutExercises" },
+        "exercise_order",
+        "ASC",
+      ],
+    ],
+  });
+
+  if (!plan) throw planNotFound();
+  return plan;
 };
 // ======================================================
 // BLOQUE 4: GESTIÓN DE LOS ESTADOS DEL PLAN
@@ -148,7 +133,7 @@ const updatePlanStatus = async (id, status, userId) => {
 
     // Comprobamos que el propietario existe.
     if (!user) {
-      throw new Error("Plan de entrenamiento no encontrado.");
+      throw planNotFound();
     }
 
     // Buscamos el plan por identificador y propietario.
@@ -164,14 +149,14 @@ const updatePlanStatus = async (id, status, userId) => {
 
     // Comprobamos que el plan existe y pertenece al usuario.
     if (!plan) {
-      throw new Error("Plan de entrenamiento no encontrado.");
+      throw planNotFound();
     }
 
     // Comprobamos que la transición de estado esté permitida.
     if (plan.level && status === "completed")
       throw new SportError("PROGRAM_INCOMPLETE", "El programa se completa al finalizar el ciclo 12.");
     if (!allowedTransitions[plan.status].includes(status)) {
-      throw new Error("Cambio de estado no permitido.");
+      throw new SportError("PLAN_STATUS_CHANGE_NOT_ALLOWED", "Cambio de estado no permitido.");
     }
 
     // Si queremos reactivar el plan, comprobamos que el usuario
@@ -186,7 +171,7 @@ const updatePlanStatus = async (id, status, userId) => {
       });
 
       if (activePlan) {
-        throw new Error("Ya existe un plan de entrenamiento activo.");
+        throw activePlanExists();
       }
     }
 
@@ -199,7 +184,7 @@ const updatePlanStatus = async (id, status, userId) => {
 
     // Devolvemos el plan actualizado.
     return plan;
-  });
+  }).catch(rethrowPlanConflict);
 };
 // ======================================================
 // BLOQUE 6: ELIMINACIÓN DE PLANES DE ENTRENAMIENTO
@@ -222,7 +207,7 @@ const deletePlan = async (id, userId) => {
 
     // Comprobamos que el propietario existe.
     if (!user) {
-      throw new Error("Plan de entrenamiento no encontrado.");
+      throw planNotFound();
     }
     // Buscamos el plan por identificador y propietario.
     // Bloqueamos el registro mientras dure la transacción.
@@ -237,7 +222,7 @@ const deletePlan = async (id, userId) => {
 
     // Comprobamos que el plan existe y pertenece al usuario.
     if (!plan) {
-      throw new Error("Plan de entrenamiento no encontrado.");
+      throw planNotFound();
     }
 
     // Recuperamos los entrenamientos asociados al plan.

@@ -1,5 +1,5 @@
 import type { RequestHandler } from "express";
-import { SportError } from "../services/workout-session.domain.ts";
+import { sendSportError } from "./sport-error-response.ts";
 import { workoutReferences, changeNote, startSession, readSession, closeSession } from "../services/workout-session.service.js";
 
 export function sessionAction(action: "references" | "start" | "read" | "finished" | "discarded" | "saveNote" | "deleteNote"): RequestHandler {
@@ -35,11 +35,7 @@ export function sessionAction(action: "references" | "start" | "read" | "finishe
           : await closeSession(id, owner, action, req.body));
       }
     } catch (error) {
-      if (error instanceof SportError) {
-        res.status(error.status).json({ code: error.code, message: error.message });
-      } else {
-        res.status(500).json({ message: "Error al gestionar la ejecución deportiva." });
-      }
+      sendSportError(res, error, "sessionAction");
     }
   };
 }

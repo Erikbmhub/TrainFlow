@@ -1,18 +1,10 @@
+import { SportError } from "../errors/sport-error.ts";
+
 type Prescription = { id: string; sets: number };
 type RecordSet = { workout_exercise_id: string; set_number: number };
 
 export const MAX_EXTRA_SETS = 10;
 
-export class SportError extends Error {
-  code: string;
-  status: number;
-
-  constructor(code: string, message: string, status = 409) {
-    super(message);
-    this.code = code;
-    this.status = status;
-  }
-}
 export function validateSetNumber(
   plannedSets: number,
   setNumber: number,
@@ -22,7 +14,6 @@ export function validateSetNumber(
     throw new SportError(
       "EXTRA_SET_LIMIT_REACHED",
       "Se ha alcanzado el máximo de series adicionales.",
-      400,
     );
   }
 
@@ -122,7 +113,6 @@ export function decideClosure(
       throw new SportError(
         "INVALID_CONFIRMATION",
         "Confirma el descarte.",
-        400,
       );
     return "none";
   }

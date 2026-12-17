@@ -1,9 +1,8 @@
-import { SportError } from "../services/workout-session.domain.ts";
 // ======================================================
 // BLOQUE 1: IMPORTACIONES
 // ======================================================
 
-// Importamos las funciones del servicio de entrenamientos.
+import { sendSportError } from "./sport-error-response.ts";
 import * as workoutService from "../services/workout.service.js";
 
 // ======================================================
@@ -22,23 +21,9 @@ const getWorkoutById = async (req, res) => {
     // Consultamos el entrenamiento comprobando su propietario.
     const workout = await workoutService.getWorkoutById(id, userId);
 
-    // Comprobamos que el entrenamiento existe y pertenece al usuario.
-    if (!workout) {
-      return res.status(404).json({
-        message: "Entrenamiento no encontrado.",
-      });
-    }
-
-    // Devolvemos el entrenamiento completo.
     return res.status(200).json(workout);
   } catch (error) {
-    // Registramos los errores inesperados.
-    console.error("Error inesperado al recuperar el entrenamiento.");
-
-    // Devolvemos un error interno del servidor.
-    return res.status(500).json({
-      message: "Error al recuperar el entrenamiento.",
-    });
+    return sendSportError(res, error, "getWorkoutById");
   }
 };
 
@@ -61,23 +46,9 @@ const getWorkoutExerciseById = async (req, res) => {
       userId,
     );
 
-    // Comprobamos que el ejercicio programado existe y pertenece al usuario.
-    if (!workoutExercise) {
-      return res.status(404).json({
-        message: "Ejercicio programado no encontrado.",
-      });
-    }
-
-    // Devolvemos la información del ejercicio programado.
     return res.status(200).json(workoutExercise);
   } catch (error) {
-    // Registramos los errores inesperados.
-    console.error("Error inesperado al recuperar el ejercicio programado.");
-
-    // Devolvemos un error interno del servidor.
-    return res.status(500).json({
-      message: "Error al recuperar el ejercicio programado.",
-    });
+    return sendSportError(res, error, "getWorkoutExerciseById");
   }
 };
 
@@ -103,45 +74,7 @@ const registerSet = async (req, res) => {
       ...result,
     });
   } catch (error) {
-    if (error instanceof SportError)
-      return res
-        .status(error.status)
-        .json({ code: error.code, message: error.message });
-    // Gestionamos los ejercicios inexistentes o que no pertenecen al usuario.
-    if (error.message === "Ejercicio programado no encontrado.") {
-      return res.status(404).json({
-        message: error.message,
-      });
-    }
-
-    // Gestionamos los conflictos por registrar una serie duplicada.
-    if (
-      error.name === "SequelizeUniqueConstraintError" &&
-      error.parent?.constraint === "eh_session_slot_uq"
-    ) {
-      return res.status(409).json({
-        code: "SET_ALREADY_EXISTS",
-        message: "Esta serie ya está registrada.",
-      });
-    }
-
-    // Gestionamos los errores de validación deportiva.
-    if (
-      error.message === "Tipo de registro no válido." ||
-      error.message.startsWith("El campo ")
-    ) {
-      return res.status(400).json({
-        message: error.message,
-      });
-    }
-
-    // Registramos los errores inesperados sin exponer datos sensibles.
-    console.error("Error inesperado al registrar la serie.");
-
-    // Devolvemos un error interno del servidor.
-    return res.status(500).json({
-      message: "Error al registrar la serie.",
-    });
+    return sendSportError(res, error, "registerSet");
   }
 };
 
@@ -164,20 +97,7 @@ const getExerciseHistory = async (req, res) => {
     // Devolvemos los registros personales del ejercicio programado.
     return res.status(200).json(exerciseHistory);
   } catch (error) {
-    // Gestionamos los ejercicios inexistentes o que no pertenecen al usuario.
-    if (error.message === "Ejercicio programado no encontrado.") {
-      return res.status(404).json({
-        message: error.message,
-      });
-    }
-
-    // Registramos los errores inesperados.
-    console.error("Error inesperado al recuperar el historial del ejercicio.");
-
-    // Devolvemos un error interno del servidor.
-    return res.status(500).json({
-      message: "Error al recuperar el historial del ejercicio.",
-    });
+    return sendSportError(res, error, "getExerciseHistory");
   }
 };
 
@@ -204,22 +124,7 @@ const getGlobalExerciseHistory = async (req, res) => {
     // Devolvemos los registros personales del ejercicio.
     return res.status(200).json(exerciseHistory);
   } catch (error) {
-    // Gestionamos los ejercicios que no existen en el catálogo.
-    if (error.message === "Ejercicio no encontrado.") {
-      return res.status(404).json({
-        message: error.message,
-      });
-    }
-
-    // Registramos los errores inesperados.
-    console.error(
-      "Error inesperado al recuperar el historial global del ejercicio.",
-    );
-
-    // Devolvemos un error interno del servidor.
-    return res.status(500).json({
-      message: "Error al recuperar el historial global del ejercicio.",
-    });
+    return sendSportError(res, error, "getGlobalExerciseHistory");
   }
 };
 
@@ -242,23 +147,7 @@ const getWorkoutProgress = async (req, res) => {
     // Devolvemos el progreso personal del entrenamiento.
     return res.status(200).json(progress);
   } catch (error) {
-    // Gestionamos los entrenamientos inexistentes
-    // o que no pertenecen al usuario.
-    if (error.message === "Entrenamiento no encontrado.") {
-      return res.status(404).json({
-        message: error.message,
-      });
-    }
-
-    // Registramos los errores inesperados.
-    console.error(
-      "Error inesperado al recuperar el progreso del entrenamiento.",
-    );
-
-    // Devolvemos un error interno del servidor.
-    return res.status(500).json({
-      message: "Error al recuperar el progreso del entrenamiento.",
-    });
+    return sendSportError(res, error, "getWorkoutProgress");
   }
 };
 // ======================================================
@@ -276,25 +165,7 @@ const changeHistory = (edit) => async (req, res) => {
     await workoutService.deleteExerciseHistory(id, req.user.id, expectedVersion);
     return res.status(204).send();
   } catch (error) {
-    if (error instanceof SportError)
-      return res
-        .status(error.status)
-        .json({ code: error.code, message: error.message });
-    // Gestionamos los registros inexistentes
-    // o que no pertenecen al usuario.
-    if (error.message === "Registro del historial no encontrado.") {
-      return res.status(404).json({
-        message: error.message,
-      });
-    }
-
-    // Registramos los errores inesperados sin exponer datos sensibles.
-    console.error("Error inesperado al modificar el registro deportivo.");
-
-    // Devolvemos un error interno del servidor.
-    return res.status(500).json({
-      message: "Error al modificar el registro del historial.",
-    });
+    return sendSportError(res, error, "changeHistory");
   }
 };
 // ======================================================

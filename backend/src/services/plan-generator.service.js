@@ -4,6 +4,8 @@
 
 // Importamos la conexión a PostgreSQL.
 import { sequelize } from "../config/database.js";
+import { SportError } from "../errors/sport-error.ts";
+import { activePlanExists, rethrowPlanConflict } from "./plan-errors.ts";
 
 // Importamos los modelos y sus asociaciones.
 import {
@@ -87,25 +89,20 @@ const findTemplate = (parameters) => {
 
 // Recuperamos los ejercicios disponibles en PostgreSQL.
 const getExercises = async (level) => {
-  try {
-    // Consultamos todos los ejercicios mediante Sequelize.
-    const exercises = await Exercise.findAll({
-      where: level ? { automatic: true } : { legacy: true },
-      raw: true,
-      order: [["name", "ASC"]],
-    });
+  // Consultamos todos los ejercicios mediante Sequelize.
+  const exercises = await Exercise.findAll({
+    where: level ? { automatic: true } : { legacy: true },
+    raw: true,
+    order: [["name", "ASC"]],
+  });
 
-    // Comprobamos que el catálogo contiene ejercicios.
-    if (exercises.length === 0) {
-      throw new TemplateError("El catálogo de ejercicios está vacío.");
-    }
-
-    // Devolvemos el array de ejercicios.
-    return exercises;
-  } catch (error) {
-    // Propagamos el error para gestionarlo desde el servicio.
-    throw error;
+  // Comprobamos que el catálogo contiene ejercicios.
+  if (exercises.length === 0) {
+    throw new TemplateError("El catálogo de ejercicios está vacío.");
   }
+
+  // Devolvemos el array de ejercicios.
+  return exercises;
 };
 // ======================================================
 // BLOQUE 5: ALGORITMO DE SELECCIÓN DE EJERCICIOS
@@ -289,6 +286,9 @@ const generatePlan = async (parameters) => {
       workouts,
     };
   } catch (error) {
+    if (error instanceof TemplateError) {
+      throw new SportError("TEMPLATE_INCOMPATIBLE", error.message);
+    }
     throw error;
   }
 };
@@ -326,7 +326,7 @@ const savePlan = async (generatedPlan, userId) => {
     });
 
     if (activePlan) {
-      throw new Error("Ya existe un plan de entrenamiento activo.");
+      throw activePlanExists();
     }
 
     // Creamos el plan de entrenamiento asociado al usuario.
@@ -374,7 +374,7 @@ const savePlan = async (generatedPlan, userId) => {
     // Devolvemos el plan creado.
     // Sequelize confirmará la transacción al terminar esta función.
     return plan;
-  });
+  }).catch(rethrowPlanConflict);
 };
 // ======================================================
 // BLOQUE 8: FUNCIÓN PRINCIPAL Y EXPORTACIÓN DEL SERVICIO
@@ -382,22 +382,18 @@ const savePlan = async (generatedPlan, userId) => {
 
 // Generamos y guardamos un plan para el usuario autenticado.
 const createTrainingPlan = async (parameters, userId) => {
-  try {
-    // Comprobamos que exista un propietario.
-    if (!userId) {
-      throw new Error("El propietario del plan es obligatorio.");
-    }
-
-    // Generamos el plan completo.
-    const generatedPlan = await generatePlan(parameters);
-
-    // Guardamos el plan asociado a su propietario.
-    const savedPlan = await savePlan(generatedPlan, userId);
-
-    return savedPlan;
-  } catch (error) {
-    throw error;
+  // Comprobamos que exista un propietario.
+  if (!userId) {
+    throw new Error("El propietario del plan es obligatorio.");
   }
+
+  // Generamos el plan completo.
+  const generatedPlan = await generatePlan(parameters);
+
+  // Guardamos el plan asociado a su propietario.
+  const savedPlan = await savePlan(generatedPlan, userId);
+
+  return savedPlan;
 };
 
 // Exportamos la función principal del servicio.
