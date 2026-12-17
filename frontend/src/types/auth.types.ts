@@ -8,6 +8,8 @@ export type UserRole = "user" | "admin";
 // Tipos de suscripción disponibles.
 export type SubscriptionType = "free" | "premium";
 
+export type UUID = string;
+
 // ========================================
 // 2. DATOS DE ENTRADA
 // ========================================
@@ -31,10 +33,20 @@ export interface LoginData {
 
 // Datos comunes de la identidad pública del usuario.
 export interface AuthenticatedUser {
-  id: string;
+  id: UUID;
   username: string;
   role: UserRole;
   subscription_type: SubscriptionType;
+}
+
+// Perfil completo devuelto por registro, login y renovación.
+export interface AuthenticatedUserProfile extends AuthenticatedUser {
+  email?: string;
+  profile_image_url?: string | null;
+  is_active?: boolean;
+  email_verified?: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
 // ========================================
@@ -44,7 +56,7 @@ export interface AuthenticatedUser {
 // Respuesta del registro, login y renovación.
 export interface AuthResponse {
   message: string;
-  user: AuthenticatedUser;
+  user: AuthenticatedUserProfile;
 }
 
 // Respuesta de la consulta del usuario autenticado.

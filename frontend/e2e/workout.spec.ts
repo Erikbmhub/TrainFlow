@@ -4,6 +4,11 @@ import { expect, test, type Page } from "@playwright/test";
 test.use({ serviceWorkers: "block" });
 
 const session = "22222222-2222-4222-8222-222222222222";
+const resourceUuid = (value: number) =>
+  `00000000-0000-4000-8000-${String(value).padStart(12, "0")}`;
+const planId = resourceUuid(8);
+const workoutId = resourceUuid(1);
+const exerciseId = (value: number) => resourceUuid(value);
 
 function gate() {
   let release!: () => void;
@@ -60,12 +65,14 @@ async function openWorkout(
   let status = started ? "active" : "pending";
   let version = 1;
   const sets: {
-    id: number;
-    workout_exercise_id: number;
+    id: string;
+    workout_exercise_id: string;
     set_number: number;
+    session_uuid?: string;
+    rpe?: number;
   }[] = [];
   const completed = () =>
-    Array.from({ length: count }, (_, i) => i + 1).filter((id) =>
+    Array.from({ length: count }, (_, i) => exerciseId(i + 1)).filter((id) =>
       Array.from({ length: prescribed }, (_, n) => n + 1).every((n) =>
         sets.some((s) => s.workout_exercise_id === id && s.set_number === n),
       ),
@@ -73,19 +80,29 @@ async function openWorkout(
   const snapshot = () => ({
     workoutSessionId: session,
     sessionUuid: uuid,
-    workoutId: 1,
+    workoutId,
     status,
     version: String(version),
     canWrite: status === "active" && !api.paused,
     registeredSetCount: sets.length,
+    pendingPlannedSets: Math.max(0, count * prescribed - sets.length),
     progress: Math.round((100 * completed().length) / count),
     isCompleted: completed().length === count,
     cycleNumber: 1,
+    dayNumber: api.day,
     startedAt: "2026-12-14T10:00:00Z",
+    finishedAt: status === "finished" ? "2026-12-14T11:00:00Z" : null,
+    discardedAt: status === "discarded" ? "2026-12-14T11:00:00Z" : null,
+    firstPerformedAt: sets.length ? "2026-12-14T10:30:00Z" : null,
+    lastPerformedAt: sets.length ? "2026-12-14T10:45:00Z" : null,
+    isFinished: status === "finished",
+    advanced: api.advanced,
+    advanceReason: api.advanced ? "finish" : "none",
+    totalExercises: count,
     notes: api.note
       ? [
           {
-            workoutExerciseId: 1,
+            workoutExerciseId: exerciseId(1),
             exerciseName: "Movimiento 1",
             comment: api.note,
           },
@@ -93,17 +110,17 @@ async function openWorkout(
       : [],
     registeredSets: [...sets],
     completedExercises: completed(),
-    pendingExercises: Array.from({ length: count }, (_, i) => i + 1).filter(
+    pendingExercises: Array.from({ length: count }, (_, i) => exerciseId(i + 1)).filter(
       (id) => !completed().includes(id),
     ),
   });
   const plan = {
-    id: 8,
+    id: planId,
     name: "Fuerza",
     days_per_cycle: 3,
     session_minutes: 60,
     workouts: [1, 2, 3].map((id) => ({
-      id: id === day ? 1 : id === 1 ? day : id,
+      id: exerciseId(id === day ? 1 : id === 1 ? day : id),
       day_number: id,
       estimated_minutes: 60,
       name: "Día de fuerza " + id,
@@ -111,7 +128,7 @@ async function openWorkout(
     })),
   };
   const planState = () => ({
-    planId: 8,
+    planId,
     currentCycle: api.cycle,
     nextDay: api.day,
     daysPerCycle: 3,
@@ -119,10 +136,15 @@ async function openWorkout(
     advancedDays: api.day - 1,
     progress: Math.round((100 * (api.day - 1)) / 3),
     activeSession: status === "active" ? snapshot() : null,
+    lastAdvancedAt: null,
+    lastCompletedAt: null,
+    nextWorkout: null,
     days: [
       {
-        id: 1,
+        id: exerciseId(1),
+        name: "Día 1",
         dayNumber: 1,
+        totalExercises: count,
         advanced: api.advanced,
         progress: snapshot().progress,
         isCompleted: snapshot().isCompleted,
@@ -162,11 +184,11 @@ async function openWorkout(
       });
     }
     if (path.endsWith("/history")) api.histories++;
-    if (path === "/api/workouts/1/references") {
+    if (path === `/api/workouts/${workoutId}/references`) {
       api.references++;
       return route.fulfill({
         json: {
-          1: {
+          [exerciseId(101)]: {
             setsFinishedAt: "2026-12-08T12:00:00Z",
             commentFinishedAt: "2026-12-03T12:00:00Z",
             comment: "Controlar el descenso",
@@ -187,7 +209,7 @@ async function openWorkout(
               },
             ],
           },
-          2: {
+          [exerciseId(102)]: {
             sets: [],
             setsFinishedAt: null,
             comment: "Solo comentario",
@@ -196,22 +218,22 @@ async function openWorkout(
         },
       });
     }
-    if (path === "/api/workouts/1") {
+    if (path === `/api/workouts/${workoutId}`) {
       return route.fulfill({
         json: {
-          id: 1,
+          id: workoutId,
           name: "Fuerza",
           day_number: day,
           estimated_minutes: 60,
           plan: { status: "active" },
           workoutExercises: Array.from({ length: count }, (_, i) => ({
-            id: i + 1,
+            id: exerciseId(i + 1),
             exercise_order: i + 1,
             block_type: "main",
             sets: prescribed,
             reps: 8,
             exercise: {
-              id: i + 1,
+              id: exerciseId(101 + i),
               name: "Movimiento " + (i + 1),
               tracking_type: tracking,
             },
@@ -220,22 +242,22 @@ async function openWorkout(
       });
     }
     if (path === "/api/plans/active") return route.fulfill({ json: plan });
-    if (path === "/api/plans/8")
+    if (path === `/api/plans/${planId}`)
       return route.fulfill({ status: api.failPlan ? 500 : 200, json: plan });
-    if (path === "/api/plans/8/progress") {
+    if (path === `/api/plans/${planId}/progress`) {
       api.planReads++;
       return route.fulfill({ json: planState() });
     }
-    if (path === "/api/workouts/1/progress") {
+    if (path === `/api/workouts/${workoutId}/progress`) {
       return route.fulfill({
         json: {
-          ...(engine ? { prescriptionCycle: 1, prescription: { 1: { suggestion: { weight: 62.5, reason: "Series completas" } } } } : {}),
+          ...(engine ? { prescriptionCycle: 1, prescription: { [exerciseId(1)]: { suggestion: { weight: 62.5, reason: "Series completas" } } } } : {}),
           sessions: [snapshot()],
           activeSession: status === "active" ? snapshot() : null,
         },
       });
     }
-    if (path === "/api/workouts/1/sessions") {
+    if (path === `/api/workouts/${workoutId}/sessions`) {
       api.starts++;
       if (api.wrongDay)
         return route.fulfill({
@@ -256,12 +278,12 @@ async function openWorkout(
       if (api.lose === "start") return route.abort();
       return route.fulfill({ status: 201, json: snapshot() });
     }
-    if (path === "/api/workout-sessions/" + session) {
+    if (path === `/api/workout-sessions/${session}`) {
       api.reads++;
       if (api.failRead) return route.abort();
       return route.fulfill({ json: snapshot() });
     }
-    if (path === "/api/workout-sessions/" + session + "/exercises/1/note") {
+    if (path === `/api/workout-sessions/${session}/exercises/${exerciseId(1)}/note`) {
       api.noteWrites++;
       if (api.failNote)
         return route.fulfill({
@@ -281,13 +303,13 @@ async function openWorkout(
         ? route.fulfill({ status: created ? 201 : 200, json: snapshot() })
         : route.fulfill({ status: 204 });
     }
-    if (path.startsWith("/api/workout-sessions/" + session + "/")) {
+    if (path.startsWith(`/api/workout-sessions/${session}/`)) {
       const discard = path.endsWith("/discard");
       (discard ? api.discards : api.finishes).push(req.postDataJSON());
       await api.holds.get("close")?.wait;
       if (api.conflict) {
         api.conflict = false;
-        sets.push({ id: 2, workout_exercise_id: 2, set_number: 1 });
+        sets.push({ id: exerciseId(2), workout_exercise_id: exerciseId(2), session_uuid: uuid, set_number: 1, rpe: 7 });
         version++;
         return route.fulfill({
           status: 409,
@@ -314,9 +336,7 @@ async function openWorkout(
       const method = req.method();
       const body = method === "PATCH" ? req.postDataJSON() : null;
       api.corrections.push({ method, version: expected, body });
-      const i = sets.findIndex(
-        (row) => row.id === Number(path.split("/").pop()),
-      );
+      const i = sets.findIndex((row) => row.id === path.split("/").pop());
       if (i < 0) return route.fulfill({ status: 404, json: {} });
       await api.holds.get("correction")?.wait;
       if (api.failCorrection)
@@ -344,10 +364,10 @@ async function openWorkout(
             json: { session: snapshot(), exerciseHistory: sets[i] },
           });
     }
-    const match = path.match(/^\/api\/workout-exercises\/(\d+)\/sets$/);
+    const match = path.match(/^\/api\/workout-exercises\/([^/]+)\/sets$/);
     if (req.method() === "POST" && match) {
-      const id = Number(match[1]);
-      api.writes.push(id);
+      const id = match[1];
+      api.writes.push(Number(id.slice(-2)));
       api.payloads.push(req.postDataJSON());
       if (api.failSet)
         return route.fulfill({
@@ -355,7 +375,7 @@ async function openWorkout(
           json: { message: "Comprueba los datos" },
         });
       const exerciseHistory = {
-        id: version,
+        id: exerciseId(version),
         workout_exercise_id: id,
         ...req.postDataJSON(),
       };
@@ -370,7 +390,7 @@ async function openWorkout(
       sets.push(exerciseHistory);
       version++;
       const result = { exerciseHistory, session: snapshot() };
-      await api.holds.get("set" + id)?.wait;
+      await api.holds.get("set" + Number(id.slice(-2)))?.wait;
       if (api.lose === "set") return route.abort();
       return route.fulfill({ status: 201, json: result });
     }
@@ -380,7 +400,7 @@ async function openWorkout(
       return route.fulfill({ json: [] });
     return route.abort();
   });
-  await page.goto("/workouts/1");
+  await page.goto(`/workouts/${workoutId}`);
   await expect(
     page.getByRole("button", { name: "Movimiento " + count }),
   ).toBeVisible();
@@ -551,7 +571,7 @@ test("WORK-03: progreso confirmado del 0 al 50 y al 100 %, sin cierre automátic
   }
   expect(writes).toEqual([1, 2]);
   await expect(finish).toBeEnabled();
-  await expect(page).toHaveURL(/\/workouts\/1$/);
+  await expect(page).toHaveURL(new RegExp(`/workouts/${workoutId}$`));
 });
 
 const button = (page: Page, name: string) =>

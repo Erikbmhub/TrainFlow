@@ -1,3 +1,11 @@
+/** @typedef {import("../types/sport.types.ts").UUID} UUID */
+/** @typedef {import("../types/sport.types.ts").SetInput} SetInput */
+/** @typedef {import("../types/sport.types.ts").HistoryPatchInput} HistoryPatchInput */
+/** @typedef {import("../types/sport.types.ts").ExerciseHistory} ExerciseHistory */
+/** @typedef {import("../types/sport.types.ts").WorkoutProgress} WorkoutProgress */
+/** @typedef {import("../types/sport.types.ts").RegisterSetResult} RegisterSetResult */
+/** @typedef {import("../types/sport.types.ts").HistoryUpdateResult} HistoryUpdateResult */
+
 // ======================================================
 // BLOQUE 1: IMPORTACIONES
 // ======================================================
@@ -78,6 +86,7 @@ const bump = (row, transaction) =>
 // ======================================================
 
 // Recuperamos un entrenamiento completo comprobando su propietario.
+/** @param {UUID} id @param {UUID} userId */
 const getWorkoutById = async (id, userId) => {
   // Comprobamos que se haya recibido el identificador del propietario.
   if (!userId) {
@@ -127,6 +136,7 @@ const getWorkoutById = async (id, userId) => {
 // ======================================================
 
 // Recuperamos un ejercicio programado perteneciente al usuario.
+/** @param {UUID} id @param {UUID} userId */
 const getWorkoutExerciseById = async (id, userId, transaction = null) => {
   // Comprobamos que se haya recibido el identificador del propietario.
   if (!userId) {
@@ -218,6 +228,7 @@ function validateMetrics(trackingType, data) {
 }
 
 // 4.2. Registramos una serie en un entrenamiento del propio usuario.
+/** @param {UUID} id @param {SetInput} data @param {UUID} userId @returns {Promise<RegisterSetResult>} */
 const registerSet = async (id, data, userId) => {
   // Comprobamos que se haya recibido el identificador del propietario.
   if (!userId) {
@@ -356,6 +367,7 @@ const registerSet = async (id, data, userId) => {
 // ======================================================
 
 // Recuperamos el historial de un ejercicio programado del propio usuario.
+/** @param {UUID} id @param {UUID} userId @returns {Promise<ExerciseHistory[]>} */
 const getExerciseHistory = async (id, userId) => {
   // Comprobamos que el ejercicio programado pertenece al usuario.
   await getWorkoutExerciseById(id, userId);
@@ -386,6 +398,7 @@ const getExerciseHistory = async (id, userId) => {
 // ======================================================
 
 // Recuperamos el historial del ejercicio en todos los planes del usuario.
+/** @param {UUID} exerciseId @param {UUID} userId @returns {Promise<ExerciseHistory[]>} */
 const getGlobalExerciseHistory = async (exerciseId, userId) => {
   // Comprobamos que se haya recibido el identificador del propietario.
   if (!userId) {
@@ -454,6 +467,7 @@ const getGlobalExerciseHistory = async (exerciseId, userId) => {
 // ======================================================
 
 // PATCH y DELETE comparten la comprobación de propiedad y el orden de bloqueos.
+/** @param {UUID} id @param {UUID} userId @param {string | undefined} expectedVersion @param {HistoryPatchInput | null} patch @returns {Promise<HistoryUpdateResult | undefined>} */
 const changeRecord = async (id, userId, expectedVersion, patch) => {
   // Comprobamos que se haya recibido el identificador del propietario.
   if (!userId) {
@@ -570,8 +584,10 @@ const changeRecord = async (id, userId, expectedVersion, patch) => {
   });
 };
 
+/** @param {UUID} id @param {UUID} userId @param {string | undefined} version @param {HistoryPatchInput} patch @returns {Promise<HistoryUpdateResult>} */
 const updateExerciseHistory = (id, userId, version, patch) =>
   changeRecord(id, userId, version, patch);
+/** @param {UUID} id @param {UUID} userId @param {string | undefined} version @returns {Promise<void>} */
 const deleteExerciseHistory = (id, userId, version) =>
   changeRecord(id, userId, version, null);
 

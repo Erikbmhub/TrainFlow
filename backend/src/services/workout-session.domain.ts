@@ -2,6 +2,17 @@ import { SportError } from "../errors/sport-error.ts";
 
 type Prescription = { id: string; sets: number };
 type RecordSet = { workout_exercise_id: string; set_number: number };
+type Progress = {
+  completedExercises: string[];
+  pendingExercises: string[];
+  totalExercises: number;
+  pendingPlannedSets: number;
+  registeredSetCount: number;
+  progress: number;
+  isCompleted: boolean;
+};
+type Cursor = { currentCycle: number; nextDay: number };
+type ClosureDecision = "finish" | "none" | null;
 
 export const MAX_EXTRA_SETS = 10;
 
@@ -42,7 +53,7 @@ export function validateSetNumber(
     }
   }
 }
-export function progressOf(exercises: Prescription[], records: RecordSet[]) {
+export function progressOf(exercises: Prescription[], records: RecordSet[]): Progress {
   const slots = new Set(
     records.map((r) => r.workout_exercise_id + ":" + r.set_number),
   );
@@ -73,7 +84,7 @@ export function progressOf(exercises: Prescription[], records: RecordSet[]) {
   };
 }
 
-export function cursor(days: number, cycle = 1, day = 0) {
+export function cursor(days: number, cycle = 1, day = 0): Cursor {
   return day === days
     ? { currentCycle: cycle + 1, nextDay: 1 }
     : { currentCycle: cycle, nextDay: day + 1 };
@@ -93,7 +104,7 @@ export function decideClosure(
     confirmDiscard?: boolean;
   },
   hasNotes = false,
-) {
+): ClosureDecision {
   if (current.status === target) return null;
   if (current.status !== "active")
     throw new SportError("SESSION_CLOSED", "Ejecución cerrada.");

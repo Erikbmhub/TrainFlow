@@ -6,7 +6,7 @@
 import { Router } from "express";
 
 // Importamos los controladores de planes.
-import * as planController from "../controllers/plan.controller.js";
+import * as planController from "../controllers/plan.controller.ts";
 
 // Importamos los middlewares de seguridad.
 import { requireAuth } from "../middlewares/auth.middleware.ts";

@@ -1,3 +1,11 @@
+/** @typedef {import("../types/sport.types.ts").UUID} UUID */
+/** @typedef {import("../types/sport.types.ts").ExerciseHistory} ExerciseHistory */
+/** @typedef {import("../types/sport.types.ts").SessionProgress} SessionProgress */
+/** @typedef {import("../types/sport.types.ts").PlanProgress} PlanProgress */
+/** @typedef {import("../types/sport.types.ts").WorkoutProgress} WorkoutProgress */
+/** @typedef {import("../types/sport.types.ts").CloseSessionInput} CloseSessionInput */
+/** @typedef {import("../types/sport.types.ts").AdvanceReason} AdvanceReason */
+
 import { phase } from "../training-engine/period.ts";
 import { suggest } from "../training-engine/load.ts";
 import { Op, Transaction, QueryTypes } from "sequelize";
@@ -22,6 +30,7 @@ export function requireActive(plan) {
     throw new SportError("PLAN_NOT_ACTIVE", "El plan de entrenamiento no está activo.");
 }
 
+/** @param {object} record @param {UUID} [sessionUuid] @returns {ExerciseHistory} */
 export function publicSet(record, sessionUuid = record.execution.session_uuid) {
   const { workout_session_id, workout_id, execution, ...data } = record.toJSON();
   return { ...data, session_uuid: sessionUuid };
@@ -62,6 +71,7 @@ function summarize(execution, workout, plan, exercises, records, notes = executi
   };
 }
 
+/** @returns {Promise<SessionProgress>} */
 export async function summary(execution, workout, plan, transaction) {
   const exercises = await exercisesFor(workout.id, transaction);
   const records = await execution.getRecords({ transaction });
@@ -136,12 +146,14 @@ async function planState(plan, transaction) {
   };
 }
 
+/** @param {UUID} id @param {UUID} user_id @returns {Promise<PlanProgress>} */
 export const getPlanProgress = (id, user_id) => snapshot(async transaction => {
   const plan = await TrainingPlan.findOne({ where: { id, user_id }, transaction });
   if (!plan) throw planNotFound();
   return planState(plan, transaction);
 });
 
+/** @param {UUID} id @param {UUID} user_id @returns {Promise<WorkoutProgress>} */
 export const getWorkoutProgress = (id, user_id) => snapshot(async transaction => {
   const workout = await Workout.findByPk(id, {
     include: [{ association: "plan", where: { user_id } }], transaction,
@@ -174,6 +186,7 @@ export const getWorkoutProgress = (id, user_id) => snapshot(async transaction =>
   };
 });
 
+/** @param {UUID} id @param {UUID} user_id @returns {Promise<SessionProgress>} */
 export const readSession = (id, user_id) => snapshot(async transaction => {
   const row = requireResource(await WorkoutSession.findOne({
     where: { id, user_id }, include: ["workout", "plan"], transaction,
@@ -197,6 +210,7 @@ async function assertDay(plan, workout, transaction, cycle) {
   return currentCycle;
 }
 
+/** @param {UUID} id @param {UUID} user_id @param {UUID} session_uuid */
 export const startSession = (id, user_id, session_uuid) => sequelize.transaction(async transaction => {
   const ref = requireResource(await Workout.findByPk(id, {
     include: [{ association: "plan", where: { user_id } }], transaction,
@@ -223,6 +237,7 @@ export const startSession = (id, user_id, session_uuid) => sequelize.transaction
   return { created: true, session: summarize(row, workout, plan, exercises, []) };
 });
 
+/** @param {UUID} id @param {UUID} user_id @param {"finished" | "discarded"} target @param {CloseSessionInput} input */
 export const closeSession = (id, user_id, target, input) => sequelize.transaction(async transaction => {
   const where = { id, user_id };
   const ref = requireResource(await WorkoutSession.findOne({ where, transaction }));
@@ -248,6 +263,7 @@ export const closeSession = (id, user_id, target, input) => sequelize.transactio
   return { session, planProgress: await planState(plan, transaction) };
 });
 
+/** @param {UUID} id @param {UUID} user_id @param {UUID} exerciseId @param {string | undefined} version @param {string | null} comment */
 export const changeNote = (id, user_id, exerciseId, version, comment) => sequelize.transaction(async transaction => {
   const where = { id, user_id };
   const ref = requireResource(await WorkoutSession.findOne({ where, transaction }));
@@ -272,6 +288,7 @@ export const changeNote = (id, user_id, exerciseId, version, comment) => sequeli
 });
 
 // Una instantánea SQL. Series y comentario pueden proceder de cierres distintos.
+/** @param {UUID} id @param {UUID} owner */
 export async function workoutReferences(id, owner) {
   const [result] = await sequelize.query(`
     WITH target AS (
