@@ -27,6 +27,7 @@ import { sequelize } from "../config/database.js";
 import { UniqueConstraintError } from "sequelize";
 import { SportError } from "../errors/sport-error.ts";
 import { validateSetNumber } from "./workout-session.domain.ts";
+import { allowedMetricFields, validateMetrics } from "./workout-metrics.domain.ts";
 
 import {
   publicSet,
@@ -178,55 +179,6 @@ const getWorkoutExerciseById = async (id, userId, transaction = null) => {
 // ======================================================
 
 // 4.1. Definimos los campos necesarios según el tipo de registro.
-const trackingFields = {
-  weight_reps: ["weight_kg", "reps"],
-  reps: ["reps"],
-  time: ["duration_seconds"],
-  distance: ["distance_meters"],
-  distance_time: ["distance_meters", "duration_seconds"],
-  weight_distance: ["weight_kg", "distance_meters"],
-  weight_time: ["weight_kg", "duration_seconds"],
-  weight_distance_time: ["weight_kg", "distance_meters", "duration_seconds"],
-};
-
-function validateMetrics(trackingType, data) {
-  const requiredFields = trackingFields[trackingType];
-
-  // Comprobamos que el tipo de registro es compatible.
-  if (!requiredFields) {
-    throw new SportError("INVALID_METRICS", "Tipo de registro no válido.");
-  }
-
-  // Comprobamos que están presentes los campos necesarios.
-  for (const field of requiredFields) {
-    if (data[field] === undefined || data[field] === null) {
-      throw new SportError("INVALID_METRICS", `El campo ${field} es obligatorio.`);
-    }
-  }
-
-  // Definimos todos los campos de registro deportivo.
-  const availableFields = [
-    "weight_kg",
-    "reps",
-    "duration_seconds",
-    "distance_meters",
-  ];
-
-  // Comprobamos que no se envían campos incompatibles.
-  for (const field of availableFields) {
-    if (
-      !requiredFields.includes(field) &&
-      data[field] !== undefined &&
-      data[field] !== null
-    ) {
-      throw new SportError(
-        "INVALID_METRICS",
-        `El campo ${field} no es compatible con este ejercicio.`,
-      );
-    }
-  }
-}
-
 // 4.2. Registramos una serie en un entrenamiento del propio usuario.
 /** @param {UUID} id @param {SetInput} data @param {UUID} userId @returns {Promise<RegisterSetResult>} */
 const registerSet = async (id, data, userId) => {
@@ -569,7 +521,7 @@ const changeRecord = async (id, userId, expectedVersion, patch) => {
     }
 
     const { tracking_type } = await exercise.getExercise({ transaction });
-    const allowed = [...(trackingFields[tracking_type] ?? []), "rpe"];
+    const allowed = [...allowedMetricFields(tracking_type), "rpe"];
     if (Object.keys(patch).some(key => !allowed.includes(key)))
       throw new SportError("INVALID_METRICS", "Campo incompatible con este ejercicio.");
     validateMetrics(tracking_type, { ...record.toJSON(), ...patch });
