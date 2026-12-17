@@ -3,7 +3,9 @@ import { suggest } from "../training-engine/load.ts";
 import { Op, Transaction, QueryTypes } from "sequelize";
 import { sequelize } from "../config/database.js";
 import { User, TrainingPlan, Workout, WorkoutExercise, WorkoutSession, ExerciseSessionNote, ExerciseHistory } from "../models/associations.js";
-import { SportError, cursor, progressOf, decideClosure } from "./workout-session.domain.ts";
+import { SportError } from "../errors/sport-error.ts";
+import { cursor, progressOf, decideClosure } from "./workout-session.domain.ts";
+import { planNotFound } from "./plan-errors.ts";
 
 const snapshot = (fn) => sequelize.transaction({
   isolationLevel: Transaction.ISOLATION_LEVELS.REPEATABLE_READ,
@@ -11,7 +13,7 @@ const snapshot = (fn) => sequelize.transaction({
 }, fn);
 
 function requireResource(row) {
-  if (!row) throw new SportError("NOT_FOUND", "Recurso deportivo no encontrado.", 404);
+  if (!row) throw new SportError("NOT_FOUND", "Recurso deportivo no encontrado.");
   return row;
 }
 
@@ -136,7 +138,7 @@ async function planState(plan, transaction) {
 
 export const getPlanProgress = (id, user_id) => snapshot(async transaction => {
   const plan = await TrainingPlan.findOne({ where: { id, user_id }, transaction });
-  if (!plan) throw new Error("Plan de entrenamiento no encontrado.");
+  if (!plan) throw planNotFound();
   return planState(plan, transaction);
 });
 
@@ -144,7 +146,7 @@ export const getWorkoutProgress = (id, user_id) => snapshot(async transaction =>
   const workout = await Workout.findByPk(id, {
     include: [{ association: "plan", where: { user_id } }], transaction,
   });
-  if (!workout) throw new Error("Entrenamiento no encontrado.");
+  if (!workout) throw new SportError("WORKOUT_NOT_FOUND", "Entrenamiento no encontrado.");
   const exercises = await exercisesFor(id, transaction);
   const rows = await WorkoutSession.findAll({
     where: { workout_id: id, user_id, status: { [Op.ne]: "discarded" } },

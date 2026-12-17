@@ -313,7 +313,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                message: Error interno del servidor.
+                message: Error al crear el plan de entrenamiento.
       requestBody:
         required: true
         content:
@@ -364,7 +364,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                message: Error interno del servidor.
+                message: Error al recuperar los planes de entrenamiento.
   /api/plans/active:
     get:
       security:
@@ -399,7 +399,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                message: Error interno del servidor.
+                message: Error al recuperar el plan activo.
   /api/plans/{id}:
     get:
       security:
@@ -441,7 +441,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                message: Error interno del servidor.
+                message: Error al recuperar el plan de entrenamiento.
       parameters:
       - $ref: '#/components/parameters/ExpectedUserId'
       - name: id
@@ -490,6 +490,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+              example: { message: Error al eliminar el plan de entrenamiento. }
   /api/plans/{id}/progress:
     get:
       security:
@@ -531,7 +532,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                message: Error interno del servidor.
+                message: Error al recuperar el progreso del plan.
       parameters:
       - $ref: '#/components/parameters/ExpectedUserId'
       - name: id
@@ -573,15 +574,23 @@ paths:
               example:
                 message: Plan de entrenamiento no encontrado.
         '409':
-          description: Conflicto de identidad (SESSION_IDENTITY_CHANGED) o conflicto deportivo. Cambio no permitido, otro plan activo o ejecución abierta al completar o abandonar (ACTIVE_SESSION_EXISTS).
+          description: Identidad cambiada, transición no permitida, otro plan activo, ejecución abierta o programa incompleto.
           content:
             application/json:
               schema:
                 anyOf:
                   - $ref: '#/components/schemas/Error'
                   - $ref: '#/components/schemas/SessionIdentityChanged'
-              example:
-                message: Cambio no permitido, otro plan activo o ejecución abierta al completar o abandonar (ACTIVE_SESSION_EXISTS).
+                  - type: object
+                    required: [code, message]
+                    properties:
+                      code: { type: string, enum: [ACTIVE_SESSION_EXISTS, PROGRAM_INCOMPLETE] }
+                      message: { type: string }
+              examples:
+                transition:
+                  value: { message: Cambio de estado no permitido. }
+                program:
+                  value: { code: PROGRAM_INCOMPLETE, message: El programa se completa al finalizar el ciclo 12. }
         '401':
           $ref: '#/components/responses/SportsUnauthorized'
         '403':
@@ -593,7 +602,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                message: Error interno del servidor.
+                message: Error al actualizar el estado del plan.
       parameters:
       - $ref: '#/components/parameters/ExpectedUserId'
       - $ref: '#/components/parameters/CsrfCookie'
@@ -655,12 +664,21 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SessionProgress' }
-        '400': { description: Parámetros o cuerpo inválidos. }
+        '400': { $ref: '#/components/responses/SportsValidation' }
         '401': { $ref: '#/components/responses/SportsUnauthorized' }
         '403': { $ref: '#/components/responses/SportsWriteForbidden' }
-        '404': { description: Recurso inexistente o ajeno. }
-        '409': { $ref: '#/components/responses/ExecutionConflict' }
-        '500': { description: Error interno. }
+        '404': { $ref: '#/components/responses/SportsNotFound' }
+        '409':
+          description: Conflicto de identidad o de estado. Consultar el estado antes de reintentar.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string, enum: [SESSION_IDENTITY_CHANGED, ACTIVE_SESSION_EXISTS, SESSION_UUID_CONFLICT, PLAN_NOT_ACTIVE, DAY_MISMATCH, INVALID_PLAN] }
+                  message: { type: string }
+        '500': { $ref: '#/components/responses/SessionInternalError' }
   /api/workout-sessions/{workoutSessionId}:
     get:
       tags: [Workouts]
@@ -680,12 +698,12 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SessionProgress' }
-        '400': { description: Parámetros o cuerpo inválidos. }
+        '400': { $ref: '#/components/responses/SportsValidation' }
         '401': { $ref: '#/components/responses/SportsUnauthorized' }
         '403': { $ref: '#/components/responses/SportsForbidden' }
-        '404': { description: Recurso inexistente o ajeno. }
+        '404': { $ref: '#/components/responses/SportsNotFound' }
         '409': { $ref: '#/components/responses/SessionIdentityChanged' }
-        '500': { description: Error interno. }
+        '500': { $ref: '#/components/responses/SessionInternalError' }
   /api/workout-sessions/{workoutSessionId}/exercises/{workoutExerciseId}/note:
     put:
       tags: [Workouts]
@@ -735,13 +753,13 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SessionProgress' }
-        '400': { description: Parámetros inválidos o cuerpo incorrecto (INVALID_NOTE). }
-        '413': { description: Cuerpo demasiado grande. }
+        '400': { $ref: '#/components/responses/NoteValidation' }
+        '413': { $ref: '#/components/responses/NoteTooLarge' }
         '401': { $ref: '#/components/responses/SportsUnauthorized' }
         '403': { $ref: '#/components/responses/SportsWriteForbidden' }
-        '404': { description: Recurso inexistente o ajeno. }
-        '409': { description: 'SESSION_IDENTITY_CHANGED, SESSION_VERSION_CONFLICT, PLAN_NOT_ACTIVE o SESSION_CLOSED.' }
-        '500': { description: Error interno sin datos personales. }
+        '404': { $ref: '#/components/responses/SportsNotFound' }
+        '409': { $ref: '#/components/responses/NoteConflict' }
+        '500': { $ref: '#/components/responses/SessionInternalError' }
     delete:
       tags: [Workouts]
       summary: Eliminar un comentario personal de la ejecución
@@ -766,13 +784,13 @@ paths:
       - $ref: '#/components/parameters/CsrfToken'
       responses:
         '204': { description: Comentario eliminado. Consultar la ejecución para obtener su nueva versión. }
-        '400': { description: Parámetros inválidos o cuerpo incorrecto (INVALID_NOTE). }
-        '413': { description: Cuerpo demasiado grande. }
+        '400': { $ref: '#/components/responses/NoteValidation' }
+        '413': { $ref: '#/components/responses/NoteTooLarge' }
         '401': { $ref: '#/components/responses/SportsUnauthorized' }
         '403': { $ref: '#/components/responses/SportsWriteForbidden' }
-        '404': { description: Recurso inexistente o ajeno. }
-        '409': { description: 'SESSION_IDENTITY_CHANGED, SESSION_VERSION_CONFLICT, PLAN_NOT_ACTIVE o SESSION_CLOSED.' }
-        '500': { description: Error interno sin datos personales. }
+        '404': { $ref: '#/components/responses/SportsNotFound' }
+        '409': { $ref: '#/components/responses/NoteConflict' }
+        '500': { $ref: '#/components/responses/SessionInternalError' }
   /api/workout-sessions/{workoutSessionId}/finish:
     post:
       tags: [Workouts]
@@ -805,12 +823,21 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ExecutionResult' }
-        '400': { description: Parámetros o cuerpo inválidos. }
+        '400': { $ref: '#/components/responses/SportsValidation' }
         '401': { $ref: '#/components/responses/SportsUnauthorized' }
         '403': { $ref: '#/components/responses/SportsWriteForbidden' }
-        '404': { description: Recurso inexistente o ajeno. }
-        '409': { $ref: '#/components/responses/ExecutionConflict' }
-        '500': { description: Error interno. }
+        '404': { $ref: '#/components/responses/SportsNotFound' }
+        '409':
+          description: Conflicto de identidad o de estado. Consultar el estado antes de reintentar.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string, enum: [SESSION_IDENTITY_CHANGED, SESSION_CLOSED, SESSION_VERSION_CONFLICT, PLAN_NOT_ACTIVE, DAY_MISMATCH, PARTIAL_CONFIRMATION_REQUIRED, EMPTY_SESSION] }
+                  message: { type: string }
+        '500': { $ref: '#/components/responses/SessionInternalError' }
   /api/workout-sessions/{workoutSessionId}/discard:
     post:
       tags: [Workouts]
@@ -843,12 +870,21 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ExecutionResult' }
-        '400': { description: Parámetros o cuerpo inválidos. }
+        '400': { $ref: '#/components/responses/SportsValidation' }
         '401': { $ref: '#/components/responses/SportsUnauthorized' }
         '403': { $ref: '#/components/responses/SportsWriteForbidden' }
-        '404': { description: Recurso inexistente o ajeno. }
-        '409': { $ref: '#/components/responses/ExecutionConflict' }
-        '500': { description: Error interno. }
+        '404': { $ref: '#/components/responses/SportsNotFound' }
+        '409':
+          description: Conflicto de identidad o de estado. Consultar el estado antes de reintentar.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string, enum: [SESSION_IDENTITY_CHANGED, SESSION_CLOSED, SESSION_VERSION_CONFLICT, PLAN_NOT_ACTIVE, DAY_MISMATCH, SESSION_NOT_EMPTY] }
+                  message: { type: string }
+        '500': { $ref: '#/components/responses/SessionInternalError' }
   /api/workouts/{id}:
     get:
       security:
@@ -890,7 +926,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                message: Error interno del servidor.
+                message: Error al recuperar el entrenamiento.
       parameters:
       - $ref: '#/components/parameters/ExpectedUserId'
       - name: id
@@ -922,18 +958,32 @@ paths:
       responses:
         '200':
           description: Referencias agrupadas o un objeto vacío.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/PrivateReferences' }
           content:
             application/json:
               schema:
                 type: object
                 additionalProperties:
                   $ref: '#/components/schemas/WorkoutReference'
-        '400': { description: Identificador inválido. }
+        '400': { $ref: '#/components/responses/SportsValidation' }
         '401': { $ref: '#/components/responses/SportsUnauthorized' }
         '403': { $ref: '#/components/responses/SportsForbidden' }
-        '404': { description: Entrenamiento inexistente o ajeno. }
+        '404':
+          description: Entrenamiento inexistente o ajeno.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/PrivateReferences' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SportsNotFound' }
         '409': { $ref: '#/components/responses/SessionIdentityChanged' }
-        '500': { description: Error interno del servidor. }
+        '500':
+          description: Error interno. La cabecera se establece al entrar en la consulta de referencias.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/PrivateReferences' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /api/workouts/{id}/progress:
     get:
       security:
@@ -975,7 +1025,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                message: Error interno del servidor.
+                message: Error al recuperar el progreso del entrenamiento.
       parameters:
       - $ref: '#/components/parameters/ExpectedUserId'
       - name: id
@@ -1027,7 +1077,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                message: Error interno del servidor.
+                message: Error al recuperar el ejercicio programado.
       parameters:
       - $ref: '#/components/parameters/ExpectedUserId'
       - name: id
@@ -1075,7 +1125,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CreatedSet'
         '400':
-          description: Validación inválida o posición superior a N+10 (EXTRA_SET_LIMIT_REACHED).
+          description: Parámetros inválidos, métricas incompatibles o posición superior a N+10.
           content:
             application/json:
               schema:
@@ -1084,15 +1134,16 @@ paths:
                 - type: object
                   required: [code, message]
                   properties:
-                    code: { type: string, enum: [EXTRA_SET_LIMIT_REACHED] }
+                    code: { type: string, enum: [EXTRA_SET_LIMIT_REACHED, INVALID_METRICS] }
                     message: { type: string }
-                - $ref: '#/components/schemas/Error'
         '404':
           description: Ejercicio programado inexistente o ajeno. Para registrar series también se exige una ejecución propia existente.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                anyOf:
+                  - $ref: '#/components/schemas/Error'
+                  - $ref: '#/components/schemas/SportsNotFound'
               example:
                 message: Ejercicio programado no encontrado.
         '409':
@@ -1121,7 +1172,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                message: Error interno del servidor.
+                message: Error al registrar la serie.
       parameters:
       - $ref: '#/components/parameters/ExpectedUserId'
       - $ref: '#/components/parameters/CsrfCookie'
@@ -1246,7 +1297,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                message: Error interno del servidor.
+                message: Error al recuperar el historial del ejercicio.
       parameters:
       - $ref: '#/components/parameters/ExpectedUserId'
       - name: id
@@ -1300,7 +1351,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
               example:
-                message: Error interno del servidor.
+                message: Error al recuperar el historial global del ejercicio.
       parameters:
       - $ref: '#/components/parameters/ExpectedUserId'
       - name: id
@@ -1357,12 +1408,32 @@ paths:
                   message: { type: string }
                   exerciseHistory: { $ref: '#/components/schemas/ExerciseHistory' }
                   session: { $ref: '#/components/schemas/SessionProgress' }
-        '400': { description: Parámetros inválidos o métricas incompatibles (INVALID_METRICS). }
+        '400':
+          description: Parámetros inválidos o métricas incompatibles.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ValidationError'
+                  - type: object
+                    required: [code, message]
+                    properties:
+                      code: { type: string, enum: [INVALID_METRICS] }
+                      message: { type: string }
         '401': { $ref: '#/components/responses/SportsUnauthorized' }
         '403': { $ref: '#/components/responses/SportsWriteForbidden' }
-        '404': { description: Serie ajena o inexistente. }
-        '409': { $ref: '#/components/responses/ExecutionConflict' }
-        '500': { description: Error interno. }
+        '404': { $ref: '#/components/responses/HistoryNotFound' }
+        '409':
+          description: Conflicto de identidad o de estado. Consultar el estado antes de reintentar.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string, enum: [SESSION_IDENTITY_CHANGED, SESSION_CLOSED, SESSION_VERSION_CONFLICT, PLAN_NOT_ACTIVE, SESSION_UUID_CONFLICT] }
+                  message: { type: string }
+        '500': { $ref: '#/components/responses/HistoryInternalError' }
     delete:
       security:
       - cookieAuth: []
@@ -1383,7 +1454,16 @@ paths:
         description: Versión vista por el cliente. React la envía siempre. Opcional por compatibilidad con el borrado anterior.
         schema: { $ref: '#/components/schemas/ExecutionVersion' }
       responses:
-        '409': { $ref: '#/components/responses/ExecutionConflict' }
+        '409':
+          description: Conflicto de identidad o de estado. Consultar el estado antes de reintentar.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string, enum: [SESSION_IDENTITY_CHANGED, SESSION_VERSION_CONFLICT, PLAN_NOT_ACTIVE, SESSION_UUID_CONFLICT] }
+                  message: { type: string }
         '204':
           description: Eliminación completada sin cuerpo de respuesta.
         '400':
@@ -1391,20 +1471,12 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ValidationError' }
-        '404':
-          description: Recurso inexistente o de otro usuario.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+        '404': { $ref: '#/components/responses/HistoryNotFound' }
         '401':
           $ref: '#/components/responses/SportsUnauthorized'
         '403':
           $ref: '#/components/responses/SportsWriteForbidden'
-        '500':
-          description: Error interno del servidor.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/HistoryInternalError' }
 components:
   securitySchemes:
     cookieAuth:
@@ -1425,19 +1497,70 @@ components:
     RatePolicy:
       description: Límite y ventana aplicables.
       schema: { type: string }
+    PrivateReferences:
+      description: Las referencias deportivas son privadas y no se almacenan en caché.
+      schema: { type: string, enum: ['private, no-store'] }
   responses:
-    ExecutionConflict:
-      description: Conflicto de identidad, plan, día, ejecución, confirmación o versión. Consultar el estado antes de reintentar.
+    SportsValidation:
+      description: Parámetros o cuerpo inválidos.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ValidationError' }
+    SportsNotFound:
+      description: Recurso deportivo inexistente o ajeno.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/SportsNotFound' }
+    HistoryNotFound:
+      description: Registro de historial o ejecución inexistente o ajena.
+      content:
+        application/json:
+          schema:
+            anyOf:
+              - $ref: '#/components/schemas/Error'
+              - $ref: '#/components/schemas/SportsNotFound'
+    SessionInternalError:
+      description: Error interno sin datos personales.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { message: Error al gestionar la ejecución deportiva. }
+    HistoryInternalError:
+      description: Error interno sin datos personales.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { message: Error al modificar el registro del historial. }
+    NoteValidation:
+      description: Parámetros inválidos, comentario inválido o error al procesar el cuerpo.
+      content:
+        application/json:
+          schema:
+            anyOf:
+              - $ref: '#/components/schemas/ValidationError'
+              - $ref: '#/components/schemas/InvalidNote'
+          examples:
+            comment:
+              value: { code: INVALID_NOTE, message: Comentario no válido. }
+            parser:
+              value: { code: INVALID_NOTE, message: Cuerpo no válido. }
+    NoteTooLarge:
+      description: El cuerpo supera el límite del parser.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/InvalidNote' }
+          example: { code: INVALID_NOTE, message: Cuerpo no válido. }
+    NoteConflict:
+      description: Conflicto de identidad, versión o estado del plan o de la ejecución.
       content:
         application/json:
           schema:
             type: object
             required: [code, message]
             properties:
+              code: { type: string, enum: [SESSION_IDENTITY_CHANGED, SESSION_VERSION_CONFLICT, PLAN_NOT_ACTIVE, SESSION_CLOSED] }
               message: { type: string }
-              code:
-                type: string
-                enum: [SESSION_IDENTITY_CHANGED, ACTIVE_SESSION_EXISTS, SESSION_UUID_CONFLICT, SESSION_CLOSED, SESSION_VERSION_CONFLICT, DAY_MISMATCH, PLAN_NOT_ACTIVE, PARTIAL_CONFIRMATION_REQUIRED, EMPTY_SESSION, SESSION_NOT_EMPTY, SET_ALREADY_EXISTS, INVALID_PLAN]
+          example: { code: SESSION_VERSION_CONFLICT, message: Actualiza la ejecución antes de continuar. }
     SessionIdentityChanged:
       description: La identidad de la sesión difiere de la esperada. Se rechaza la operación antes de rotar o revocar la sesión o de ejecutar el controlador protegido.
       content:
@@ -1511,6 +1634,18 @@ components:
       schema:
         type: string
   schemas:
+    SportsNotFound:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, enum: [NOT_FOUND] }
+        message: { type: string, example: Recurso deportivo no encontrado. }
+    InvalidNote:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, enum: [INVALID_NOTE] }
+        message: { type: string }
     AuthenticatedUser:
       type: object
       required: [id, username, role, subscription_type]

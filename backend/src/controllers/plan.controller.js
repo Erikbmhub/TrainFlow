@@ -1,10 +1,8 @@
-import { SportError } from "../services/workout-session.domain.ts";
 // ======================================================
 // BLOQUE 1: IMPORTACIONES
 // ======================================================
 
-// Importamos el servicio de gestión de planes.
-import { TemplateError } from "../training-engine/templates.ts";
+import { sendSportError } from "./sport-error-response.ts";
 import * as planService from "../services/plan.service.js";
 
 // ======================================================
@@ -29,25 +27,7 @@ const createPlan = async (req, res) => {
       plan,
     });
   } catch (error) {
-    if (error instanceof TemplateError) return res.status(422).json({ message: error.message });
-    // Gestionamos los conflictos por tener otro plan activo.
-    if (
-      error.message === "Ya existe un plan de entrenamiento activo." ||
-      (error.name === "SequelizeUniqueConstraintError" &&
-        error.parent?.constraint === "training_plans_user_active_idx")
-    ) {
-      return res.status(409).json({
-        message: "Ya existe un plan de entrenamiento activo.",
-      });
-    }
-
-    // Registramos los errores inesperados.
-    console.error("Error inesperado al crear el plan.");
-
-    // Devolvemos un error interno del servidor.
-    return res.status(500).json({
-      message: "Error al crear el plan de entrenamiento.",
-    });
+    return sendSportError(res, error, "createPlan");
   }
 };
 // ======================================================
@@ -65,11 +45,7 @@ const getPlans = async (req, res) => {
     // Devolvemos el listado de planes.
     return res.status(200).json(plans);
   } catch (error) {
-    console.error("Error inesperado al recuperar los planes.");
-
-    return res.status(500).json({
-      message: "Error al recuperar los planes de entrenamiento.",
-    });
+    return sendSportError(res, error, "getPlans");
   }
 };
 // 3.2. Recuperamos el plan activo del usuario autenticado.
@@ -83,11 +59,7 @@ const getActivePlan = async (req, res) => {
     // Devolvemos el plan activo o null.
     return res.status(200).json(plan);
   } catch (error) {
-    console.error("Error inesperado al recuperar el plan activo.");
-
-    return res.status(500).json({
-      message: "Error al recuperar el plan activo.",
-    });
+    return sendSportError(res, error, "getActivePlan");
   }
 };
 // 3.3. Recuperamos un plan completo comprobando su propietario.
@@ -102,22 +74,9 @@ const getPlanById = async (req, res) => {
     // Recuperamos el plan comprobando su propietario.
     const plan = await planService.getPlanById(id, userId);
 
-    // Comprobamos que el plan exista.
-    if (!plan) {
-      return res.status(404).json({
-        message: "Plan de entrenamiento no encontrado.",
-      });
-    }
-
-    // Devolvemos el plan con sus sesiones y ejercicios.
     return res.status(200).json(plan);
   } catch (error) {
-    // Registramos los errores inesperados sin exponer datos sensibles.
-    console.error("Error inesperado al recuperar el plan.");
-
-    return res.status(500).json({
-      message: "Error al recuperar el plan de entrenamiento.",
-    });
+    return sendSportError(res, error, "getPlanById");
   }
 };
 // ======================================================
@@ -145,39 +104,7 @@ const updatePlanStatus = async (req, res) => {
       plan,
     });
   } catch (error) {
-    if (error instanceof SportError) return res.status(error.status).json({ code: error.code, message: error.message });
-    // Gestionamos los planes inexistentes o que no pertenecen al usuario.
-    if (error.message === "Plan de entrenamiento no encontrado.") {
-      return res.status(404).json({
-        message: error.message,
-      });
-    }
-
-    // Gestionamos las transiciones de estado no permitidas.
-    if (error.message === "Cambio de estado no permitido.") {
-      return res.status(409).json({
-        message: error.message,
-      });
-    }
-
-    // Gestionamos los conflictos por tener otro plan activo.
-    if (
-      error.message === "Ya existe un plan de entrenamiento activo." ||
-      (error.name === "SequelizeUniqueConstraintError" &&
-        error.parent?.constraint === "training_plans_user_active_idx")
-    ) {
-      return res.status(409).json({
-        message: "Ya existe un plan de entrenamiento activo.",
-      });
-    }
-
-    // Registramos los errores inesperados sin exponer datos sensibles.
-    console.error("Error inesperado al actualizar el estado del plan.");
-
-    // Devolvemos un error interno del servidor.
-    return res.status(500).json({
-      message: "Error al actualizar el estado del plan.",
-    });
+    return sendSportError(res, error, "updatePlanStatus");
   }
 };
 // ======================================================
@@ -198,19 +125,7 @@ const getPlanProgress = async (req, res) => {
     // Devolvemos el progreso del plan.
     return res.status(200).json(progress);
   } catch (error) {
-    // Gestionamos los planes que no existen.
-    if (error.message === "Plan de entrenamiento no encontrado.") {
-      return res.status(404).json({
-        message: error.message,
-      });
-    }
-
-    // Gestionamos los errores inesperados.
-    console.error("Error inesperado al recuperar el progreso del plan.");
-
-    return res.status(500).json({
-      message: "Error al recuperar el progreso del plan.",
-    });
+    return sendSportError(res, error, "getPlanProgress");
   }
 };
 // ======================================================
@@ -232,20 +147,7 @@ const deletePlan = async (req, res) => {
     // Confirmamos la eliminación sin devolver contenido.
     return res.status(204).send();
   } catch (error) {
-    // Gestionamos los planes inexistentes o que no pertenecen al usuario.
-    if (error.message === "Plan de entrenamiento no encontrado.") {
-      return res.status(404).json({
-        message: error.message,
-      });
-    }
-
-    // Registramos los errores inesperados sin exponer datos sensibles.
-    console.error("Error inesperado al eliminar el plan de entrenamiento.");
-
-    // Devolvemos un error interno del servidor.
-    return res.status(500).json({
-      message: "Error al eliminar el plan de entrenamiento.",
-    });
+    return sendSportError(res, error, "deletePlan");
   }
 };
 // ======================================================
