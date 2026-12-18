@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { UserRound, LogOut } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
@@ -16,6 +16,13 @@ const Header = ({ theme, toggleTheme }) => {
   const [logoutError, setLogoutError] = useState(null);
 
   const logoutPending = useRef(false);
+  const mounted = useRef(false);
+
+  // Un aviso remoto puede retirar la cabecera antes de terminar el logout.
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   const handleLogout = async () => {
     // aria-disabled conserva el foco. La guarda bloquea también el teclado.
@@ -28,12 +35,13 @@ const Header = ({ theme, toggleTheme }) => {
     try {
       await logout();
     } catch {
+      if (!mounted.current) return;
       setLogoutError(
         "No se ha podido cerrar la sesión. Inténtalo de nuevo."
       );
     } finally {
       logoutPending.current = false;
-      setLoggingOut(false);
+      if (mounted.current) setLoggingOut(false);
     }
   };
   return (

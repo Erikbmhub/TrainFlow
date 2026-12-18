@@ -1,6 +1,6 @@
 # TrainFlow — Especificación maestra de desarrollo (SDD)
 
-**Versión:** 1.21.0 · **Fecha de corte:** 17/12/2026 · **Responsable:** Erik Buitrago Martín
+**Versión:** 1.23.0 · **Fecha de corte:** 18/12/2026 · **Responsable:** Erik Buitrago Martín
 
 > Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar, comprobar mediante criterios de aceptación y mantener las decisiones versionadas. El código, las migraciones, los tests y el estado real de Git prevalecen sobre cualquier descripción desactualizada. Este documento no contiene credenciales.
 
@@ -474,7 +474,9 @@ La lista registra trabajo pendiente de especificación y autorización. No fija 
 
 ## 14. Punto de continuidad (actualizar por hito)
 
-**Estado vigente · 17/12/2026.** TF-070 está cerrada e integrada mediante PR #39, commit de merge `6de60e7`. La rama activa es `feature/TF-071-contratos-typescript`. El Bloque 1 de TF-071 consolidó DTOs locales de backend y frontend, validaciones runtime justificadas y pruebas de contrato. El Bloque 2 tipó progresivamente `plan.service`, `workout.service` y consolidó `workout-session.service`. El Bloque 3 tipó los controladores backend y completó la migración UUID de las fixtures E2E deportivas.
+**Estado vigente · 18/12/2026.** TF-075 en `feature/TF-075-auditoria-autenticacion`, base `ee8b75c`. Bloque 1 caracterizado; Bloque 2 local aprobado formalmente por Erik; TF-075 en curso, sin integrar. Estrategias A–D aprobadas. [D1–D6 aprobadas](#tf-075--arquitectura-de-sesiones). Hito I no iniciado: esperar autorización expresa. Hitos posteriores solo propuestos.
+
+**Estado histórico · 17/12/2026.** TF-070 está cerrada e integrada mediante PR #39, commit de merge `6de60e7`. La rama activa es `feature/TF-071-contratos-typescript`. El Bloque 1 de TF-071 consolidó DTOs locales de backend y frontend, validaciones runtime justificadas y pruebas de contrato. El Bloque 2 tipó progresivamente `plan.service`, `workout.service` y consolidó `workout-session.service`. El Bloque 3 tipó los controladores backend y completó la migración UUID de las fixtures E2E deportivas.
 
 **TF-071 · Bloque 1 validado localmente.** Se añadieron contratos deportivos locales en backend y frontend, se separó la identidad autenticada mínima del perfil público y se añadieron comprobaciones runtime de UUID, versión textual, decimales históricos, sesiones, progreso y errores. Typecheck backend y frontend correctos; pruebas afectadas 98/98; suite ordinaria backend 346/346, incluyendo las 342 anteriores y 4 nuevas; `git diff --check` correcto. Sin acceso a bases reales, sin cambios de OpenAPI y sin cambios funcionales. El Bloque 2 queda pendiente de aprobación.
 **TF-071 · Bloque 2 validado localmente.** Se migraron a TypeScript los servicios deportivos de plan y workout, se tiparon entradas, salidas, parámetros y correcciones de historial, y se consolidó el servicio de sesiones. Los validadores de frontera mantienen la compatibilidad con fixtures históricas de Playwright sin convertir identificadores; la API real conserva UUID y contratos OpenAPI. Frontend: typecheck, lint y build correctos. Backend: typecheck correcto, contratos afectados 98/98 y suite ordinaria 346/346. Playwright aislado con respuestas simuladas: 55/55. `git diff --check` correcto. Sin base real, dependencias nuevas, cambios de OpenAPI o modificaciones funcionales. Pendiente aprobación del Bloque 3.
@@ -1229,3 +1231,111 @@ La validación PostgreSQL utilizó solo Docker local desechable: tres bases con 
 **TF-074 · Cierre técnico definitivo.** Erik confirmó `auth.spec.ts` desde Git Bash sobre el entorno aislado: **9/9 en 29,6 s**. Esta evidencia actual sustituye el estado pendiente y la evidencia histórica de autenticación de los registros anteriores. Total sin duplicidades: **535/535** (526 ya verificadas y 9 de autenticación); no se repitieron otras suites. `Workout.jsx` presenta y compone; `useWorkoutData.ts` coordina cargas y reintentos independientes; `useWorkoutExecution.ts` conserva estado, locks, versiones, reconciliación, escrituras, notas y navegación; `useWorkoutExecution.utils.ts` concentra decisiones puras de error con pruebas propias. Se retiraron únicamente el backend PID 27164, tras verificar su identidad, y el contenedor `tf074-manual-5b6fdca412854ef792ab206aef3b4b0f`. Puertos 3101 y 55476 libres; Vite en 5273 siguió respondiendo HTTP 200. Cierre técnico completado; pendiente de commit e integración.
 
 **Alternativa de validación manual.** Reutilizar Vite en 5273 solo si sirve `VITE_API_URL=http://localhost:3101/api`. Preparar PostgreSQL Docker efímero publicado en `127.0.0.1`, establecer `NODE_ENV=test`, `TF023_DISPOSABLE` y la marca `disposable:<nombre>`, ejecutar `verifyDisposable` antes de migrar, levantar el backend local en 3101 y registrar dos usuarios ficticios. Desde `frontend/`, pasar `TF023_E2E_LOCAL=1`, `E2E_USER_A/B` y `E2E_PASSWORD_A/B` como variables del comando `npx --no-install playwright test e2e/auth.spec.ts --workers=1 --retries=0 --timeout=60000 --global-timeout=180000 --reporter=line`. Mantener los recursos hasta recibir el resultado; después retirar solo los recursos de prueba. No editar `.env` ni conectar a Neon.
+
+## TF-075 · Bloque 1: caracterización y decisiones pendientes
+
+**Base y alcance.** `feature/TF-075-auditoria-autenticacion`, base `ee8b75c` y PR #43. Los 535/535 son la referencia histórica de TF-074; no se repitieron. Solo pruebas y documentación. Sin cambios en producción, contratos, migraciones, dependencias, `.env` ni acceso a Neon. Sin commit ni publicación.
+
+**H1 · PostgreSQL real desechable.** Se comprobó `verifyDisposable` antes de migrar y desde el fichero de integración; PostgreSQL en Docker ligado a loopback, nombre aleatorio, marca propia y 11 migraciones existentes aplicadas. El contenedor se retiró al terminar. En [auth.integration.js](../backend/tests/integration/auth.integration.js), el primer caso alcanza un bloqueo de fila y una barrera espera a que la segunda petición entre en su consulta con bloqueo antes de liberar la primera. Resultados: refresh/refresh **200/401**; refresh/logout **200/204** con la sucesora activa; logout/refresh **204/401** sin sucesora. La fila original quedó revocada, su access y refresh rechazados, y la sesión independiente conservó su fila activa y su acceso válido. Las sucesoras emitidas permitieron acceso y renovación. **3/3 caracterizaciones** sin fallos ni omisiones. El `204` no acredita el cierre de toda una sesión lógica; si se aprueba esa garantía, diseñar una identidad persistente de familia y serializar rotación y revocación por familia. No deducir parentesco por usuario ni revocar otras sesiones. Un cambio de esquema requiere aprobación.
+
+**H2 · Navegador.** [auth-coordination.spec.ts](../frontend/e2e/auth-coordination.spec.ts): **3/3 en 7,1 s**, Chrome headless, API interceptada, Vite existente en 5273 verificado y preservado. El fallo local simulado de logout conserva la identidad anterior tras un cierre remoto recibido durante la transición: defecto reproducido por una aserción de caracterización. Un login exitoso conserva su identidad confirmada frente a un aviso previo; un cambio remoto desmonta la vista privada y no muestra una respuesta de plan de la cuenta anterior liberada después. Este último caso prueba el resultado en pantalla, no por sí solo todos los caminos del interceptor. La E2E real previa ya cubre renovación entre pestañas, cierre y cambio de cuenta fuera de esa carrera. Propuesta sin esquema: registrar la señal pendiente y resolverla al concluir la transición, sin auto-adoptar otra cuenta ni invalidar una confirmación más reciente; sustituir la expectativa del defecto por la de regresión cuando se corrija.
+
+**H3–H5 · Alfa.** La demo documenta frontend y backend en hosts separados; no se encontró una topología alfa aprobada en el repositorio. Recomendación: un origen HTTPS con `/api` detrás de un proxy inverso; conservar cookies host-only y verificar que el frontend pueda leer CSRF sin exponer los tokens HttpOnly. Acordar orígenes exactos, hosting, cadena de proxies y política de IP. No activar confianza global en proxies; verificar el perímetro real y decidir si la alfa necesita cuota compartida entre réplicas. El preflight de login probado en memoria devolvió `204` para dos orígenes locales y anunció exclusivamente el configurado, con credenciales habilitadas; esto verifica la respuesta CORS, no el rechazo servidor de escrituras. Registro/login no comprueban explícitamente Origin ni usan el guard CSRF; el guard existente de refresh/logout compara cookie y cabecera sin asociarlas a la sesión. Proponer aceptación explícita de orígenes confiables en creación de sesión, con política aprobada para clientes sin Origin, y evaluar CSRF firmado ligado a la sesión como endurecimiento separado. No se reprodujo explotación ni se probó hosting real. Web Locks es necesario para mutar/renovar desde el flujo actual y BroadcastChannel para sincronizar pestañas; aprobar navegadores y comportamiento ante APIs no disponibles. El Chrome local no certifica otros navegadores.
+
+**Validación adicional.** Guardia CSRF/parseo **8/8**; límite de registro **1/1** (cinco respuestas 400, sexta 429); dos comprobaciones de preflight de laboratorio correctas, fuera del recuento de suites. Typecheck backend, frontend y del spec E2E estricto correctos. Para repetir H2: Vite verificado en 5273 y `TF023_E2E_LOCAL=1`; desde frontend, `npx --no-install playwright test e2e/auth-coordination.spec.ts --workers=1 --retries=0 --reporter=line`. No requiere API, credenciales reales ni base de datos. Para repetir H1: tras verificar y migrar exclusivamente una base Docker desechable, desde backend ejecutar `node --test --test-name-pattern "TF-075" tests/integration/auth.integration.js` con las variables efímeras del ensayo.
+
+**Continuidad.** Pendiente aprobación: corregir primero H2 sin cambiar el contrato; decidir si H1 exige garantía de familia y fijar condiciones operativas de H3–H5 antes de aprobar la alfa. Posponer detección de reutilización, gestión de dispositivos, retención y límite absoluto a sus propias tarjetas. TF-076 conserva resiliencia general de red. No iniciar el Bloque 2 sin aprobación.
+
+## TF-075 · Bloque 2: consistencia de sesiones frontend
+
+**18/12/2026 · Resultado local aprobado formalmente por Erik según las evidencias y limitaciones siguientes, sin nuevas ejecuciones.** Sustituye el estado de H2 del Bloque 1, no sus evidencias históricas. La transición bloqueaba la invalidación remota y, si el logout fallaba, no había otra confirmación ni una lectura que justificara seguir mostrando la cuenta. Se convirtió la caracterización del defecto en regresión.
+
+**Transiciones e invariantes.** El servicio de sesión agrupa los avisos de cambio, cierre o invalidación mientras hay transición, también al esperar el Web Lock. El Provider retira el contenido privado y pasa a carga si hay identidad previa. Confirmar una identidad local o confirmar el cierre consume únicamente los avisos ya recibidos. Al liberar la guarda, incluso por error, una señal aún pendiente se tramita como cualquier aviso remoto. Sin identidad esperada se cierra localmente sin consultar otra cuenta. Con identidad previa se avanza el epoch, se oculta la vista y se consulta directamente /auth/me con la cabecera de identidad esperada, sin refresh recursivo. Una identidad coincidente permite volver a autenticado; otra identidad, 401 o 409 SESSION_IDENTITY_CHANGED cierran localmente. Otros fallos muestran el estado recuperable y mantienen el identificador esperado para el reintento. Los avisos de renovación no confirman identidad. No se publican respuestas a avisos.
+
+**Concurrencia y revisión.** Una sola lectura remota en curso por Provider. Otro aviso invalida el resultado anterior, incluido su error, y agrupa las señales solapadas en una lectura posterior. Se descartó ignorar avisos durante el lock, invalidar siempre al terminar o lanzar una petición por aviso. Se mantienen generación, epoch, recuperación compartida y reintento único, separación api/authApi, guardas síncronas y limpieza de interceptores y canal. La revisión detectó que el aviso puede desmontar Header antes de acabar el logout; se protegieron sus actualizaciones tardías y las del Provider. Sin datos privados nuevos en almacenamiento ni canal. No se modificaron reglas deportivas, backend, contratos ni configuración de seguridad.
+
+**Evidencia.** Unitarias frontend 13/13. Chrome headless, API simulada y Vite existente 5273: 15/15 en 33,8 s, sin reintentos (14 de coordinación y LOAD-14). Incluye cierre/cambio durante fallo, varios avisos, login confirmado, aviso entre confirmación y liberación del lock, respuesta privada tardía, error obsoleto y recuperable, identidad distinta, limpieza de efectos bajo StrictMode, canal ausente o fallido, falta de Web Locks, tres 401 con una sola renovación y un reintento por petición, foco y doble envío. Typecheck frontend y estricto del spec, lint, build Vite en modo test y git diff --check correctos. La ejecución preliminar de 12 se solapa y no se suma. Repetición desde frontend con Vite aislado verificado: `TF023_E2E_LOCAL=1 npx --no-install playwright test e2e/auth-coordination.spec.ts e2e/loading.spec.ts --grep 'TF-075|LOAD-14' --workers=1 --retries=0 --timeout=12000 --global-timeout=59000 --reporter=line`.
+
+**Límites y decisiones para alfa.** H1 caracterizado, no corregido (decidir revocación por familia); H2 corregido y verificado con API simulada; H3 topología HTTPS y lectura CSRF pendientes; H4 proxy, IP y réplicas pendientes; H5 política de origen y vinculación CSRF pendientes; H6 atomicidad de login pendiente; H7 proyección pública y caché pendientes; H8 caducidad absoluta, reutilización, retención y diferencias temporales sin resolver; H9 degradación y segundo 401 parcialmente caracterizados, política de compatibilidad pendiente; H10 se conserva la separación de clientes, sin ciclo nuevo observado, consolidación adicional aplazada. Sin canal no hay aviso inmediato. Un aviso tardío puede desmontar la vista y perder estado local no guardado aunque se reconfirme el mismo usuario. Las lecturas sin respuesta quedan para TF-076. No se validaron backend real, cookies de despliegue ni otros navegadores en este bloque. No se inicia el siguiente bloque.
+
+## TF-075 · Arquitectura de sesiones
+
+**18/12/2026 · Especificación aprobada por Erik; implementación no iniciada.** D1–D4 recuperadas y D5–D6 aprobadas expresamente. Sustituye las propuestas previas en estos puntos, no los resultados de los bloques 1 y 2 ni el alcance de la aprobación local del segundo. H1 sigue reproducido, H6 pendiente de implementación. Los H1–H10 son hallazgos, no hitos.
+
+### D1–D4 · Identidad y persistencia
+
+- **D1.** Logout revoca toda la familia lógica, incluidas sucesoras de rotaciones concurrentes. No afecta a sesiones independientes del mismo propietario.
+- **D2 · B.** `session_families` es la entidad estable de coordinación transaccional. Cada fila de `user_sessions` pertenece a una familia del mismo usuario.
+- **D3.** El JWT conserva `sid` como identificador de generación, no de familia. Autorizar exige comprobar propietario, generación vigente y familia no revocada; una familia activa no rehabilita una generación invalidada.
+- **D4 · M2.** Invalidar de forma controlada las sesiones preexistentes y exigir nueva autenticación sin alterar usuarios ni datos deportivos. Autorización limitada a futuras pruebas en PostgreSQL desechable verificado; nunca Neon, producción ni desarrollo compartido. No ejecutar en este bloque.
+
+**Esquema objetivo (no aplicado).**
+
+| Tabla | Definición y garantías |
+|---|---|
+| `session_families` | `id UUID PRIMARY KEY`, `user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE`, `created_at TIMESTAMPTZ NOT NULL`, `revoked_at TIMESTAMPTZ NULL`, `updated_at TIMESTAMPTZ NOT NULL`. UNIQUE (id, user_id), índice de user_id y CHECK cronológico: actualización no anterior a creación y, si existe, revocación entre ambas. |
+| `user_sessions` | Conservar columnas, FK directa a users e índices existentes. Añadir solo `family_id UUID NOT NULL` y `revocation_reason VARCHAR(16) NULL`. FOREIGN KEY (family_id, user_id) REFERENCES session_families(id, user_id), índice de family_id e índice único parcial sobre family_id WHERE revoked_at IS NULL. |
+
+La unicidad limita a una generación **no revocada**, incluso si ya caducó. No garantiza por sí sola el estado de la familia. La FK compuesta impide mezclar propietarios; las asociaciones Sequelize no sustituyen esa garantía. Sin tablas adicionales, cadenas, contadores, triggers preventivos ni `consumed_at`.
+
+### D5 · L2: elegibilidad exclusiva para cierre
+
+Reutilizar `revoked_at` como instante de invalidación. Dos CHECK independientes:
+
+- `CHECK ((revoked_at IS NULL) = (revocation_reason IS NULL))`.
+- `CHECK (revocation_reason IS NULL OR revocation_reason IN ('rotated', 'logout', 'historical'))`.
+
+Un CHECK no rechaza UNKNOWN. Las pruebas IS NULL producen booleanos definidos y evitan admitir una fecha sin motivo o viceversa. Rotación marca la saliente como `rotated`; cierre marca la generación no revocada como `logout`, sin reclasificar las rotadas; M2 distingue las históricas.
+
+Exigir CSRF válido, hash reconocido y persistido, relación generación–familia–propietario válida, identidad esperada coincidente si se aporta y vigencia original al inicio de la primera comprobación autorizada en PostgreSQL. Admitir generación vigente o consumida específicamente por rotación. Una rotada solo permite solicitar el cierre de su propia familia: nunca autenticar, renovar, leer datos privados ni reactivar. Conservar los hashes necesarios durante la elegibilidad y no romper cierres ya elegibles en espera.
+
+Fijar una sola referencia al inicio de esa consulta (por ejemplo, `statement_timestamp()`); exigir `expires_at > referencia`. El logout elegible puede terminar aunque caduque durante la espera. Refresh, en cambio, debe reevaluar la vigencia efectiva **después** de adquirir los bloqueos con tiempo actual de PostgreSQL (por ejemplo, `clock_timestamp()`), no con la hora de inicio de transacción ni una fecha JS previa al bloqueo.
+
+### D6 · HTTP-1: POST /api/auth/logout
+
+Conservar endpoint y compatibilidad frontend. 204 acepta el cierre local; solo ante una referencia reconocida y elegible garantiza familia persistentemente revocada o ya terminal. No todo 204 demuestra revocación persistente.
+
+| Caso | HTTP | Persistencia | Cookies |
+|---|---:|---|---|
+| Normal | 204 | Revocar familia y generación vigente | Eliminar |
+| Repetido autorizado | 204 | Sin cambios adicionales | Eliminar |
+| Refresh ausente | 204 | Sin revocación identificable | Eliminar |
+| Refresh desconocido | 204 | Sin revocación identificable | Eliminar |
+| Refresh previamente caducado | 204 | Sin revocación adicional | Eliminar |
+| Generación consumida elegible | 204 | Revocar familia y sucesora vigente | Eliminar |
+| Familia previamente revocada | 204 | Conservar estado terminal | Eliminar |
+| Identidad reconocida discrepante | 409 | Sin modificaciones | Conservar |
+| CSRF inválido | 403 | Sin modificaciones | Conservar |
+| Error de persistencia | 500 | Rollback cuando sea posible | Conservar |
+
+El guard CSRF precede al servicio. Si se reconoce propietario, comparar primero la identidad esperada antes de revocar o limpiar, incluso con referencias caducadas o invalidadas. No usar identificadores del cliente como recurso alternativo de revocación. Eliminar cookies solo tras confirmar la operación correspondiente. Un refresh tardío puede reinstalarlas; sus credenciales serán inutilizables si la familia fue efectivamente revocada.
+
+### Garantías transaccionales y transición
+
+Identificar por hash sin tomar primero un bloqueo de generación. Serializar refresh y logout en la familia estable; mantener el mismo orden familia → generaciones, releer bajo bloqueo y verificar pertenencia, identidad y estado. Si gana refresh, invalidar la anterior antes de insertar la sucesora y permitir que logout elegible alcance esta última. Si gana logout, revocar familia y generación no revocada atómicamente e impedir nuevas sucesoras. Nunca reactivar ni extender el cierre por user_id.
+
+**H6.** Login creará familia y generación y firmará JWT en la misma transacción. Mantener atomicidad en registro y rotación; firmar antes del commit, entregar credenciales solo tras confirmación. Ante fallo previo, revertir; ante resultado de commit desconocido, no inferir rollback ni éxito, no repetir escrituras a ciegas ni emitir o limpiar cookies. Contrastar el estado persistido antes de repetir; si no se confirma, tratar como error de persistencia. Sin ampliar TF-076.
+
+**Compatibilidad actual.** El servicio crea generaciones sin familia y revoca sin motivo; refresh filtra vigencia antes del bloqueo de fila y logout excluye revocadas sin filtrar caducidad. El middleware comprueba la generación, no la familia. Login crea la sesión fuera de la transacción de firma. La ruta, el guard, la cabecera de identidad y la limpieza posterior al servicio son reutilizables. El esquema final no admite las escrituras antiguas: Hito I aislado, no desplegable por separado ni compatible con pruebas funcionales antiguas sobre ese esquema sin adaptación posterior.
+
+### Hito I · Alcance aprobado, ejecución pendiente de autorización
+
+**A · Aislamiento aprobado.** Mantener código y esquema en la rama de trabajo y probar solo en PostgreSQL desechable verificado, sin conexiones compartidas. El modelo nuevo puede leer columnas inexistentes en el esquema anterior. El backend antiguo no proporciona familia en registro, login y refresh ni motivo al revocar en refresh y logout. No debilitar restricciones para mantenerlo operativo.
+
+**C · Transición aprobada.** Solo dentro de la migración transaccional se permite `family_id` nullable durante M2. Verificar vínculos y propiedad antes de imponer NOT NULL definitivo y confirmar. Ninguna aplicación debe operar sobre el esquema intermedio.
+
+**D · Reversión aprobada.** Antes de retirar la estructura familiar, preservar las revocaciones y dejar invalidadas también las generaciones de familias revocadas que pudieran recuperar acceso. Revertir el esquema no restaura la validez de credenciales.
+
+**Continuidad.** Esperar autorización para iniciar la especificación ejecutable del Hito I. Su validación estructural está pendiente y no acredita compatibilidad funcional. No integrar aisladamente en develop: demostrar antes migración, reversión y regresión conjunta de registro, login, autorización, refresh, logout, concurrencia y aislamiento. Integración y despliegue requieren autorizaciones independientes. Antes de desplegar, verificar destino, recuperación y transición sin instancias incompatibles; M2 no está autorizada en Neon, producción ni desarrollo compartido.
+
+1. Revisar la migración existente sin editarla y definir modelos, asociaciones usuario–familia y familia–generaciones conservando usuario–generaciones.
+2. Crear una migración versionada con transición de datos, restricciones e índices finales. **B · M2 aprobada para validar con datos sintéticos:** una familia terminal por fila anterior, sin inferir parentesco; preservar fechas de revocación existentes, invalidar las restantes y clasificar como historical. Completar vínculos antes de exigir NOT NULL. Verificar coherencia temporal.
+3. En PostgreSQL desechable verificado, ensayar desde esquema vacío y con datos históricos sintéticos (vigentes, caducados y revocados), comprobar integridad y reversión. No modificar comportamiento de autenticación.
+4. Aceptar solo con evidencia de columnas, asociaciones, índices y restricciones; rechazos por FK cruzada, familia ausente, segunda generación no revocada, cronología y combinaciones fecha/motivo inválidas (incluido NULL), comprobando código y restricción exactos. Probar casos válidos, familias independientes, cascada de usuario, conservación de usuarios/datos deportivos e inutilización histórica. Verificar up/down/up; revertir estructura no debe resucitar sesiones. Revisar diff y documentación antes de cerrar.
+
+### Secuencia posterior propuesta, no aprobada
+
+- **II:** emisión transaccional en registro/login (H6) y autorización de ambos niveles (D3); probar fallos de firma y aislamiento.
+- **III:** rotación y logout coordinados (H1, D5–D6), contrato OpenAPI y concurrencia real en ambos órdenes, caducidad durante espera, cookies tardías y commit incierto. II y III no son entregas desplegables por separado del esquema.
+- **IV:** integración real y regresión de H2, H9 y H10; acordar compatibilidad y degradación. Conservar clientes separados.
+- **V:** resolver con Erik H3–H5 (HTTPS, CSRF, origen, proxy, IP y réplicas), revisar H7 (proyección y caché) y delimitar H8 (caducidad absoluta, reutilización, retención y diferencias temporales) antes de evaluar la Alpha. No implica despliegue.

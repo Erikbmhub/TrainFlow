@@ -50,8 +50,12 @@ export const getCurrentUser = async (): Promise<CurrentUserResponse> => {
 //
 // Esta consulta podrá utilizarse dentro de un
 // bloqueo compartido sin solicitar otro bloqueo.
-export const getCurrentUserDirect = async (): Promise<CurrentUserResponse> => {
-  const response = await authApi.get<CurrentUserResponse>("/auth/me");
+export const getCurrentUserDirect = async (
+  expectedUserId?: string,
+): Promise<CurrentUserResponse> => {
+  const response = await authApi.get<CurrentUserResponse>("/auth/me", {
+    headers: expectedUserId ? { "x-expected-user-id": expectedUserId } : {},
+  });
 
   return response.data;
 };
