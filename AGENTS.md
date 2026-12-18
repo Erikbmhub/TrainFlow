@@ -1,6 +1,6 @@
 # TrainFlow — Directrices de IA y estrategia de producto
 
-**Versión:** 1.31 · **Fecha:** 18/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
+**Versión:** 1.32 · **Fecha:** 18/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
 
 Documento operativo para cualquier asistente de programación. Guardar como `AGENTS.md` en la raíz del repositorio. Leer junto con `docs/SDD.md`, que contiene la especificación técnica y el estado histórico. El README describe el uso y las funcionalidades disponibles. Este archivo establece cómo decidir, priorizar y ejecutar; no sustituye al código ni acredita funciones no implementadas.
 
@@ -307,3 +307,9 @@ Cerrar la familia, no todas las sesiones del usuario; conservar `sid` por genera
 Verificar dónde se guardan los contadores y empezar limpios por grupo independiente. Con Express embebido usar procesos Node separados por archivo. Para un backend de pruebas propio automatizar parada y nuevo arranque entre grupos que necesiten aislamiento. Exigir antes GET /api/health (200, status ok) y verificar por separado el destino PostgreSQL. Mantener proceso y estado durante cada prueba de límites, concurrencia o continuidad. Nunca reiniciar para ocultar fallos, relajar controles, intervenir en procesos ajenos, personales, compartidos, Neon o producción ni reiniciar o eliminar bases reales.
 
 **TF-075 · 18/12/2026.** Los seis 429 de preparación por compartir MemoryStore se resolvieron separando las carreras de autenticación. Integración 92/92 dos veces; 552/552 únicas. H1 reproducido, no corregido. Cambios locales sin commit sobre `0e62649`. Esperar autorización para Hito I. Ver [protocolo y evidencia](docs/SDD.md#tf-075--aislamiento-de-integración-y-protocolo-permanente).
+
+## TF-075 · Hito I estructural
+
+**18/12/2026 · Implementado y validado localmente sobre `add0a2c`, pendiente de aceptación y commit.** Sustituye el estado «no iniciado». [SDD: persistencia y M2](docs/SDD.md#tf-075--hito-i-estructural). Migración 12 transaccional, familias y generaciones Sequelize. Solo en PostgreSQL desechable TF-023 verificado: 11/11 dos veces; backend ordinario 353/353 y tipos correctos. DOWN no restaura parentesco ni motivos; nunca debe rehabilitar sesiones. No aplicar al servidor actual ni integrar o desplegar aisladamente: faltan escrituras y autorización familiar, H1 y H6 siguen abiertos. Esperar validación de Erik; sin autorización para hitos posteriores.
+
+**Complemento del 18/12/2026.** Sustituye el recuento anterior: 12/12 estructurales dos veces y 353/353 ordinarias (365 únicas según Node). Verificados datos deportivos y SequelizeMeta con CLI aislado. Usar solo la [configuración de ensayo](backend/tests/helpers/session-family-cli.cjs) desde la suite con verifyDisposable. El registro administrativo es posterior a la transacción: ante interrupción, contrastar catálogo y metadatos antes de reintentar. Pendiente de aprobación de Erik.

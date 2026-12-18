@@ -8,6 +8,7 @@ import WorkoutExercise from "./workoutExercise.model.js";
 import ExerciseHistory from "./exercise-history.model.js";
 import User from "./user.model.js";
 import UserSession from "./user-session.model.js";
+import { SessionFamily } from "./session-family.model.ts";
 
 // RELACIÓN 1: TrainingPlan - Workout.
 
@@ -81,7 +82,17 @@ ExerciseHistory.belongsTo(WorkoutExercise, {
   onDelete: "RESTRICT",
 });
 
-// Exportamos todos los modelos.
+User.hasMany(SessionFamily, {
+  foreignKey: "user_id", as: "sessionFamilies", onDelete: "CASCADE", onUpdate: "CASCADE",
+});
+SessionFamily.belongsTo(User, {
+  foreignKey: "user_id", as: "user", onDelete: "CASCADE", onUpdate: "CASCADE",
+});
+
+// PostgreSQL impone la FK compuesta (familia, propietario), no una segunda FK simple.
+SessionFamily.hasMany(UserSession, { foreignKey: "family_id", as: "generations", constraints: false });
+UserSession.belongsTo(SessionFamily, { foreignKey: "family_id", as: "family", constraints: false });
+
 User.hasMany(UserSession, {
   foreignKey: "user_id",
   as: "sessions",
@@ -147,4 +158,5 @@ export {
   ExerciseHistory,
   User,
   UserSession,
+  SessionFamily,
 };
