@@ -7,18 +7,7 @@ import {
   startWorkout, closeWorkout, readWorkoutSession, type WorkoutSession, type PlanProgress,
 } from "../../../services/workout-session.service";
 import type { SetInput } from "../../../types/sport.types";
-
-function needsRead(error: unknown) {
-  if (!isAxiosError(error)) return true;
-  const status = error.response?.status;
-  return !status || status >= 500 || status === 408 ||
-    (status === 409 && error.response?.data?.code !== "SESSION_IDENTITY_CHANGED");
-}
-
-function message(error: unknown) {
-  if (isAxiosError(error) && error.response?.data?.message) return error.response.data.message;
-  return "No se pudo confirmar la operación.";
-}
+import { needsWorkoutRead, workoutErrorMessage } from "./useWorkoutExecution.utils";
 
 export function useWorkoutExecution(id: string) {
   const navigate = useNavigate();
@@ -153,11 +142,11 @@ export function useWorkoutExecution(id: string) {
       if (!mounted.current) return;
       const code = isAxiosError(error) ? error.response?.data?.code : undefined;
       if (code === "DAY_MISMATCH" || code === "INVALID_PLAN" || (!active && code === "PLAN_NOT_ACTIVE")) {
-        setNotice(message(error) + " Vuelve al plan para consultar el día disponible.");
-      } else if (needsRead(error)) {
+        setNotice(workoutErrorMessage(error) + " Vuelve al plan para consultar el día disponible.");
+      } else if (needsWorkoutRead(error)) {
         setBusy("Comprobando estado...");
         await reconcile(code);
-      } else setNotice(message(error));
+      } else setNotice(workoutErrorMessage(error));
     } finally {
       if (mounted.current && (!current.current || current.current.status === "active")) {
         lock.current = false;
@@ -187,7 +176,7 @@ export function useWorkoutExecution(id: string) {
       }
     } catch (error) {
       if (!mounted.current) return;
-      if (needsRead(error)) {
+      if (needsWorkoutRead(error)) {
         await reconcile();
         // Una posición ocupada por otra pestaña no confirma nuestro envío.
         if (isAxiosError(error) && error.response?.status === 409) throw error;
@@ -232,7 +221,7 @@ export function useWorkoutExecution(id: string) {
         removed = true;
       } catch (error) {
         const status = isAxiosError(error) ? error.response?.status : undefined;
-        if (!needsRead(error) && status !== 404) throw new Error(message(error), { cause: error });
+        if (!needsWorkoutRead(error) && status !== 404) throw new Error(workoutErrorMessage(error), { cause: error });
         conflict = status === 409 || status === 404;
       }
     }
@@ -279,8 +268,8 @@ export function useWorkoutExecution(id: string) {
           return;
         }
       } catch (error) {
-        if (!needsRead(error) && !(isAxiosError(error) && error.response?.status === 404))
-          throw new Error(message(error), { cause: error });
+        if (!needsWorkoutRead(error) && !(isAxiosError(error) && error.response?.status === 404))
+          throw new Error(workoutErrorMessage(error), { cause: error });
       }
       await reconcile();
       const latest = current.current;

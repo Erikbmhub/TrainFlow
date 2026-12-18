@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -8,15 +7,11 @@ import {
   PlayCircle,
   CheckCircle,
 } from "lucide-react";
-import {
-  getWorkoutById,
-  getWorkoutProgress,
-} from "../../../services/workout.service";
-import { getWorkoutReferences } from "../../../services/workout-session.service";
 import LoadingIndicator from "../../LoadingIndicator";
 import WorkoutProgress from "./WorkoutProgress/WorkoutProgress";
 import { useAuth } from "../../../hooks/useAuth";
 import { useWorkoutExecution } from "./useWorkoutExecution";
+import { useWorkoutData } from "./useWorkoutData";
 import FinishWorkoutDialog from "./FinishWorkoutDialog";
 import Motivation from "./Motivation";
 import ExerciseNotes from "./ExerciseNotes";
@@ -32,7 +27,6 @@ const Workout = () => {
 };
 
 const WorkoutSession = ({ id }) => {
-  const [attempt, setAttempt] = useState(0);
   const execution = useWorkoutExecution(id);
   const { session, accept, busy, pending, unresolved } = execution;
 
@@ -40,83 +34,10 @@ const WorkoutSession = ({ id }) => {
   // 2. ESTADOS DEL COMPONENTE
   // ========================================
 
-  // Almacenamos el entrenamiento completo.
-  const [workout, setWorkout] = useState(null);
-
-  // Controlamos el estado de carga.
-  const [loading, setLoading] = useState(true);
-
-  // Almacenamos los posibles errores.
-  const [error, setError] = useState(null);
-
-  const [references, setReferences] = useState(null);
-  const [referenceError, setReferenceError] = useState(false);
-  const [referenceAttempt, setReferenceAttempt] = useState(0);
-
-  // La consulta histórica es independiente de los cambios en la ejecución activa.
-  useEffect(() => {
-    let ignore = false;
-    queueMicrotask(async () => {
-      if (ignore) return;
-      try {
-        const data = await getWorkoutReferences(id);
-        if (!ignore) setReferences(data);
-      } catch {
-        if (!ignore) setReferenceError(true);
-      }
-    });
-    return () => { ignore = true; };
-  }, [id, referenceAttempt]);
+  const { workout, loading, error, retryWorkout, references, referenceError, retryReferences } = useWorkoutData(id, accept);
 
   const sessionUuid = session?.sessionUuid;
   const blocked = Boolean(busy || unresolved || execution.editing || !session?.canWrite);
-
-  useEffect(() => {
-    // Evitamos actualizar estados de peticiones antiguas.
-    let ignore = false;
-
-    const loadWorkout = async () => {
-      try {
-        // Recuperamos el entrenamiento y su progreso.
-        const [workoutData, progressData] = await Promise.all([
-          getWorkoutById(id),
-          getWorkoutProgress(id),
-        ]);
-
-        // Comprobamos que la consulta sigue siendo válida.
-        if (!ignore) {
-          // Almacenamos el entrenamiento programado.
-          setWorkout({ ...workoutData, prescription: progressData.prescription, prescriptionCycle: progressData.prescriptionCycle });
-
-          if (progressData.activeSession) accept(progressData.activeSession);
-          setError(null);
-        }
-      } catch (error) {
-        // Gestionamos los posibles errores.
-        if (!ignore) {
-          setWorkout(null);
-
-          setError(
-            error.response?.data?.message ||
-              "No se ha podido recuperar el entrenamiento.",
-          );
-        }
-      } finally {
-        // Finalizamos el estado de carga.
-        if (!ignore) {
-          setLoading(false);
-        }
-      }
-    };
-
-    // Ejecutamos las consultas.
-    queueMicrotask(() => { if (!ignore) loadWorkout(); });
-
-    // Limpieza del efecto.
-    return () => {
-      ignore = true;
-    };
-  }, [id, attempt, accept]);
 
   const notice = execution.notice && (
     <div className="workout__notice" role="alert">
@@ -175,11 +96,7 @@ const WorkoutSession = ({ id }) => {
           <button
             type="button"
             className="workout__retry"
-            onClick={() => {
-              setError(null);
-              setLoading(true);
-              setAttempt((previous) => previous + 1);
-            }}
+            onClick={retryWorkout}
           >
             Reintentar consulta
           </button>
@@ -254,10 +171,7 @@ const WorkoutSession = ({ id }) => {
             {referenceError ? (
               <div>
                 <p role="alert">No se pudo consultar el historial anterior.</p>
-                <button className="workout__retry" type="button" onClick={() => {
-                  setReferenceError(false);
-                  setReferenceAttempt(n => n + 1);
-                }}>Reintentar historial</button>
+                <button className="workout__retry" type="button" onClick={retryReferences}>Reintentar historial</button>
               </div>
             ) : !references && <LoadingIndicator inline size="sm" message="Consultando historial..." />}
             <div className="workout__exercises-list">
