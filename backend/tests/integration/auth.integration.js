@@ -1,117 +1,16 @@
-import { test, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import request from "supertest";
 import jwt from "jsonwebtoken";
 import express from "express";
 import { requireAuth } from "../../src/middlewares/auth.middleware.ts";
 import { requireRole } from "../../src/middlewares/authorize.middleware.ts";
 
-import { sequelize } from "../../src/config/database.js";
-
-// ========================================
-// PROTECCIÓN DEL ENTORNO
-// ========================================
-
-const DEVELOPMENT_HOST =
-  "ep-noisy-butterfly-bgapsdet.c-9.eu-central-1.aws.neon.tech";
-
-const databaseUrl = new URL(process.env.DATABASE_URL);
-
-if (process.env.TF023_DISPOSABLE) {
-  const { verifyDisposable } = await import("../helpers/disposable.js");
-  await verifyDisposable(sequelize);
-} else if (
-  databaseUrl.hostname !== DEVELOPMENT_HOST ||
-  process.env.NODE_ENV === "production"
-) {
-  throw new Error(
-    "Operación bloqueada: los tests solo pueden ejecutarse en development.",
-  );
-}
-
-process.env.NODE_ENV = "test";
-
-const { default: app } = await import("../../src/app.js");
-
-const { User, UserSession } = await import("../../src/models/associations.js");
-
-const { hashPassword, getJwtSecret, AUTH_COOKIE_NAME, REFRESH_COOKIE_NAME } =
-  await import("../../src/services/auth.service.js");
-
-const { CSRF_COOKIE_NAME } =
-  await import("../../src/middlewares/csrf.middleware.js");
-
-// ========================================
-// USUARIOS TEMPORALES
-// ========================================
-
-const TEST_PASSWORD = "Prueba2026!";
-
-async function withTestUser(callback) {
-  const uniqueId = randomUUID().replace(/-/g, "").slice(0, 8);
-
-  const user = await User.create({
-    username: `Tst${uniqueId}`,
-    email: `test-${uniqueId}@example.com`,
-    password_hash: await hashPassword(TEST_PASSWORD),
-    role: "user",
-    subscription_type: "free",
-    is_active: true,
-  });
-
-  try {
-    await callback(user);
-  } finally {
-    // Eliminamos exclusivamente los datos del usuario de prueba.
-    await UserSession.destroy({
-      where: { user_id: user.id },
-    });
-
-    await User.destroy({
-      where: { id: user.id },
-    });
-  }
-}
-
-// ========================================
-// GESTIÓN DE COOKIES
-// ========================================
-
-function getCookie(response, name) {
-  const cookies = response.headers["set-cookie"] ?? [];
-
-  const cookie = cookies.find((value) => value.startsWith(`${name}=`));
-
-  assert.ok(cookie, `No se recibió la cookie ${name}`);
-
-  return cookie.split(";")[0];
-}
-
-function getCookieValue(cookie) {
-  return decodeURIComponent(cookie.slice(cookie.indexOf("=") + 1));
-}
-
-async function loginUser(user) {
-  const response = await request(app).post("/api/auth/login").send({
-    identifier: user.username,
-    password: TEST_PASSWORD,
-  });
-
-  assert.equal(response.status, 200);
-
-  const access = getCookie(response, AUTH_COOKIE_NAME);
-  const refresh = getCookie(response, REFRESH_COOKIE_NAME);
-  const csrf = getCookie(response, CSRF_COOKIE_NAME);
-
-  return {
-    access,
-    refresh,
-    csrf,
-    csrfToken: getCookieValue(csrf),
-    cookies: [access, refresh, csrf].join("; "),
-  };
-}
+import {
+  app, UserSession, AUTH_COOKIE_NAME, REFRESH_COOKIE_NAME, CSRF_COOKIE_NAME,
+  withTestUser, loginUser, getCookie, getCookieValue,
+  User, TEST_PASSWORD, getJwtSecret,
+} from "../helpers/auth.helpers.js";
 
 // ========================================
 // AUTENTICACIÓN REAL
@@ -194,13 +93,6 @@ test("Logout revoca la sesión e impide reutilizar el JWT anterior", async () =>
   });
 });
 
-// ========================================
-// CIERRE DE CONEXIONES
-// ========================================
-
-after(async () => {
-  await sequelize.close();
-});
 // ========================================
 // RENOVACIÓN DE SESIONES
 // ========================================
@@ -333,96 +225,6 @@ test("Solo una renovación simultánea del mismo refresh token tiene éxito", as
     assert.equal(totalSessions, 2);
   });
 });
-const raceCases = [
-  { first: "refresh", second: "refresh", statuses: [200, 401] },
-  { first: "refresh", second: "logout", statuses: [200, 204] },
-  { first: "logout", second: "refresh", statuses: [204, 401] },
-];
-
-function barrier() {
-  let release;
-  const wait = new Promise((resolve) => { release = resolve; });
-  return { wait, release };
-}
-
-for (const { first, second, statuses } of raceCases) {
-  test(`TF-075: ${first} gana el bloqueo frente a ${second}`, {
-    skip: !process.env.TF023_DISPOSABLE && "Solo PostgreSQL desechable verificado",
-    timeout: 15000,
-  }, async () => {
-    await withTestUser(async (user) => {
-      const original = await loginUser(user);
-      const independent = await loginUser(user);
-      const sessionId = (access) => jwt.decode(getCookieValue(access)).sid;
-      const originalId = sessionId(original.access);
-      const independentId = sessionId(independent.access);
-      const mutate = (operation, credentials) => request(app)
-        .post(`/api/auth/${operation}`)
-        .set("Cookie", credentials.cookies)
-        .set("x-csrf-token", credentials.csrfToken)
-        .set("x-expected-user-id", user.id)
-        .timeout(8000);
-      const readIdentity = (access) => request(app).get("/api/auth/me").set("Cookie", access);
-
-      const locked = barrier();
-      const secondStarted = barrier();
-      const finishFirst = barrier();
-      let queries = 0;
-      const hook = "tf075-ordered-session-race";
-      UserSession.addHook("beforeFind", hook, (options) => {
-        if (options.lock && ++queries === 2) secondStarted.release();
-      });
-      UserSession.addHook("afterFind", hook, async (row, options) => {
-        if (!options.lock || queries !== 1 || row?.id !== originalId) return;
-        locked.release();
-        await finishFirst.wait;
-      });
-
-      let winner;
-      let loser;
-      let responses;
-      try {
-        winner = mutate(first, original).then((response) => response);
-        await Promise.race([locked.wait, winner.then(() => assert.fail("La primera operación no tomó el bloqueo"))]);
-        loser = mutate(second, original).then((response) => response);
-        await Promise.race([secondStarted.wait, loser.then(() => assert.fail("La segunda operación no intentó bloquear"))]);
-        finishFirst.release();
-        responses = await Promise.all([winner, loser]);
-      } finally {
-        finishFirst.release();
-        await Promise.allSettled([winner, loser]);
-        UserSession.removeHook("beforeFind", hook);
-        UserSession.removeHook("afterFind", hook);
-      }
-
-      assert.deepEqual(responses.map(({ status }) => status), statuses);
-      const rows = await UserSession.findAll({ where: { user_id: user.id } });
-      assert.ok(rows.find(({ id }) => id === originalId)?.revoked_at instanceof Date);
-      assert.equal(rows.find(({ id }) => id === independentId)?.revoked_at, null);
-      assert.equal((await readIdentity(original.access)).status, 401);
-      assert.equal((await readIdentity(independent.access)).status, 200);
-      assert.equal((await mutate("refresh", original)).status, 401);
-
-      if (first === "logout") {
-        assert.deepEqual(rows.map(({ id }) => id).sort(), [originalId, independentId].sort());
-        return;
-      }
-
-      // Si logout llegó segundo, su 204 no revoca la sucesora.
-      const access = getCookie(responses[0], AUTH_COOKIE_NAME);
-      const refresh = getCookie(responses[0], REFRESH_COOKIE_NAME);
-      const csrf = getCookie(responses[0], CSRF_COOKIE_NAME);
-      const nextId = sessionId(access);
-      assert.deepEqual(rows.map(({ id }) => id).sort(), [originalId, independentId, nextId].sort());
-      assert.equal(rows.find(({ id }) => id === nextId)?.revoked_at, null);
-      assert.equal((await readIdentity(access)).status, 200);
-      assert.equal((await mutate("refresh", {
-        cookies: [access, refresh, csrf].join("; "),
-        csrfToken: getCookieValue(csrf),
-      })).status, 200);
-    });
-  });
-}
 
 // ========================================
 // CADUCIDAD DE SESIONES

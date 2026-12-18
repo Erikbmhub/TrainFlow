@@ -1,6 +1,6 @@
 # TrainFlow — Especificación maestra de desarrollo (SDD)
 
-**Versión:** 1.23.0 · **Fecha de corte:** 18/12/2026 · **Responsable:** Erik Buitrago Martín
+**Versión:** 1.24.0 · **Fecha de corte:** 18/12/2026 · **Responsable:** Erik Buitrago Martín
 
 > Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar, comprobar mediante criterios de aceptación y mantener las decisiones versionadas. El código, las migraciones, los tests y el estado real de Git prevalecen sobre cualquier descripción desactualizada. Este documento no contiene credenciales.
 
@@ -474,7 +474,7 @@ La lista registra trabajo pendiente de especificación y autorización. No fija 
 
 ## 14. Punto de continuidad (actualizar por hito)
 
-**Estado vigente · 18/12/2026.** TF-075 en `feature/TF-075-auditoria-autenticacion`, base `ee8b75c`. Bloque 1 caracterizado; Bloque 2 local aprobado formalmente por Erik; TF-075 en curso, sin integrar. Estrategias A–D aprobadas. [D1–D6 aprobadas](#tf-075--arquitectura-de-sesiones). Hito I no iniciado: esperar autorización expresa. Hitos posteriores solo propuestos.
+**Estado vigente · 18/12/2026.** TF-075 en `feature/TF-075-auditoria-autenticacion`, base `ee8b75c`. Sobre `0e62649`: [aislamiento validado](#tf-075--aislamiento-de-integración-y-protocolo-permanente), pendiente de commit. Bloque 1 caracterizado; Bloque 2 local aprobado formalmente por Erik; TF-075 en curso, sin integrar. Estrategias A–D aprobadas. [D1–D6 aprobadas](#tf-075--arquitectura-de-sesiones). Hito I no iniciado: esperar autorización expresa. Hitos posteriores solo propuestos.
 
 **Estado histórico · 17/12/2026.** TF-070 está cerrada e integrada mediante PR #39, commit de merge `6de60e7`. La rama activa es `feature/TF-071-contratos-typescript`. El Bloque 1 de TF-071 consolidó DTOs locales de backend y frontend, validaciones runtime justificadas y pruebas de contrato. El Bloque 2 tipó progresivamente `plan.service`, `workout.service` y consolidó `workout-session.service`. El Bloque 3 tipó los controladores backend y completó la migración UUID de las fixtures E2E deportivas.
 
@@ -1339,3 +1339,20 @@ Identificar por hash sin tomar primero un bloqueo de generación. Serializar ref
 - **III:** rotación y logout coordinados (H1, D5–D6), contrato OpenAPI y concurrencia real en ambos órdenes, caducidad durante espera, cookies tardías y commit incierto. II y III no son entregas desplegables por separado del esquema.
 - **IV:** integración real y regresión de H2, H9 y H10; acordar compatibilidad y degradación. Conservar clientes separados.
 - **V:** resolver con Erik H3–H5 (HTTPS, CSRF, origen, proxy, IP y réplicas), revisar H7 (proyección y caché) y delimitar H8 (caducidad absoluta, reutilización, retención y diferencias temporales) antes de evaluar la Alpha. No implica despliegue.
+
+## TF-075 · Aislamiento de integración y protocolo permanente
+
+**Incidencia y causa.** En `0e62649`, 546/552 en conjunto: seis preparaciones de login recibieron 429; los 12 casos originales pasaron aparte. Las tres caracterizaciones consumían seis logins en el mismo proceso que los diez de la suite original. El limitador de login de Express no configura almacén externo: `express-rate-limit` crea un `MemoryStore` por instancia (10 peticiones por IP en 15 minutos). Limpiar datos PostgreSQL no reinicia ese contador.
+
+**Corrección local.** Extraer las tres carreras sin cambiar expectativas a [auth-concurrency.integration.js](../backend/tests/integration/auth-concurrency.integration.js); los doce casos originales permanecen en [auth.integration.js](../backend/tests/integration/auth.integration.js). [auth.helpers.js](../backend/tests/helpers/auth.helpers.js) comparte guardas, fixtures, cookies, login, salud previa y cierre de conexión, no el estado entre procesos. Para repetir H1 usar el archivo nuevo en lugar de la ruta histórica del Bloque 1. Desde backend, `npm run test:integration` sigue descubriendo todos los archivos sin filtros. En Node 24.21.0 el aislamiento predeterminado es por proceso; `--test-concurrency=1` solo serializa archivos, no las peticiones concurrentes dentro de cada caso.
+
+**Protocolo reutilizable para cualquier tarjeta.**
+
+1. Identificar dónde vive el estado (proceso, almacén externo, datos, navegador). Empezar cada grupo independiente con contadores limpios. Para Express en memoria, separar archivos con aislamiento de proceso; no usar `--test-isolation=none`. Si cambia el almacén, verificar aislamiento propio: reiniciar Node no limpia un almacén externo.
+2. Para servidor independiente, automatizar en el ejecutor el arranque y cierre del proceso propio, detenerlo y arrancarlo limpio entre grupos independientes que lo requieran. Fallar si el puerto está ocupado por terceros. No tocar servidores personales, compartidos, Neon, producción ni procesos ajenos. Nunca reiniciar ni eliminar bases reales.
+3. Antes de probar, exigir `GET /api/health` con 200 y `status: ok`; no sustituye la verificación de destino. Para PostgreSQL desechable exigir TF-023 y `verifyDisposable` antes de escribir, datos sintéticos y retirada exclusiva de recursos propios.
+4. Mantener el mismo proceso y estado durante cada escenario de límites, concurrencia o continuidad. No relajar protecciones, filtrar casos, esperar a que caduque la cuota, reintentar ni reiniciar para ocultar fallos. Registrar fallos y separar diagnósticos y repeticiones del inventario único.
+
+**Validación local · 18/12/2026.** Dos ejecuciones consecutivas sin filtros en bases nuevas verificadas: 92/92 (46,17 s) y 92/92 (41,92 s), cada una con 12 originales, 3 carreras, dos controles de salud correctos y sin 429 de login. Comprobación independiente en un solo proceso: diez login con cuerpo vacío devuelven 400 y el undécimo 429 (10/15 min). H1 sigue caracterizado: refresh seguido de logout 200/204 deja sucesora activa.
+
+**Inventario único: 552/552**, sin fallos ni omisiones. Backend 353, integración 92, sesiones 7, motor 5, unitarias frontend 13, contratos 4, coordinación 14, cargas 19, entrenamiento 36 y autenticación real 9 (53,2 s). Segunda integración y comprobaciones auxiliares no sumadas. Typecheck de ambos proyectos y spec de coordinación, lint frontend y build de prueba correctos; advertencia de chunks >500 kB. Chrome headless, API deportiva simulada en navegador, integración deportiva real en PostgreSQL. Cinco bases TF-023 locales, contenedor retirado. Sin cambios productivos. Hito I no iniciado.

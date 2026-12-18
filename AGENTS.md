@@ -1,6 +1,6 @@
 # TrainFlow — Directrices de IA y estrategia de producto
 
-**Versión:** 1.30 · **Fecha:** 18/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
+**Versión:** 1.31 · **Fecha:** 18/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
 
 Documento operativo para cualquier asistente de programación. Guardar como `AGENTS.md` en la raíz del repositorio. Leer junto con `docs/SDD.md`, que contiene la especificación técnica y el estado histórico. El README describe el uso y las funcionalidades disponibles. Este archivo establece cómo decidir, priorizar y ejecutar; no sustituye al código ni acredita funciones no implementadas.
 
@@ -301,3 +301,9 @@ Erik y ChatGPT realizan la implementación funcional. Codex consolida documentac
 Cerrar la familia, no todas las sesiones del usuario; conservar `sid` por generación y verificar ambos niveles. M2 solo en PostgreSQL desechable verificado. L2 permite a una generación rotada elegible únicamente cerrar su familia; HTTP-1 no convierte todo 204 en prueba de revocación. Serializar por familia y firmar antes del commit.
 
 **TF-075 en curso · Hito I no iniciado.** Erik aprueba A–D: aislamiento en rama y PostgreSQL desechable verificado, M2 con una familia terminal por generación histórica sintética, nulabilidad de `family_id` solo dentro de la migración transaccional y reversión sin reactivación. No integrar en develop ni desplegar el hito aislado; demostrar primero compatibilidad funcional conjunta. Esperar autorización expresa. Solo persistencia, asociaciones, M2 e integridad/reversión aisladas. No aplicar el esquema al servidor actual: sus escrituras aún no cumplen las restricciones. Sin Neon, desarrollo compartido ni producción. Hitos posteriores propuestos, no aprobados; TF-076 separada.
+
+## Protocolo permanente de aislamiento entre pruebas
+
+Verificar dónde se guardan los contadores y empezar limpios por grupo independiente. Con Express embebido usar procesos Node separados por archivo. Para un backend de pruebas propio automatizar parada y nuevo arranque entre grupos que necesiten aislamiento. Exigir antes GET /api/health (200, status ok) y verificar por separado el destino PostgreSQL. Mantener proceso y estado durante cada prueba de límites, concurrencia o continuidad. Nunca reiniciar para ocultar fallos, relajar controles, intervenir en procesos ajenos, personales, compartidos, Neon o producción ni reiniciar o eliminar bases reales.
+
+**TF-075 · 18/12/2026.** Los seis 429 de preparación por compartir MemoryStore se resolvieron separando las carreras de autenticación. Integración 92/92 dos veces; 552/552 únicas. H1 reproducido, no corregido. Cambios locales sin commit sobre `0e62649`. Esperar autorización para Hito I. Ver [protocolo y evidencia](docs/SDD.md#tf-075--aislamiento-de-integración-y-protocolo-permanente).
