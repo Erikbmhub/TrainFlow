@@ -213,8 +213,8 @@ const OTHER_USER_ID =
 const TEST_SESSION_ID =
   "8a34c3bc-7c21-4c98-a4e1-1f93cb08c2d7";
 
-async function mockSessionOperations(t) {
-  const { User, UserSession } =
+async function mockSessionOperations(t, operation) {
+  const { User, UserSession, SessionFamily } =
     await import("../src/models/associations.js");
 
   const transaction = {
@@ -224,20 +224,24 @@ async function mockSessionOperations(t) {
   const transactionMock = t.mock.method(
     sequelize,
     "transaction",
-    async (callback) => callback(transaction),
+    async (...args) => args.at(-1)(transaction),
   );
 
   const session = {
     id: TEST_SESSION_ID,
     user_id: SESSION_OWNER_ID,
+    family_id: randomUUID(),
     update: async () => {},
   };
 
-  const updateMock = t.mock.method(
-    session,
-    "update",
-    async () => {},
-  );
+  const updateMock = operation === "refresh"
+    ? t.mock.method(UserSession, "update", async () => [1])
+    : t.mock.method(session, "update", async () => {});
+  if (operation === "refresh") {
+    t.mock.method(SessionFamily, "findOne", async () => ({
+      id: session.family_id, user_id: session.user_id, revoked_at: null,
+    }));
+  }
 
   const user = {
     id: SESSION_OWNER_ID,
@@ -296,7 +300,7 @@ function sessionRequest(endpoint, expectedUserId) {
 
 // 1. Refresh con identidad incorrecta.
 test("Refresh rechaza la identidad de otra cuenta sin rotar la sesión", async (t) => {
-  const mocks = await mockSessionOperations(t);
+  const mocks = await mockSessionOperations(t, "refresh");
 
   const response = await sessionRequest(
     "/api/auth/refresh",
@@ -332,7 +336,7 @@ test("Logout rechaza la identidad de otra cuenta sin revocar la sesión", async 
 
 // 3. Refresh con identidad correcta.
 test("Refresh permite renovar la sesión del usuario esperado", async (t) => {
-  const mocks = await mockSessionOperations(t);
+  const mocks = await mockSessionOperations(t, "refresh");
 
   const response = await sessionRequest(
     "/api/auth/refresh",
@@ -343,6 +347,31 @@ test("Refresh permite renovar la sesión del usuario esperado", async (t) => {
   assert.equal(response.body.user.id, SESSION_OWNER_ID);
   assert.equal(response.headers["set-cookie"].length, 3);
 
+  assert.equal(mocks.transactionMock.mock.callCount(), 1);
+  assert.equal(mocks.updateMock.mock.callCount(), 1);
+  assert.equal(mocks.createMock.mock.callCount(), 1);
+});
+
+test("Refresh caducado al consumir devuelve 401 sin cookies ni sucesora", async (t) => {
+  const mocks = await mockSessionOperations(t, "refresh");
+  mocks.updateMock.mock.mockImplementation(async () => [0]);
+  const response = await sessionRequest("/api/auth/refresh", SESSION_OWNER_ID);
+  assert.equal(response.status, 401);
+  assert.equal(response.headers["set-cookie"], undefined);
+  assert.equal(mocks.updateMock.mock.callCount(), 1);
+  assert.equal(mocks.createMock.mock.callCount(), 0);
+});
+
+test("Refresh con confirmación incierta devuelve 500 sin cookies ni reintento", async (t) => {
+  const mocks = await mockSessionOperations(t, "refresh");
+  mocks.transactionMock.mock.mockImplementation(async (_, callback) => {
+    await callback({ LOCK: { UPDATE: "UPDATE" } });
+    throw new Error("Confirmación perdida");
+  });
+  const response = await sessionRequest("/api/auth/refresh", SESSION_OWNER_ID);
+  assert.equal(response.status, 500);
+  assert.equal(response.headers["set-cookie"], undefined);
+  assert.deepEqual(Object.keys(response.body), ["message"]);
   assert.equal(mocks.transactionMock.mock.callCount(), 1);
   assert.equal(mocks.updateMock.mock.callCount(), 1);
   assert.equal(mocks.createMock.mock.callCount(), 1);

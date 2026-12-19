@@ -2,14 +2,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
 import argon2 from "argon2";
-import { col, fn, where } from "sequelize";
+import { col, fn, where, Op } from "sequelize";
 import { createHash, randomUUID } from "node:crypto";
 import { LOCAL_TEST_DATABASE_URL } from "./helpers/test-database-urls.js";
 
 process.env.DATABASE_URL = LOCAL_TEST_DATABASE_URL;
 process.env.JWT_SECRET = "test-secret-with-at-least-32-characters";
 
-const { createAccessToken, hashPassword, login, register, verifyPassword } =
+const { createAccessToken, hashPassword, login, register, rotateSession, verifyPassword } =
   await import("../src/services/auth.service.js");
 const { sequelize } = await import("../src/config/database.js");
 const { User, SessionFamily, UserSession } = await import("../src/models/associations.js");
@@ -293,5 +293,205 @@ for (const failure of ["family", "generation", "sign", "commit"]) {
     const { steps, error } = mockLogin(t, { failure });
     await assert.rejects(login(credentials), (reason) => reason === error);
     assert.deepEqual(steps, loginOrder.slice(0, loginOrder.indexOf(failure) + 1));
+  });
+}
+
+// Simulación de consultas, no de la exclusión mutua ni del rollback de PostgreSQL.
+function mockRotation(t, { fail, confirm, afterWait } = {}) {
+  const tx = { LOCK: { UPDATE: "UPDATE" } };
+  const owner = User.build({ id: randomUUID(), username: "Fit", role: "user", is_active: true });
+  const family = { id: randomUUID(), user_id: owner.id, revoked_at: null };
+  const token = randomUUID();
+  const hash = (value) => createHash("sha256").update(value).digest("hex");
+  const original = {
+    id: randomUUID(), family_id: family.id, user_id: owner.id,
+    token_hash: hash(token), revoked_at: null, expires_at: 101,
+  };
+  const independent = { ...original, id: randomUUID(), family_id: randomUUID(), token_hash: hash(randomUUID()) };
+  const rows = [original, independent];
+  const steps = [];
+  const failure = new Error("Fallo de rotación simulado");
+  const clock = { now: 100 };
+  function step(name) {
+    steps.push(name);
+    if (fail === name) throw failure;
+  }
+  function matches(row, criteria) {
+    return Object.entries(criteria).every(([key, value]) => row[key] === value);
+  }
+  t.mock.method(sequelize, "transaction", async (options, callback) => {
+    assert.equal(options.isolationLevel, "READ COMMITTED");
+    step("begin");
+    const result = await callback(tx);
+    step("commit");
+    await confirm?.();
+    return result;
+  });
+  t.mock.method(SessionFamily, "create", () => assert.fail("Familia nueva"));
+  t.mock.method(SessionFamily, "findOne", async (options) => {
+    assert.equal(options.transaction, tx);
+    assert.equal(options.lock, tx.LOCK.UPDATE);
+    assert.deepEqual(options.where, { id: family.id, user_id: owner.id });
+    step("family");
+    afterWait?.({ family, original, clock });
+    return matches(family, options.where) ? family : null;
+  });
+  t.mock.method(UserSession, "findOne", async (options) => {
+    assert.equal(options.transaction, tx);
+    if (!options.lock) {
+      step("lookup");
+      assert.deepEqual(Object.keys(options.where), ["token_hash"]);
+      const row = rows.find((item) => matches(item, options.where));
+      return row && { id: row.id, family_id: row.family_id, user_id: row.user_id };
+    }
+    step("generation");
+    assert.equal(options.lock, tx.LOCK.UPDATE);
+    assert.deepEqual(Object.keys(options.where).sort(),
+      ["family_id", "id", "revoked_at", "token_hash", "user_id"]);
+    return rows.find((row) => matches(row, options.where));
+  });
+  t.mock.method(User, "findByPk", async (id, options) => {
+    assert.equal(options.transaction, tx);
+    assert.equal(id, owner.id);
+    step("user");
+    return owner;
+  });
+  t.mock.method(UserSession, "update", async (values, options) => {
+    assert.equal(options.transaction, tx);
+    assert.deepEqual(values, { revoked_at: fn("clock_timestamp"), revocation_reason: "rotated" });
+    const { expires_at, ...criteria } = options.where;
+    assert.deepEqual(expires_at, { [Op.gt]: fn("clock_timestamp") });
+    assert.equal(criteria.revoked_at, null);
+    step("consume");
+    const row = rows.find((item) => matches(item, criteria));
+    if (!row || row.expires_at <= clock.now) return [0];
+    Object.assign(row, values, { revoked_at: clock.now });
+    return [1];
+  });
+  t.mock.method(UserSession, "create", async (values, options) => {
+    assert.equal(options.transaction, tx);
+    assert.equal(values.family_id, family.id);
+    assert.equal(values.user_id, owner.id);
+    assert.ok(!rows.some((row) => row.family_id === family.id && row.revoked_at === null));
+    step("insert");
+    const next = { ...values, id: randomUUID(), revoked_at: null };
+    rows.push(next);
+    return next;
+  });
+  const sign = jwt.sign;
+  t.mock.method(jwt, "sign", (...args) => {
+    step("sign");
+    return sign(...args);
+  });
+  return { token, owner, family, original, rows, steps, clock, failure, hash };
+}
+
+const rotationOrder = ["begin", "lookup", "family", "generation", "user", "consume", "insert", "sign", "commit"];
+
+test("refresh conserva familia, propietario, hash histórico y firma solo la sucesora", async (t) => {
+  const { token, owner, family, original, rows, steps, hash } = mockRotation(t);
+  const independent = { ...rows[1] };
+  const result = await rotateSession(token, {}, owner.id);
+  assert.deepEqual(steps, rotationOrder);
+  assert.equal(rows.length, 3);
+  assert.deepEqual(rows[1], independent);
+  assert.equal(family.revoked_at, null);
+  assert.equal(original.revocation_reason, "rotated");
+  assert.equal(original.revoked_at, 100);
+  assert.equal(original.token_hash, hash(token));
+  assert.notEqual(result.sessionId, original.id);
+  assert.equal(result.sessionId, rows[2].id);
+  assert.equal(rows[2].token_hash, hash(result.refreshToken));
+  const payload = jwt.verify(result.accessToken, process.env.JWT_SECRET);
+  assert.equal(payload.sid, rows[2].id);
+  assert.equal(payload.sub, owner.id);
+  assert.equal(result.user.id, owner.id);
+});
+
+test("tres rotaciones conservan la familia y rechazan cada token consumido", async (t) => {
+  const { token, family, rows } = mockRotation(t);
+  let current = token;
+  for (let i = 0; i < 3; i++) {
+    const next = await rotateSession(current);
+    await assert.rejects(rotateSession(current), { code: "INVALID_SESSION" });
+    current = next.refreshToken;
+  }
+  const generations = rows.filter((row) => row.family_id === family.id);
+  assert.equal(new Set(generations.map((row) => row.id)).size, 4);
+  assert.deepEqual(generations.map((row) => row.revocation_reason ?? null),
+    ["rotated", "rotated", "rotated", null]);
+});
+
+for (const [name, change] of [
+  ["familia revocada", ({ family }) => { family.revoked_at = 99; }],
+  ["propietario familiar cambiado", ({ family }) => { family.user_id = randomUUID(); }],
+  ["generación consumida", ({ original }) => { original.revoked_at = 99; }],
+  ["hash cambiado", ({ original }) => { original.token_hash = "otro"; }],
+  ["otra familia", ({ original }) => { original.family_id = randomUUID(); }],
+  ["otro propietario", ({ original }) => { original.user_id = randomUUID(); }],
+  ["otra generación", ({ original }) => { original.id = randomUUID(); }],
+  ["caducidad durante la espera", ({ clock }) => { clock.now = 102; }],
+  ["igualdad exacta con expires_at", ({ clock }) => { clock.now = 101; }],
+]) {
+  test("refresh revalida tras esperar: " + name, async (t) => {
+    const { token, steps, rows } = mockRotation(t, { afterWait: change });
+    await assert.rejects(rotateSession(token), { code: "INVALID_SESSION" });
+    assert.equal(rows.length, 2);
+    assert.ok(!steps.includes("commit"));
+    assert.ok(!steps.includes("insert"));
+    assert.equal(rows[0].revocation_reason, undefined);
+  });
+}
+
+for (const name of ["caducada", "inactivo", "identidad distinta", "desconocido", "ausente"]) {
+  test("refresh sin sucesora: " + name, async (t) => {
+    const { token, owner, original, steps } = mockRotation(t);
+    if (name === "caducada") original.expires_at = 99;
+    if (name === "inactivo") owner.is_active = false;
+    const mismatch = name === "identidad distinta";
+    const input = name === "ausente" ? undefined : name === "desconocido" ? randomUUID() : token;
+    await assert.rejects(rotateSession(input, {}, mismatch ? randomUUID() : owner.id), {
+      code: mismatch ? "SESSION_IDENTITY_CHANGED" : "INVALID_SESSION",
+    });
+    assert.equal(original.revoked_at, null);
+    assert.ok(!steps.includes("insert"));
+    assert.ok(!steps.includes("commit"));
+  });
+}
+
+for (const fail of ["consume", "insert", "sign", "commit"]) {
+  test("refresh propaga el fallo sin entregar ni reintentar: " + fail, async (t) => {
+    const { token, failure, steps } = mockRotation(t, { fail });
+    await assert.rejects(rotateSession(token), (error) => error === failure);
+    assert.deepEqual(steps, rotationOrder.slice(0, rotationOrder.indexOf(fail) + 1));
+  });
+}
+
+test("refresh no entrega credenciales antes de confirmar", async (t) => {
+  const pending = Promise.withResolvers();
+  const reached = Promise.withResolvers();
+  const { token } = mockRotation(t, { confirm: () => {
+    reached.resolve();
+    return pending.promise;
+  } });
+  let delivered = false;
+  const result = rotateSession(token).then((value) => { delivered = true; return value; });
+  await Promise.race([reached.promise, result]);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(delivered, false);
+  pending.resolve();
+  assert.ok((await result).accessToken);
+});
+
+for (const missing of ["familia", "transacción"]) {
+  test("emisión inicial rechaza creación sin " + missing, async (t) => {
+    t.mock.method(sequelize, "transaction", (callback) =>
+      callback(missing === "transacción" ? undefined : {}));
+    t.mock.method(User, "create", async () => ({ id: randomUUID() }));
+    t.mock.method(SessionFamily, "create", async () =>
+      ({ id: missing === "familia" ? undefined : randomUUID() }));
+    const create = t.mock.method(UserSession, "create", () => assert.fail("Inserción sin garantías"));
+    await assert.rejects(register(registration), /requiere transacción y familia/);
+    assert.equal(create.mock.callCount(), 0);
   });
 }

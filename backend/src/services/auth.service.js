@@ -1,7 +1,7 @@
 import argon2 from "argon2";
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
-import { Op, fn, col, where } from "sequelize";
+import { Op, fn, col, where, Transaction } from "sequelize";
 import { SessionFamily, User, UserSession } from "../models/associations.js";
 import { sequelize } from "../config/database.js";
 import { ACCESS_TOKEN_TTL, accessTokenOptions, getJwtSecret } from "../config/jwt.ts";
@@ -43,15 +43,17 @@ const createAccessToken = (user, sessionId) =>
 const hashRefreshToken = (token) =>
   crypto.createHash("sha256").update(token).digest("hex");
 
-// Solo la rotación sigue sin aportar familia hasta el Hito III.
 const createSession = async (user, metadata = {}, transaction, familyId) => {
+  if (!transaction || !familyId) {
+    throw new TypeError("Crear una generación requiere transacción y familia.");
+  }
   const refreshToken = crypto.randomBytes(32).toString("base64url");
   const csrfToken = crypto.randomBytes(32).toString("base64url");
 
   const session = await UserSession.create(
     {
       user_id: user.id,
-      ...(familyId !== undefined && { family_id: familyId }),
+      family_id: familyId,
       token_hash: hashRefreshToken(refreshToken),
       expires_at: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
       user_agent: metadata.userAgent?.slice(0, 512) || null,
@@ -79,32 +81,49 @@ const issueInitialSession = async (user, metadata, transaction) => {
   };
 };
 
-// Renovamos la sesión mediante una transacción.
+function invalidSession() {
+  return Object.assign(new Error("Sesión no válida."), { code: "INVALID_SESSION" });
+}
+
+// La primera lectura solo localiza. La autorización usa filas releídas bajo bloqueo.
+async function lockRefreshGeneration(tokenHash, transaction) {
+  const ref = await UserSession.findOne({
+    attributes: ["id", "family_id", "user_id"],
+    where: { token_hash: tokenHash },
+    transaction,
+  });
+  if (!ref) throw invalidSession();
+
+  const family = await SessionFamily.findOne({
+    where: { id: ref.family_id, user_id: ref.user_id },
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+  if (!family || family.revoked_at !== null) throw invalidSession();
+
+  const session = await UserSession.findOne({
+    where: {
+      id: ref.id, token_hash: tokenHash, family_id: family.id,
+      user_id: family.user_id, revoked_at: null,
+    },
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+  if (!session) throw invalidSession();
+  return session;
+}
+
 const rotateSession = async (
   refreshToken,
   metadata = {},
   expectedUserId,
 ) => {
-  return sequelize.transaction(async (transaction) => {
-    const session = await UserSession.findOne({
-      where: {
-        token_hash: hashRefreshToken(refreshToken || ""),
-        revoked_at: null,
-        expires_at: { [Op.gt]: new Date() },
-      },
-      transaction,
-      lock: transaction.LOCK.UPDATE,
-    });
-
-    const user = session
-      ? await User.findByPk(session.user_id, { transaction })
-      : null;
-
-    if (!session || !user?.is_active) {
-      const error = new Error("Sesión no válida.");
-      error.code = "INVALID_SESSION";
-      throw error;
-    }
+  const options = { isolationLevel: Transaction.ISOLATION_LEVELS.READ_COMMITTED };
+  return sequelize.transaction(options, async (transaction) => {
+    if (!refreshToken) throw invalidSession();
+    const session = await lockRefreshGeneration(hashRefreshToken(refreshToken), transaction);
+    const user = await User.findByPk(session.user_id, { transaction });
+    if (!user?.is_active) throw invalidSession();
 
     // Comprobamos la identidad antes de modificar la sesión.
     if (
@@ -116,11 +135,20 @@ const rotateSession = async (
       throw error;
     }
 
-    // Revocamos la sesión anterior.
-    await session.update({ revoked_at: new Date() }, { transaction });
+    // La sentencia se ejecuta tras ambos bloqueos. Igualdad significa caducidad.
+    const [consumed] = await UserSession.update(
+      { revoked_at: fn("clock_timestamp"), revocation_reason: "rotated" },
+      {
+        where: {
+          id: session.id, revoked_at: null,
+          expires_at: { [Op.gt]: fn("clock_timestamp") },
+        },
+        transaction,
+      },
+    );
+    if (consumed !== 1) throw invalidSession();
 
-    // Creamos una nueva sesión.
-    const next = await createSession(user, metadata, transaction);
+    const next = await createSession(user, metadata, transaction, session.family_id);
 
     return {
       user: publicUser(user),

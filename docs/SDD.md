@@ -1414,3 +1414,53 @@ Instantáneas de filas completas JSONB como texto ordenadas por id, recuentos y 
 Umzug registra o retira la entrada después de resolver la migración. No hay transacción común demostrada; no se simuló caída entre commit y registro. Ante discrepancia detener reintentos y contrastar esquema y metadatos. Sin defecto material observado en migración o modelos.
 
 Final en dos bases independientes PostgreSQL 16 Alpine locales: 12/12 en 19,51 y 24,99 s (un caso independiente, un padre y diez subpruebas), sin omisiones; contenedor retirado. Ensayos preliminares y repeticiones no sumados. Backend ordinario 353/353, typecheck y sintaxis correctos: 365/365 únicas según Node, no una repetición de las 552 históricas. Sin validación HTTP sobre el esquema nuevo. Pendiente de aceptación y commit.
+
+### TF-075 — Registro de validación provisional del Hito III (19/12/2026)
+
+Estado: EN CURSO — NO CERTIFICADO.
+
+#### Avance implementado
+
+- Rotación transaccional de refresh con aislamiento READ COMMITTED.
+- Bloqueo de familia antes del bloqueo de generación.
+- Revalidación de generación bajo bloqueo.
+- Comprobación de caducidad mediante clock_timestamp().
+- Revocación de generación saliente con motivo rotated.
+- Emisión de generación sucesora dentro de la misma familia.
+- Firma JWT dentro de la transacción.
+- Entrega de credenciales tras confirmación transaccional.
+
+#### Evidencias de validación
+
+- Pruebas ordinarias: 410/410.
+- Integración focalizada PostgreSQL: 3/3.
+- Total: 413/413 pruebas superadas.
+- Migraciones locales: 12/12.
+- Typecheck, sintaxis y diff: correctos.
+- Health HTTP: 200.
+
+Escenarios reales superados:
+
+1. Rotación e invalidación de credenciales anteriores.
+2. Dos refresh simultáneos: un HTTP 200 y un HTTP 401.
+3. Rollback de renovación ante fallo de firma JWT.
+
+La ejecución se realizó exclusivamente sobre PostgreSQL
+desechable TF-023 con identidad verificada.
+El contenedor fue eliminado al finalizar.
+
+#### Limitaciones y pendientes
+
+- La validación focalizada no constituye una regresión completa.
+- Los dobles de prueba no sustituyen las pruebas reales
+  de bloqueo, caducidad y concurrencia familiar.
+- Logout familiar D5/D6 pendiente.
+- La implementación actual de logout no es compatible
+  con todas las restricciones de la nueva estructura.
+- Pendiente validar concurrencia refresh/logout en ambos órdenes.
+- Pendiente validar caducidad durante espera y commit incierto.
+- Pendiente actualizar OpenAPI y ejecutar regresión completa.
+- H1 y R3-R5 permanecen abiertos.
+- Hitos I y II conservan su certificación previa.
+
+No se autoriza integración ni despliegue.

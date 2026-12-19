@@ -319,3 +319,26 @@ Erik aceptó el Hito I (`3e51b6d`) e II.1–II.3. [II.4: certificación local](d
 **18/12/2026 · Implementado y validado localmente sobre `add0a2c`, pendiente de aceptación y commit.** Sustituye el estado «no iniciado». [SDD: persistencia y M2](docs/SDD.md#tf-075--hito-i-estructural). Migración 12 transaccional, familias y generaciones Sequelize. Solo en PostgreSQL desechable TF-023 verificado: 11/11 dos veces; backend ordinario 353/353 y tipos correctos. DOWN no restaura parentesco ni motivos; nunca debe rehabilitar sesiones. No aplicar al servidor actual ni integrar o desplegar aisladamente: faltan escrituras y autorización familiar, H1 y H6 siguen abiertos. Esperar validación de Erik; sin autorización para hitos posteriores.
 
 **Complemento del 18/12/2026.** Sustituye el recuento anterior: 12/12 estructurales dos veces y 353/353 ordinarias (365 únicas según Node). Verificados datos deportivos y SequelizeMeta con CLI aislado. Usar solo la [configuración de ensayo](backend/tests/helpers/session-family-cli.cjs) desde la suite con verifyDisposable. El registro administrativo es posterior a la transacción: ante interrupción, contrastar catálogo y metadatos antes de reintentar. Pendiente de aprobación de Erik.
+
+### TF-075 — Continuidad provisional del Hito III (19/12/2026)
+
+- Rama: feature/TF-075-auditoria-autenticacion.
+- Base certificada del Hito II: 505cd86.
+- Hitos I y II permanecen cerrados.
+- Hito III en curso, no certificado.
+- Rotación transaccional de refresh implementada parcialmente.
+- Validación ordinaria: 410/410 pruebas superadas.
+- Integración focalizada PostgreSQL real: 3/3 pruebas superadas.
+- Total de esta validación: 413/413.
+- Typecheck, sintaxis y git diff --check correctos.
+- 12/12 migraciones aplicadas sobre PostgreSQL desechable TF-023.
+- Contenedor desechable eliminado tras la validación.
+- Sin operaciones sobre Neon ni bases compartidas.
+- Logout familiar D5/D6 pendiente de implementación.
+- Pendientes pruebas específicas de concurrencia familiar,
+  caducidad durante bloqueos y resultados inciertos de commit.
+- No considerar el Hito III cerrado.
+- No integrar en develop/main ni desplegar.
+- Retomar revisando este avance y los contratos del SDD.
+- Preservar las funcionalidades existentes y evitar cambios
+  ajenos al alcance aprobado.
