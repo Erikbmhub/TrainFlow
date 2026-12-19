@@ -2,7 +2,7 @@ import argon2 from "argon2";
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import { Op, fn, col, where } from "sequelize";
-import { User, UserSession } from "../models/associations.js";
+import { SessionFamily, User, UserSession } from "../models/associations.js";
 import { sequelize } from "../config/database.js";
 import { ACCESS_TOKEN_TTL, accessTokenOptions, getJwtSecret } from "../config/jwt.ts";
 
@@ -43,14 +43,15 @@ const createAccessToken = (user, sessionId) =>
 const hashRefreshToken = (token) =>
   crypto.createHash("sha256").update(token).digest("hex");
 
-// Creamos una sesión de autenticación.
-const createSession = async (user, metadata = {}, transaction) => {
+// Solo la rotación sigue sin aportar familia hasta el Hito III.
+const createSession = async (user, metadata = {}, transaction, familyId) => {
   const refreshToken = crypto.randomBytes(32).toString("base64url");
   const csrfToken = crypto.randomBytes(32).toString("base64url");
 
   const session = await UserSession.create(
     {
       user_id: user.id,
+      ...(familyId !== undefined && { family_id: familyId }),
       token_hash: hashRefreshToken(refreshToken),
       expires_at: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
       user_agent: metadata.userAgent?.slice(0, 512) || null,
@@ -63,6 +64,18 @@ const createSession = async (user, metadata = {}, transaction) => {
     sessionId: session.id,
     refreshToken,
     csrfToken,
+  };
+};
+
+// Solo una autenticación inicial abre una familia; la rotación debe reutilizarla.
+const issueInitialSession = async (user, metadata, transaction) => {
+  const family = await SessionFamily.create({ user_id: user.id }, { transaction });
+  const session = await createSession(user, metadata, transaction, family.id);
+
+  return {
+    user: publicUser(user),
+    accessToken: createAccessToken(user, session.sessionId),
+    ...session,
   };
 };
 
@@ -164,15 +177,7 @@ const register = async ({ username, email, password }, metadata) => {
       { transaction },
     );
 
-    const session = await createSession(user, metadata, transaction);
-
-    const accessToken = createAccessToken(user, session.sessionId);
-
-    return {
-      user: publicUser(user),
-      accessToken,
-      ...session,
-    };
+    return issueInitialSession(user, metadata, transaction);
   });
 };
 
@@ -198,13 +203,9 @@ const login = async ({ identifier, password }, metadata) => {
     throw error;
   }
 
-  const session = await createSession(user, metadata);
-
-  return {
-    user: publicUser(user),
-    accessToken: createAccessToken(user, session.sessionId),
-    ...session,
-  };
+  return sequelize.transaction((transaction) =>
+    issueInitialSession(user, metadata, transaction),
+  );
 };
 
 export {

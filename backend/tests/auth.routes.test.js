@@ -1,6 +1,8 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
+import { randomUUID } from "node:crypto";
+import jwt from "jsonwebtoken";
 import { LOCAL_TEST_DATABASE_URL } from "./helpers/test-database-urls.js";
 
 process.env.NODE_ENV = "test";
@@ -11,6 +13,48 @@ const { default: app } = await import("../src/app.js");
 const { sequelize } = await import("../src/config/database.js");
 
 after(() => sequelize.close());
+
+for (const failure of ["firma", "confirmación incierta"]) {
+  test(`POST /api/auth/login - fallo de ${failure} no establece ni elimina cookies`, async (t) => {
+    const { User, SessionFamily, UserSession } = await import("../src/models/associations.js");
+    const { hashPassword } = await import("../src/services/auth.service.js");
+    const password = randomUUID().slice(0, 16);
+    const user = User.build({
+      username: "TestFit", is_active: true, password_hash: await hashPassword(password),
+    });
+    t.mock.method(User, "scope", () => ({ findOne: async () => user }));
+    for (const model of [SessionFamily, UserSession]) {
+      t.mock.method(model, "create", async (values) => model.build(values));
+    }
+
+    const error = new Error("Fallo simulado");
+    const sign = jwt.sign;
+    const signing = t.mock.method(jwt, "sign", (...args) => {
+      if (failure === "firma") throw error;
+      return sign(...args);
+    });
+    let confirmations = 0;
+    const transaction = t.mock.method(sequelize, "transaction", async (callback) => {
+      await callback({});
+      confirmations++;
+      throw error;
+    });
+    const log = t.mock.method(console, "error", () => {});
+    const response = await request(app)
+      .post("/api/auth/login")
+      .send({ identifier: user.username, password });
+
+    assert.equal(transaction.mock.callCount(), 1);
+    assert.equal(signing.mock.callCount(), 1);
+    assert.equal(confirmations, failure === "firma" ? 0 : 1);
+    assert.equal(response.status, 500);
+    assert.deepEqual(response.body, { message: "No se pudo iniciar sesión." });
+    assert.equal(response.headers["set-cookie"], undefined);
+    assert.deepEqual(log.mock.calls.map((call) => call.arguments), [
+      ["[AUTH] Error interno durante el login."],
+    ]);
+  });
+}
 
 test("POST /api/auth/register - Rechaza datos incompletos", async () => {
   const response = await request(app).post("/api/auth/register").send({

@@ -1,6 +1,6 @@
 # TrainFlow — Especificación maestra de desarrollo (SDD)
 
-**Versión:** 1.25.0 · **Fecha de corte:** 18/12/2026 · **Responsable:** Erik Buitrago Martín
+**Versión:** 1.25.5 · **Fecha de corte:** 19/12/2026 · **Responsable:** Erik Buitrago Martín
 
 > Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar, comprobar mediante criterios de aceptación y mantener las decisiones versionadas. El código, las migraciones, los tests y el estado real de Git prevalecen sobre cualquier descripción desactualizada. Este documento no contiene credenciales.
 
@@ -474,7 +474,9 @@ La lista registra trabajo pendiente de especificación y autorización. No fija 
 
 ## 14. Punto de continuidad (actualizar por hito)
 
-**Estado vigente · 18/12/2026.** TF-075 en `feature/TF-075-auditoria-autenticacion`, base `ee8b75c`. [Aislamiento validado](#tf-075--aislamiento-de-integración-y-protocolo-permanente) en `add0a2c`. Bloque 1 caracterizado; Bloque 2 local aprobado formalmente por Erik; TF-075 en curso, sin integrar. Estrategias A–D aprobadas. [D1–D6 aprobadas](#tf-075--arquitectura-de-sesiones). [Hito I estructural](#tf-075--hito-i-estructural) validado localmente, pendiente de aceptación y commit. Hitos posteriores solo propuestos.
+**Estado vigente · 19/12/2026.** TF-075 en `feature/TF-075-auditoria-autenticacion`, base `ee8b75c`. [Aislamiento validado](#tf-075--aislamiento-de-integración-y-protocolo-permanente) en `add0a2c`. Bloque 1 caracterizado; Bloque 2 local aprobado formalmente por Erik; TF-075 en curso, sin integrar. Estrategias A–D aprobadas. [D1–D6 aprobadas](#tf-075--arquitectura-de-sesiones). [Hito I estructural](#tf-075--hito-i-estructural) aceptado por Erik en `3e51b6d`. II.1–II.3 aceptados por Erik. [II.4](#tf-075--ii4-certificación-local) aceptado por Erik; Hito II y H6 cerrados técnicamente. III–V solo propuestos.
+
+**Continuidad funcional · 19/12/2026.** Preservar las funcionalidades existentes y su comportamiento validado. Toda evolución debe ser compatible y progresiva, con pruebas de regresión. No modificar funcionalidades que funcionan correctamente sin una necesidad técnica justificada. Priorizar el alcance de la primera versión alfa de Evorix.
 
 **Estado histórico · 17/12/2026.** TF-070 está cerrada e integrada mediante PR #39, commit de merge `6de60e7`. La rama activa es `feature/TF-071-contratos-typescript`. El Bloque 1 de TF-071 consolidó DTOs locales de backend y frontend, validaciones runtime justificadas y pruebas de contrato. El Bloque 2 tipó progresivamente `plan.service`, `workout.service` y consolidó `workout-session.service`. El Bloque 3 tipó los controladores backend y completó la migración UUID de las fixtures E2E deportivas.
 
@@ -1356,6 +1358,38 @@ Identificar por hash sin tomar primero un bloqueo de generación. Serializar ref
 **Validación local · 18/12/2026.** Dos ejecuciones consecutivas sin filtros en bases nuevas verificadas: 92/92 (46,17 s) y 92/92 (41,92 s), cada una con 12 originales, 3 carreras, dos controles de salud correctos y sin 429 de login. Comprobación independiente en un solo proceso: diez login con cuerpo vacío devuelven 400 y el undécimo 429 (10/15 min). H1 sigue caracterizado: refresh seguido de logout 200/204 deja sucesora activa.
 
 **Inventario único: 552/552**, sin fallos ni omisiones. Backend 353, integración 92, sesiones 7, motor 5, unitarias frontend 13, contratos 4, coordinación 14, cargas 19, entrenamiento 36 y autenticación real 9 (53,2 s). Segunda integración y comprobaciones auxiliares no sumadas. Typecheck de ambos proyectos y spec de coordinación, lint frontend y build de prueba correctos; advertencia de chunks >500 kB. Chrome headless, API deportiva simulada en navegador, integración deportiva real en PostgreSQL. Cinco bases TF-023 locales, contenedor retirado. Sin cambios productivos. Hito I no iniciado.
+
+## TF-075 · II.1 Registro
+
+**19/12/2026 · Implementación local sobre `3e51b6d`.** Solo registro abre una familia y crea su primera generación con el mismo propietario y la transacción del usuario. Firma con sid de generación antes del commit; el servicio espera la confirmación. Sin cambios HTTP. Login (II.2, H6), autorización familiar (II.3) e integración real (II.4) requieren permisos independientes. Refresh y logout siguen incompatibles (III, H1 abierto).
+
+Backend ordinario 359/359 (353 anteriores y 6 nuevas), sin omisiones. Modelos construidos en memoria y transacción simulada: emisión, espera de confirmación y fallos de familia, generación, firma y confirmación incierta sin reintento del servicio. No demuestra rollback PostgreSQL ni entrega HTTP. No sumar las 12 estructurales ni las 552 históricas.
+
+## TF-075 · II.2 Login transaccional
+
+**19/12/2026 · Local, sin commit.** Erik aceptó II.1 (359/359). Login verifica credenciales antes de abrir la transacción administrada y reutiliza la emisión inicial de registro: familia independiente, generación del mismo propietario y firma antes del commit. R2 y R7 corregidos en código. H6 pendiente de comprobar persistencia y rollback reales en II.4. Ante confirmación incierta, sin cookies ni reintento automático; comprobar persistencia antes de repetir.
+
+Backend ordinario 372/372 (359 anteriores, 11 nuevas de servicio y 2 HTTP con persistencia simulada), sin omisiones; tipos y sintaxis correctos. Primera ejecución 370/372: contraseña sintética HTTP demasiado larga, corregida sin cambiar el validador. Sin PostgreSQL. II.3 y II.4 requieren autorización individual. H1 abierto; revisar la opcionalidad de familyId en createSession al adaptar refresh, como máximo al cerrar III. Sin cambios de esquema.
+
+## TF-075 · II.3 Autorización conjunta
+
+**19/12/2026 · Local, sin commit.** Erik aceptó II.2 (372/372). D3/R6: requireAuth exige generación vigente y familia no revocada del mismo sub mediante asociación family obligatoria. Solo proyecta el id de generación; conserva la consulta de usuario activo, permisos, identidad esperada y contexto. Backend 385/385 (372 anteriores y 13 nuevas), sin omisiones; tipos y sintaxis correctos. Filtros en memoria y SQL generado interceptado antes de ejecución, no certificación PostgreSQL.
+
+**II.4 propuesto, no iniciado:** en PostgreSQL desechable TF-023 verificado, comprobar registro/login, rollback antes del commit, ausencia de huérfanos, familias independientes, acceso HTTP y aislamiento. Ensayar familia revocada con generación abierta, generación revocada o caducada con familia activa y JWT con sid inexistente o ajeno. No fabricar vínculos huérfanos ni cruzados: la FK compuesta los impide. H6 pendiente de evidencia real; H1 sigue abierto para III.
+
+## TF-075 · II.4 Certificación local
+
+**19/12/2026 · Erik acepta II.4, las 409/409 pruebas y la certificación de R1, R2, R6 y R7. Cierre técnico del Hito II.** Sustituye estados anteriores: Hito I aceptado y registrado en `3e51b6d`; II.1, II.2 y II.3 aceptados (359, 372 y 385 ordinarias respectivamente, no acumulables). Sin cambios funcionales en II.4.
+
+**Reproducción.** Node 24.21.0, Docker Desktop local, PostgreSQL 16.16 Alpine. Dos contenedores independientes, puerto aleatorio en 127.0.0.1, NODE_ENV=test, nombre TF-023 aleatorio, marca propia y verifyDisposable con comprobación del puerto efectivo antes de migrar. Credenciales efímeras. Desde backend, en el primero vacío ejecutar `node --test tests/session-family.postgres.js`. En el segundo vacío verificado, desde tests ejecutar el CLI local con `db:migrate --to 20261218230000-create-session-families.cjs --env test --config helpers/session-family-cli.cjs --migrations-path ../migrations`; volver a backend y ejecutar `node --test tests/auth-family.postgres.js`. La [suite independiente](../backend/tests/auth-family.postgres.js) exige 12 entradas, última migración correcta y tablas de identidad vacías; vuelve a verificar destino y exige salud 200/ok antes de datos sintéticos. Ejecutar completa: escenario secuencial Supertest sobre Express en un proceso, cuatro registros y seis logins sin reiniciar límites. Ambos contenedores retirados y ausencia verificada.
+
+**Resultados únicos:** npm test 385/385 (10,365 s), estructura 12/12 (12,216 s), integración II 12/12 (2,607 s): 409/409 sin omisiones. Typecheck y sintaxis correctos. No incluye las 552 históricas ni certifica refresh, logout, concurrencia familiar, navegador o despliegue.
+
+**R1, R2, R7 y H6.** Registro 201 y login 200 por username/email: familias y generaciones independientes, propietario, sid, hash del refresh, cookies y DTO comprobados. Credenciales incorrectas e inactividad sin escrituras. Cuatro fallos inducidos solo en pruebas: antes de insertar generación tras crear familia y al firmar tras insertar generación, en registro y login. Transacción Sequelize real finalizada en rollback, 500 sin Set-Cookie e instantáneas SQL independientes idénticas antes/después (IDs y huellas de filas completas de las tres tablas). Erik aprueba el cierre de H6 para la emisión transaccional. No se provocó pérdida de confirmación de commit: evidencia simulada únicamente; no inferir rollback ni repetir sin contrastar estado.
+
+**R6/D3.** /me 200 antes del cambio y 401 con JWT vigente ante familia revocada con generación abierta, generación rotada o caducada con familia activa, usuario inactivo y sid ausente en BD o ajeno. Otra familia conserva acceso; identidad discrepante 409. No se fabricaron relaciones inválidas: la FK compuesta impide aislar mediante filas cruzadas el filtro familiar de propietario; se complementa con SQL generado en II.3 y restricciones del Hito I.
+
+**Pendiente:** H1 y R3–R5 para III (no iniciado): coordinación familia → generaciones, rotación y logout D1/D5/D6, revisión de familyId opcional como máximo al cerrar III. Persiste el riesgo de separación entre commit de migración y SequelizeMeta. Sin integración ni despliegue aislado.
 
 ## TF-075 · Hito I estructural
 

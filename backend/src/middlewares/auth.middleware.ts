@@ -46,8 +46,15 @@ const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
       });
     }
 
-    // 4. Comprobamos que la sesión continúa vigente.
+    // 4. La generación y su familia deben seguir activas y pertenecer al titular.
     const session = await UserSession.findOne({
+      attributes: ["id"],
+      include: [{
+        association: "family",
+        required: true,
+        attributes: [],
+        where: { user_id: payload.sub, revoked_at: null },
+      }],
       where: {
         id: payload.sid,
         user_id: payload.sub,

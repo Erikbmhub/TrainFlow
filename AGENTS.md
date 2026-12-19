@@ -1,6 +1,6 @@
 # TrainFlow — Directrices de IA y estrategia de producto
 
-**Versión:** 1.32 · **Fecha:** 18/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
+**Versión:** 1.37 · **Fecha:** 19/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
 
 Documento operativo para cualquier asistente de programación. Guardar como `AGENTS.md` en la raíz del repositorio. Leer junto con `docs/SDD.md`, que contiene la especificación técnica y el estado histórico. El README describe el uso y las funcionalidades disponibles. Este archivo establece cómo decidir, priorizar y ejecutar; no sustituye al código ni acredita funciones no implementadas.
 
@@ -117,6 +117,8 @@ No cambiar simultáneamente estructura, lógica y apariencia salvo necesidad. Pr
 - Antes de comercializar: privacidad, términos, licencias, exportación/borrado de datos, recuperación, seguridad, backups, gestión de incidentes y requisitos de pagos/distribución aplicables. Verificar legislación y condiciones actuales cuando llegue el momento; no afirmar cumplimiento sin auditoría.
 
 ## 7. Arquitectura y decisiones de ingeniería
+
+**Continuidad funcional · 19/12/2026.** Preservar las funcionalidades existentes y su comportamiento validado. Toda evolución debe ser compatible y progresiva, con pruebas de regresión. No modificar funcionalidades que funcionan correctamente sin una necesidad técnica justificada. Priorizar el alcance de la primera versión alfa de Evorix.
 
 **Política obligatoria desde el 17/12/2026.** Mantener un monolito modular, comprensible y escalable, proporcionado al tamaño de TrainFlow. Evitar microservicios y reescrituras completas. Aplicar SOLID cuando simplifique el cambio o las pruebas.
 
@@ -307,6 +309,10 @@ Cerrar la familia, no todas las sesiones del usuario; conservar `sid` por genera
 Verificar dónde se guardan los contadores y empezar limpios por grupo independiente. Con Express embebido usar procesos Node separados por archivo. Para un backend de pruebas propio automatizar parada y nuevo arranque entre grupos que necesiten aislamiento. Exigir antes GET /api/health (200, status ok) y verificar por separado el destino PostgreSQL. Mantener proceso y estado durante cada prueba de límites, concurrencia o continuidad. Nunca reiniciar para ocultar fallos, relajar controles, intervenir en procesos ajenos, personales, compartidos, Neon o producción ni reiniciar o eliminar bases reales.
 
 **TF-075 · 18/12/2026.** Los seis 429 de preparación por compartir MemoryStore se resolvieron separando las carreras de autenticación. Integración 92/92 dos veces; 552/552 únicas. H1 reproducido, no corregido. Cambios locales sin commit sobre `0e62649`. Esperar autorización para Hito I. Ver [protocolo y evidencia](docs/SDD.md#tf-075--aislamiento-de-integración-y-protocolo-permanente).
+
+## TF-075 · Continuidad vigente · 19/12/2026
+
+Erik aceptó el Hito I (`3e51b6d`) e II.1–II.3. [II.4: certificación local](docs/SDD.md#tf-075--ii4-certificación-local) aceptado por Erik; Hito II cerrado técnicamente: 385 ordinarias + 12 estructurales + 12 HTTP/PostgreSQL = 409/409. R1, R2, R6 y R7 certificados; H6 cerrado en el alcance aprobado. H1 y R3–R5 abiertos. Revisar la opcionalidad de familyId al adaptar refresh, a más tardar al cerrar III. Sin autorización para III, integración o despliegue. Esta continuidad prevalece sobre las notas históricas.
 
 ## TF-075 · Hito I estructural
 
