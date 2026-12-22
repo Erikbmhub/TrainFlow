@@ -1,7 +1,7 @@
 import argon2 from "argon2";
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
-import { Op, fn, col, where, Transaction } from "sequelize";
+import { Op, fn, col, where, literal, Transaction } from "sequelize";
 import { SessionFamily, User, UserSession } from "../models/associations.js";
 import { sequelize } from "../config/database.js";
 import { ACCESS_TOKEN_TTL, accessTokenOptions, getJwtSecret } from "../config/jwt.ts";
@@ -158,35 +158,73 @@ const rotateSession = async (
   });
 };
 
+function assertLogoutIdentity(ownerId, expectedUserId) {
+  if (expectedUserId !== undefined && expectedUserId !== ownerId) {
+    const error = new Error("La identidad de la sesión ha cambiado.");
+    error.code = "SESSION_IDENTITY_CHANGED";
+    throw error;
+  }
+}
+
 const revokeSession = async (refreshToken, expectedUserId) => {
   if (!refreshToken) return;
 
-  return sequelize.transaction(async (transaction) => {
+  const tokenHash = hashRefreshToken(refreshToken);
+  const options = { isolationLevel: Transaction.ISOLATION_LEVELS.READ_COMMITTED };
+  return sequelize.transaction(options, async (transaction) => {
+    // D5: fijar la elegibilidad antes de esperar el bloqueo, sin filtrar al propietario.
+    const ref = await UserSession.findOne({
+      attributes: [
+        "id", "family_id", "user_id",
+        [literal('"expires_at" > statement_timestamp()'), "logout_eligible"],
+      ],
+      where: { token_hash: tokenHash },
+      transaction,
+    });
+    if (!ref) return;
+    assertLogoutIdentity(ref.user_id, expectedUserId);
+    if (ref.get("logout_eligible") !== true) return;
+
+    const lock = transaction.LOCK.UPDATE;
+    const family = await SessionFamily.findOne({
+      where: { id: ref.family_id, user_id: ref.user_id },
+      transaction,
+      lock,
+    });
+    if (!family) return;
+
     const session = await UserSession.findOne({
       where: {
-        token_hash: hashRefreshToken(refreshToken),
-        revoked_at: null,
+        id: ref.id, token_hash: tokenHash, family_id: family.id, user_id: family.user_id,
       },
       transaction,
-      lock: transaction.LOCK.UPDATE,
+      lock,
     });
-
     if (!session) return;
+    assertLogoutIdentity(session.user_id, expectedUserId);
+    if (family.revoked_at !== null) return;
+    if (session.revoked_at !== null && session.revocation_reason !== "rotated") return;
 
-    // Impedimos revocar la sesión de otra cuenta.
-    if (
-      expectedUserId !== undefined &&
-      expectedUserId !== session.user_id
-    ) {
-      const error = new Error("La identidad de la sesión ha cambiado.");
-      error.code = "SESSION_IDENTITY_CHANGED";
-      throw error;
-    }
-
-    await session.update(
-      { revoked_at: new Date() },
-      { transaction },
+    // Cada UPDATE usa un instante estable de PostgreSQL, sin invertir la cronología.
+    // silent evita que Sequelize sustituya updated_at por la hora del proceso.
+    const revokedAt = fn("GREATEST", fn("statement_timestamp"), col("created_at"), col("updated_at"));
+    await UserSession.update(
+      { revoked_at: revokedAt, updated_at: revokedAt, revocation_reason: "logout" },
+      {
+        where: { family_id: family.id, user_id: family.user_id, revoked_at: null },
+        transaction,
+        silent: true,
+      },
     );
+    const [closed] = await SessionFamily.update(
+      { revoked_at: revokedAt, updated_at: revokedAt },
+      {
+        where: { id: family.id, user_id: family.user_id, revoked_at: null },
+        transaction,
+        silent: true,
+      },
+    );
+    if (closed !== 1) throw new Error("No se pudo confirmar la revocación familiar.");
   });
 };
 

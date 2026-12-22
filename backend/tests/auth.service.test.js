@@ -2,17 +2,234 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
 import argon2 from "argon2";
-import { col, fn, where, Op } from "sequelize";
+import { col, fn, literal, where, Op, Transaction } from "sequelize";
 import { createHash, randomUUID } from "node:crypto";
 import { LOCAL_TEST_DATABASE_URL } from "./helpers/test-database-urls.js";
 
 process.env.DATABASE_URL = LOCAL_TEST_DATABASE_URL;
 process.env.JWT_SECRET = "test-secret-with-at-least-32-characters";
 
-const { createAccessToken, hashPassword, login, register, rotateSession, verifyPassword } =
+const { createAccessToken, hashPassword, login, register, revokeSession, rotateSession, verifyPassword } =
   await import("../src/services/auth.service.js");
 const { sequelize } = await import("../src/config/database.js");
 const { User, SessionFamily, UserSession } = await import("../src/models/associations.js");
+
+function mockLogout(t, { rotations = 0, afterWait, fail } = {}) {
+  const token = "refresh-sintético";
+  const hash = createHash("sha256").update(token).digest("hex");
+  const tx = { LOCK: { UPDATE: "UPDATE" } };
+  const clock = { now: 100 };
+  const steps = [];
+  const failure = new Error("Fallo de logout simulado");
+  const family = { id: randomUUID(), user_id: randomUUID(), revoked_at: null };
+  const independent = { ...family, id: randomUUID() };
+  const generations = Array.from({ length: rotations + 1 }, (_, index) => ({
+    id: randomUUID(), token_hash: index === 0 ? hash : randomUUID(),
+    family_id: family.id, user_id: family.user_id, expires_at: 101,
+    revoked_at: index < rotations ? 90 + index : null,
+    revocation_reason: index < rotations ? "rotated" : null,
+  }));
+  const unrelated = { ...generations[0], id: randomUUID(), family_id: independent.id,
+    revoked_at: null, revocation_reason: null };
+  const families = [family, independent];
+  const rows = [...generations, unrelated];
+  const original = generations[0];
+  const matches = (row, criteria) =>
+    Object.entries(criteria).every(([key, value]) => row[key] === value);
+  const step = (name) => {
+    steps.push(name);
+    if (fail === name) throw failure;
+  };
+  const writes = [];
+  t.mock.method(sequelize, "transaction", async (options, callback) => {
+    assert.equal(options.isolationLevel, "READ COMMITTED");
+    step("begin");
+    try {
+      await callback(tx);
+    } catch (error) {
+      writes.length = 0;
+      step("rollback");
+      throw error;
+    }
+    // Simula un commit que pudo persistir, aunque el cliente no reciba confirmación.
+    for (const write of writes.splice(0)) write();
+    step("commit");
+  });
+  t.mock.method(UserSession, "findOne", async (options) => {
+    assert.equal(options.transaction, tx);
+    const row = rows.find((item) => matches(item, options.where));
+    if (!options.lock) {
+      step("lookup");
+      assert.deepEqual(options.where, { token_hash: options.where.token_hash });
+      assert.deepEqual(options.attributes, [
+        "id", "family_id", "user_id",
+        [literal('"expires_at" > statement_timestamp()'), "logout_eligible"],
+      ]);
+      if (!row) return null;
+      const eligible = row.expires_at > clock.now;
+      return { id: row.id, family_id: row.family_id, user_id: row.user_id, get(name) {
+        assert.equal(name, "logout_eligible");
+        return eligible;
+      } };
+    }
+    step("generation");
+    assert.equal(options.lock, tx.LOCK.UPDATE);
+    assert.deepEqual(options.where, {
+      id: original.id, token_hash: hash, family_id: family.id, user_id: family.user_id,
+    });
+    return row;
+  });
+  t.mock.method(SessionFamily, "findOne", async (options) => {
+    step("family");
+    assert.equal(options.transaction, tx);
+    assert.equal(options.lock, tx.LOCK.UPDATE);
+    assert.deepEqual(options.where, { id: family.id, user_id: family.user_id });
+    afterWait?.({ original, clock });
+    return families.find((item) => matches(item, options.where));
+  });
+  const timestamp = fn("GREATEST", fn("statement_timestamp"), col("created_at"), col("updated_at"));
+  for (const [model, items, key, name] of [
+    [UserSession, rows, "family_id", "close-generation"],
+    [SessionFamily, families, "id", "close-family"],
+  ]) {
+    t.mock.method(model, "update", async (values, options) => {
+      step(name);
+      assert.deepEqual(options, {
+        where: { [key]: family.id, user_id: family.user_id, revoked_at: null },
+        transaction: tx, silent: true,
+      });
+      assert.deepEqual(values, {
+        revoked_at: timestamp, updated_at: timestamp,
+        ...(model === UserSession ? { revocation_reason: "logout" } : {}),
+      });
+      const selected = items.filter((row) => matches(row, options.where));
+      writes.push(() => {
+        for (const row of selected) {
+          row.revoked_at = clock.now;
+          if (model === UserSession) row.revocation_reason = "logout";
+        }
+      });
+      return [selected.length];
+    });
+  }
+  return { token, family, original, generations, independent, unrelated, steps, failure };
+}
+
+const logoutOrder = ["begin", "lookup", "family", "generation", "close-generation", "close-family", "commit"];
+
+test("logout genera SQL con elegibilidad inicial, bloqueos y fechas en PostgreSQL", async (t) => {
+  const ownerId = randomUUID();
+  const family = SessionFamily.build({ id: randomUUID(), user_id: ownerId, revoked_at: null });
+  const generation = UserSession.build({
+    id: randomUUID(), family_id: family.id, user_id: ownerId, revoked_at: null,
+  });
+  generation.setDataValue("logout_eligible", true);
+  const tx = new Transaction(sequelize, {});
+  t.mock.method(sequelize, "transaction", async (_, callback) => callback(tx));
+  const results = [generation, family, generation, 1, 1];
+  const query = t.mock.method(sequelize, "query", async (_, options) => {
+    assert.equal(options.transaction, tx);
+    return results.shift();
+  });
+  await revokeSession("refresh-sintético", ownerId);
+  assert.equal(results.length, 0);
+  const [lookup, familyLock, generationLock, closeGeneration, closeFamily] =
+    query.mock.calls.map(({ arguments: [query] }) => typeof query === "string" ? query : query.query);
+  assert.match(lookup, /"expires_at" > statement_timestamp\(\) AS "logout_eligible"/);
+  assert.doesNotMatch(lookup, /FOR UPDATE/);
+  assert.match(familyLock, /FROM "session_families".*FOR UPDATE/);
+  assert.match(generationLock, /FROM "user_sessions".*FOR UPDATE/);
+  assert.doesNotMatch(generationLock, /expires_at.*>/);
+  for (const sql of [closeGeneration, closeFamily]) {
+    for (const field of ["revoked_at", "updated_at"]) {
+      assert.ok(sql.includes(`"${field}"=GREATEST(statement_timestamp(), "created_at", "updated_at")`));
+    }
+    assert.match(sql, /WHERE .*"revoked_at" IS NULL/);
+  }
+  assert.match(closeGeneration, /UPDATE "user_sessions".*"revocation_reason"/);
+  assert.match(closeFamily, /UPDATE "session_families"/);
+});
+
+for (const rotations of [0, 1, 2]) {
+  test(`logout cierra la generación actual tras ${rotations} rotaciones y preserva las demás familias`, async (t) => {
+    const { token, family, generations, independent, unrelated, steps } = mockLogout(t, { rotations });
+    const history = generations.slice(0, -1).map((row) => ({ ...row }));
+    generations.at(-1).expires_at = rotations ? 99 : 101;
+    await revokeSession(token, family.user_id);
+    assert.deepEqual(steps, logoutOrder);
+    assert.equal(family.revoked_at, 100);
+    assert.equal(generations.at(-1).revocation_reason, "logout");
+    assert.equal(generations.at(-1).revoked_at, 100);
+    assert.deepEqual(generations.slice(0, -1), history);
+    assert.equal(independent.revoked_at, null);
+    assert.equal(unrelated.revoked_at, null);
+  });
+}
+
+test("logout conserva elegibilidad si caduca mientras espera el bloqueo familiar", async (t) => {
+  const { token, family, steps } = mockLogout(t, { afterWait: ({ clock }) => { clock.now = 102; } });
+  await revokeSession(token);
+  assert.deepEqual(steps, logoutOrder);
+  assert.equal(family.revoked_at, 102);
+});
+
+for (const change of ["ausente", "desconocida", "caducada", "igualdad", "historical", "logout", "referencia cambiada"]) {
+  test("logout sin revocación persistente: " + change, async (t) => {
+    const { token, family, original, steps } = mockLogout(t, {
+      afterWait: change === "referencia cambiada" ? ({ original }) => { original.token_hash = "diferente"; } : undefined,
+    });
+    if (change === "caducada" || change === "igualdad") original.expires_at = change === "caducada" ? 99 : 100;
+    if (change === "historical" || change === "logout") {
+      original.revocation_reason = change;
+      original.revoked_at = 90;
+    }
+    await revokeSession(change === "ausente" ? undefined : change === "desconocida" ? "otro" : token);
+    const lookupOnly = ["desconocida", "caducada", "igualdad"].includes(change);
+    assert.deepEqual(steps, change === "ausente" ? [] : lookupOnly
+      ? ["begin", "lookup", "commit"] : ["begin", "lookup", "family", "generation", "commit"]);
+    assert.equal(family.revoked_at, null);
+  });
+}
+
+for (const state of ["vigente", "caducada", "rotada", "historical", "logout"]) {
+  test("logout detecta identidad discrepante antes de descartar referencia " + state, async (t) => {
+    const { token, family, original, steps } = mockLogout(t);
+    if (state === "caducada") original.expires_at = 99;
+    if (["rotada", "historical", "logout"].includes(state)) {
+      original.revoked_at = 90;
+      original.revocation_reason = state === "rotada" ? "rotated" : state;
+    }
+    await assert.rejects(revokeSession(token, randomUUID()), { code: "SESSION_IDENTITY_CHANGED" });
+    assert.deepEqual(steps, ["begin", "lookup", "rollback"]);
+    assert.equal(family.revoked_at, null);
+  });
+}
+
+test("logout repetido reconoce la familia terminal sin reescribir fechas", async (t) => {
+  const { token, family, original, steps } = mockLogout(t);
+  await revokeSession(token);
+  const closed = { ...family };
+  const revoked = { ...original };
+  steps.length = 0;
+  await revokeSession(token);
+  assert.deepEqual(steps, ["begin", "lookup", "family", "generation", "commit"]);
+  assert.deepEqual(family, closed);
+  assert.deepEqual(original, revoked);
+});
+
+for (const fail of ["close-generation", "close-family", "commit"]) {
+  test("logout propaga fallo sin reintentar: " + fail, async (t) => {
+    const { token, family, original, steps, failure } = mockLogout(t, { fail });
+    await assert.rejects(revokeSession(token), (error) => error === failure);
+    const precommit = fail !== "commit";
+    assert.deepEqual(steps, [...logoutOrder.slice(0, logoutOrder.indexOf(fail) + 1),
+      ...(precommit ? ["rollback"] : [])]);
+    if (precommit) {
+      assert.equal(family.revoked_at, null);
+      assert.equal(original.revoked_at, null);
+    }
+  });
+}
 
 // Comprobamos el cifrado de contraseñas.
 test("hashPassword utiliza un hash Argon2id y no conserva la contraseña", async () => {

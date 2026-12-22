@@ -152,15 +152,23 @@ paths:
     post:
       tags:
       - Auth
-      summary: Rotar sesión
+      summary: Rotar una generación de sesión
       description: >-
         Requiere las cookies trainflow_refresh y trainflow_csrf, además de la
-        cabecera X-CSRF-Token. La cookie trainflow_csrf y la cabecera deben
-        contener el mismo valor. Una transacción bloquea la fila por hash SHA-256,
-        comprueba vigencia y usuario activo, revoca la sesión y genera otra con tres
-        cookies nuevas. Si falla la rotación se revierte la transacción. Solo una
-        renovación simultánea del mismo token puede prosperar. El acceso anterior
-        deja de servir en requireAuth tras confirmar la revocación.
+        cabecera X-CSRF-Token. Primero se comprueba que cookie y cabecera CSRF
+        coinciden. El servidor localiza la generación por el hash del refresh,
+        bloquea primero la familia y después la generación y comprueba su vigencia
+        con el reloj de PostgreSQL tras adquirir los bloqueos. Requiere familia no
+        revocada, generación no revocada y usuario activo. Si se alcanza la
+        comprobación de identidad y x-expected-user-id no coincide, devuelve 409.
+        En la misma transacción invalida la generación anterior como rotated y emite
+        la sucesora dentro de la misma familia. Solo una renovación simultánea del
+        mismo refresh puede prosperar. Al confirmar, las credenciales anteriores
+        dejan de servir para acceso o renovación. Solo 200 establece las tres
+        cookies nuevas y devuelve la respuesta de sesión. 401, 403, 409 y 500
+        no establecen ni expiran cookies. Ante un fallo previo al commit se revierte
+        la transacción; si no se recibe confirmación del commit, 500 no demuestra
+        que se haya revertido y el servidor no reintenta automáticamente.
       parameters:
       - $ref: '#/components/parameters/ExpectedUserId'
       - $ref: '#/components/parameters/RefreshTokenCookie'
@@ -186,11 +194,23 @@ paths:
     post:
       tags:
       - Auth
-      summary: Cerrar sesión
+      summary: Cerrar sesión y revocar su familia cuando corresponda
       description: >-
         Requiere la cookie trainflow_csrf y la cabecera X-CSRF-Token con valores
-        coincidentes. La cookie trainflow_refresh se utiliza si está presente
-        para revocar la sesión correspondiente. Sin ella no hay revocación persistente.
+        coincidentes. Primero se valida CSRF. Si se reconoce el refresh, se comprueba
+        x-expected-user-id cuando se proporciona, incluso si la credencial está
+        caducada o revocada. Una discrepancia devuelve 409 sin revocación.
+        La elegibilidad se fija con el reloj de PostgreSQL en la primera lectura,
+        antes de esperar el bloqueo familiar. Una generación no revocada o
+        revocada con motivo rotated es elegible si aún no había caducado al
+        realizar esa lectura; caducar durante la espera no cambia esa decisión.
+        Una generación rotated es elegible solo para cerrar su propia familia,
+        nunca para autenticar ni renovar. Con referencia elegible, se revocan
+        atómicamente la familia y su generación no revocada, incluida la sucesora
+        que pueda haber emitido un refresh concurrente, aunque ya haya caducado.
+        El cierre es idempotente y no afecta a otras familias del mismo usuario.
+        Un refresh tardío puede reinstalar cookies, pero no reactivar una familia revocada.
+        403, 409 y 500 no establecen ni expiran cookies.
       parameters:
       - $ref: '#/components/parameters/ExpectedUserId'
       - name: trainflow_refresh
@@ -202,14 +222,22 @@ paths:
       responses:
         '409': { $ref: '#/components/responses/SessionIdentityChanged' }
         '204':
-          description: Operación correcta sin cuerpo.
+          description: >-
+            Cierre local sin cuerpo. Con referencia elegible, se confirma la
+            revocación persistente o que la familia ya era terminal. Si el refresh
+            falta, no se reconoce o no es elegible, 204 no acredita una revocación
+            persistente. Siempre expira las tres cookies.
           headers:
             Set-Cookie:
               description: Tres cabeceras que expiran las cookies de sesión con Path=/.
               schema: { type: string }
         '403': { $ref: '#/components/responses/CsrfFailure' }
         '500':
-          description: Si falla la revocación, el servidor conserva las cookies y no confirma el cierre.
+          description: >-
+            Error de revocación. No establece ni expira cookies y no confirma el
+            cierre persistente. Ante un fallo previo al commit se revierte la
+            transacción. Si el resultado del commit es incierto, 500 no confirma
+            una reversión y el servidor no reintenta automáticamente.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

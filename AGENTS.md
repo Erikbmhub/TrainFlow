@@ -1,6 +1,6 @@
 # TrainFlow — Directrices de IA y estrategia de producto
 
-**Versión:** 1.37 · **Fecha:** 19/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
+**Versión:** 1.42 · **Fecha:** 23/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
 
 Documento operativo para cualquier asistente de programación. Guardar como `AGENTS.md` en la raíz del repositorio. Leer junto con `docs/SDD.md`, que contiene la especificación técnica y el estado histórico. El README describe el uso y las funcionalidades disponibles. Este archivo establece cómo decidir, priorizar y ejecutar; no sustituye al código ni acredita funciones no implementadas.
 
@@ -342,3 +342,23 @@ Erik aceptó el Hito I (`3e51b6d`) e II.1–II.3. [II.4: certificación local](d
 - Retomar revisando este avance y los contratos del SDD.
 - Preservar las funcionalidades existentes y evitar cambios
   ajenos al alcance aprobado.
+
+### TF-075 — Registro del bloque III.3 (22/12/2026)
+
+Logout familiar D5/D6 implementado y validado localmente con pruebas ordinarias en la rama de TF-075, sobre `4e77e4e`, sin commit. Sustituye el estado «logout pendiente de implementación», no las evidencias previas. Backend 437/437 (27 nuevas respecto a 410), tipos, sintaxis y diff correctos. La evidencia PostgreSQL 3/3 sigue siendo histórica y solo de refresh.
+
+Hito III no certificado. Revisar [III.3 en el SDD](docs/SDD.md#tf-075--iii3-logout-familiar-validación-ordinaria). Esperar aprobación expresa antes de III.4: concurrencia real y regresión en PostgreSQL desechable, actualización de OpenAPI y certificación posterior. No tratar los dobles como evidencia de bloqueos reales ni de commit incierto en PostgreSQL. Sin integración ni despliegue.
+
+### TF-075 — Registro del bloque III.4 (22/12/2026)
+
+III.3 aprobado por Erik. [III.4 en el SDD](docs/SDD.md#tf-075--iii4-concurrencia-real-y-regresión-focalizada): 437/437 ordinarias y 34/34 PostgreSQL focalizadas, 471 únicas. Verificados H1 en ambos órdenes, doble refresh/logout, cruces de caducidad bajo bloqueo, aislamiento de familias y rollback previo al commit. PostgreSQL local TF-023 verificado, 12 migraciones por base, health 200 y contenedores propios retirados. Cambios locales sobre `4e77e4e`, sin commit. Esperar autorización antes de III.5; OpenAPI intacto, commit incierto real no ensayado, Hito III no certificado y sin integración ni despliegue.
+
+### TF-075 — Registro del bloque III.5 (22/12/2026)
+
+Erik aprobó III.4. [III.5 en el SDD](docs/SDD.md#tf-075--iii5-contratos-http-y-openapi): OpenAPI de refresh/logout alineado con D5/D6 sin cambiar el contrato ni el comportamiento. Backend 440/440 ordinarias (437 + 3 de contrato), typecheck y diff correctos. Las 34 PostgreSQL de III.4 son evidencia previa no repetida. Cambios locales sin commit; esperar aprobación antes de III.6. Sin certificación, integración ni despliegue.
+
+### TF-075 — Registro del bloque III.6 (23/12/2026)
+
+[Validación final local y propuesta de cierre](docs/SDD.md#tf-075--iii6-validación-final-y-propuesta-de-cierre-del-hito-iii): 565/565 pruebas únicas; D1–D6 contrastadas y H1 corregido en los escenarios acreditados. R3–R5 sin definición individual localizada. COMMIT real de refresh/logout con falta de confirmación inyectada al servicio: persistencia verificada, 500 sin cookies, sin reintento ni rollback posterior. No se simuló un corte TCP. Contenedor TF-023 retirado; no se inició IV ni V. Esperar aprobación expresa antes de cerrar el Hito III o registrar cambios en Git.
+
+**Cierre formal del Hito III · 23/12/2026.** Erik aprueba el cierre técnico local: 565/565 pruebas únicas, D1–D6 acreditadas y H1 corregido en los escenarios verificados. R3–R5 sin definición individual localizada. COMMIT real con confirmación suprimida en el ORM; no se ensayó pérdida TCP real. Pendiente de integración, sin despliegue. Hito IV siguiente objetivo pendiente, no iniciado; Hito V pendiente.

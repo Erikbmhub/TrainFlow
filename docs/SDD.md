@@ -1,6 +1,6 @@
 # TrainFlow — Especificación maestra de desarrollo (SDD)
 
-**Versión:** 1.25.5 · **Fecha de corte:** 19/12/2026 · **Responsable:** Erik Buitrago Martín
+**Versión:** 1.25.10 · **Fecha de corte:** 23/12/2026 · **Responsable:** Erik Buitrago Martín
 
 > Documento vivo. Spec-Driven Development (SDD): especificar antes de implementar, comprobar mediante criterios de aceptación y mantener las decisiones versionadas. El código, las migraciones, los tests y el estado real de Git prevalecen sobre cualquier descripción desactualizada. Este documento no contiene credenciales.
 
@@ -474,7 +474,7 @@ La lista registra trabajo pendiente de especificación y autorización. No fija 
 
 ## 14. Punto de continuidad (actualizar por hito)
 
-**Estado vigente · 19/12/2026.** TF-075 en `feature/TF-075-auditoria-autenticacion`, base `ee8b75c`. [Aislamiento validado](#tf-075--aislamiento-de-integración-y-protocolo-permanente) en `add0a2c`. Bloque 1 caracterizado; Bloque 2 local aprobado formalmente por Erik; TF-075 en curso, sin integrar. Estrategias A–D aprobadas. [D1–D6 aprobadas](#tf-075--arquitectura-de-sesiones). [Hito I estructural](#tf-075--hito-i-estructural) aceptado por Erik en `3e51b6d`. II.1–II.3 aceptados por Erik. [II.4](#tf-075--ii4-certificación-local) aceptado por Erik; Hito II y H6 cerrados técnicamente. III–V solo propuestos.
+**Estado vigente · 23/12/2026.** TF-075 en `feature/TF-075-auditoria-autenticacion`, base `ee8b75c`. [Aislamiento validado](#tf-075--aislamiento-de-integración-y-protocolo-permanente) en `add0a2c`. Bloque 1 caracterizado; Bloque 2 local aprobado formalmente por Erik; TF-075 en curso, sin integrar. Estrategias A–D y [D1–D6](#tf-075--arquitectura-de-sesiones) aprobadas. [Hito I](#tf-075--hito-i-estructural) aceptado en `3e51b6d`; [Hito II y H6](#tf-075--ii4-certificación-local) cerrados técnicamente. [III.6](#tf-075--iii6-validación-final-y-propuesta-de-cierre-del-hito-iii) aceptado por Erik. Hito III cerrado técnicamente, pendiente de integración. Hito IV siguiente objetivo pendiente, no iniciado; V pendiente.
 
 **Continuidad funcional · 19/12/2026.** Preservar las funcionalidades existentes y su comportamiento validado. Toda evolución debe ser compatible y progresiva, con pruebas de regresión. No modificar funcionalidades que funcionan correctamente sin una necesidad técnica justificada. Priorizar el alcance de la primera versión alfa de Evorix.
 
@@ -1464,3 +1464,48 @@ El contenedor fue eliminado al finalizar.
 - Hitos I y II conservan su certificación previa.
 
 No se autoriza integración ni despliegue.
+
+### TF-075 · III.3: logout familiar, validación ordinaria
+
+**22/12/2026 · Implementación local sobre `4e77e4e`, sin commit ni certificación.** Este avance sustituye el estado anterior de logout como no implementado. El [servicio](../backend/src/services/auth.service.js) usa READ COMMITTED: localiza por hash y fija la elegibilidad con `expires_at > statement_timestamp()`; compara identidad reconocida antes de descartar por caducidad o motivo. Bloquea familia y relee generación por hash, identidad y pertenencia sin recalcular la vigencia. Una generación rotada elegible solo puede cerrar su familia. La escritura marca `logout` en la generación no revocada, aunque haya caducado o sea sucesora, y deja terminal la familia en la misma transacción. Preserva las generaciones invalidadas y las familias independientes. Las fechas se calculan en PostgreSQL sin invertir la cronología. La confirmación incierta se propaga como fallo sin reintento ni suponer rollback.
+
+**Validación actual.** Backend ordinario 437/437 (410 de referencia + 21 casos de servicio + 6 HTTP), 0 fallos y 0 omisiones. Los casos cubren D5/D6 con dobles, incluyendo SQL generado interceptado y no ejecutado, alcance de escrituras, dos rotaciones previas, caducidad e identidad, idempotencia, fallo previo al commit y confirmación incierta simulada. HTTP conserva 204/403/409/500 y comportamiento de cookies. Typecheck, comprobación de sintaxis en los tres JS y `git diff --check` correctos.
+
+**Continuidad.** Las 3/3 PostgreSQL de refresh del registro anterior son históricas, no se suman ni validan logout. Sin Docker, migraciones, acceso a bases ni cambios de modelos, frontend, OpenAPI o pruebas de concurrencia real. H1 y R3–R5 no se dan por cerrados: falta comprobar ambos órdenes bajo bloqueo real, caducidad durante espera y regresión integrada en PostgreSQL desechable TF-023; actualizar luego OpenAPI. No se acredita un resultado de commit incierto real. Esperar aprobación para III.4; sin integración ni despliegue.
+
+### TF-075 · III.4: concurrencia real y regresión focalizada
+
+**22/12/2026 · Evidencia local, sin certificación ni commit.** III.3 aprobado por Erik. Sobre `4e77e4e`, la [suite de concurrencia](../backend/tests/integration/auth-concurrency.integration.js) conserva los tres escenarios H1 y sustituye la expectativa antigua de sucesora activa por el cierre de familia. Añade siete casos. Cuatro carreras ordenadas (refresh/refresh, refresh/logout, logout/refresh y logout/logout) observan la consulta familiar `FOR UPDATE` y su bloqueador en `pg_blocking_pids` antes de liberar la barrera. Los dos cruces de caducidad verifican `query_start < expires_at` y `clock_timestamp() >= expires_at` mientras la espera sigue activa; el intervalo de sondeo no decide el orden.
+
+**Resultados HTTP y persistencia.** 200/401 deja solo la sucesora vigente; 200/204 deja familia revocada y sucesora `logout`, incluidas sus cookies reutilizadas tras el cierre (me y refresh 401); 204/401 no crea sucesora; 204/204 es idempotente. Se conserva acceso y renovación de otra familia del mismo usuario. G1 elegible cierra G3 caducada preservando G1/G2 como `rotated` y sus fechas. Logout inicialmente caducado: 204 sin persistencia; si caduca esperando: 204 con revocación. Refresh que caduca esperando: 401 sin cambios. Discrepancia vigente o caducada: 409 sin cookies de respuesta ni cambios. Fallo inducido tras ambos UPDATE, antes del commit: 500 sin limpiar cookies, cambios visibles dentro de la transacción y revertidos fuera de ella; la sesión sigue operativa. SQL ejecutado y valores persistentes confirman `GREATEST`, cronología y ambos timestamps, incluido `updated_at` posterior al reloj.
+
+**Validación.** 437/437 ordinarias y 34/34 PostgreSQL focalizadas (10 de concurrencia, 12 de integración de autenticación y 12 de emisión/autorización familiar): 471/471 únicas, sin sumar repeticiones ni las 3 históricas. Typecheck, sintaxis y diff correctos. PostgreSQL 16 Alpine en contenedores propios publicados solo en loopback, dos bases nuevas por ejecución con `verifyDisposable`, 12/12 migraciones existentes por base mediante el CLI aislado y health HTTP 200 en cada suite. Procesos Node independientes; login HTTP en los tres casos H1 y emisión por servicio real para fixtures nuevas. Contenedores y bases propios retirados. Sin cambios productivos adicionales ni acceso a Neon.
+
+**Continuidad.** Pendiente aprobación para III.5. No se actualizó OpenAPI ni se ejecutó regresión global, E2E ni un ensayo real de commit incierto. No se certifica el Hito III ni se autoriza integración o despliegue. IV y V no iniciados.
+
+### TF-075 · III.5: contratos HTTP y OpenAPI
+
+**22/12/2026 · Validación local, sin commit ni certificación.** Erik aprobó III.4. La [fuente OpenAPI](../backend/src/docs/openapi.yaml) documenta rotación dentro de la familia e invalidación de la generación anterior; elegibilidad exclusiva de una generación rotada para logout (D5); y diferencia entre cierre local 204 y revocación persistente confirmada (D6). Conserva rutas, parámetros, estados y schemas. CSRF se comprueba antes del controlador; logout coteja identidad reconocida antes de descartar por caducidad o revocación. Refresh establece cookies solo al confirmar y logout las expira solo en 204. Un 500 con confirmación incierta no acredita rollback ni provoca reintento automático en el servidor.
+
+**Evidencia.** Coherencia revisada con controlador, middleware y consumidor frontend sin modificarlos en este bloque. Tres [pruebas Swagger](../backend/tests/swagger.test.js) verifican parámetros, respuestas y cookies, además de la validación OpenAPI 3.0.3 existente. Suite ordinaria 440/440 (437 + 3), sin fallos ni omisiones; typecheck y diff correctos. Las 34 PostgreSQL de III.4 son evidencia previa, no repetida ni contabilizada como resultado actual. No hubo Docker, migraciones, acceso a bases ni cambios funcionales. No se ensayó pérdida real de confirmación de commit. Esperar aprobación antes de III.6; Hito III no certificado, sin integración ni despliegue.
+
+### TF-075 · III.6: validación final y propuesta de cierre del Hito III
+
+**23/12/2026 · Evidencia local, pendiente de aceptación expresa.** III.1–III.5 aprobados por Erik. Los criterios documentados del hito son coordinación familia → generaciones, rotación y logout D1/D5/D6, concurrencia real en ambos órdenes, caducidad durante espera, cookies tardías, commit incierto y contrato OpenAPI; se revisó también `familyId`: `createSession` exige familia y transacción, y refresh reutiliza la familia de origen. Se ejecutó la regresión del backend ordinario y su integración estándar, más los ensayos específicos de emisión/autorización y esquema M2. La integración real del frontend y regresión H2/H9/H10 del Hito IV no se iniciaron.
+
+| Decisión | Evidencia verificable |
+|---|---|
+| D1 | Carreras reales en ambos órdenes y doble refresh/logout. `pg_blocking_pids` acredita espera sobre la familia. Logout alcanza a la sucesora y deja otra familia operativa. H1 corregido en los escenarios acreditados. |
+| D2 | Ensayo estructural de FK compuesta y unicidad de generación abierta; uso de la familia estable en rotación y revocación reales. |
+| D3 | Emisión/autorización PostgreSQL: `sid` por generación; generación o familia invalidadas no autorizan acceso; propiedad e identidad verificadas. |
+| D4 | Ensayo estructural de M2: invalidación de sesiones preexistentes, conservación de usuarios/datos deportivos, UP/DOWN/UP y sin reactivación. Solo datos sintéticos TF-023. |
+| D5 | G1 elegible cierra G3 caducada preservando motivos históricos. Reloj PostgreSQL y bloqueo real prueban caducidad previa y durante espera; refresh caducado ya no emite. Una rotada no autoriza acceso ni renovación. |
+| D6 | HTTP real y contrato OpenAPI: 204 con/sin revocación persistente, 403 CSRF, 409 sin mutaciones ni Set-Cookie ante identidad discrepante y 500 sin Set-Cookie. Credenciales tardías de la familia cerrada rechazadas. |
+
+**Atomicidad y confirmación.** En la [suite de concurrencia](../backend/tests/integration/auth-concurrency.integration.js), el fallo anterior al commit prueba rollback real de logout; la regresión de autenticación conserva el rollback de refresh por fallo de firma. Dos ensayos nuevos ejecutan el COMMIT real de refresh/logout y suprimen la confirmación en el límite del ORM antes de que llegue al servicio. Otra lectura comprueba persistencia: refresh deja una sucesora no entregada y la original `rotated`; logout deja la familia terminal. Cada operación devuelve 500 sin cookies, con un intento, un COMMIT y cero rollbacks posteriores; otra familia sigue operativa. Los dobles ordinarios son evidencia separada. No se provocó una pérdida TCP real.
+
+**Inventario.** 440/440 ordinarias; 101/101 integración estándar (incluye 12 de concurrencia familiar, dos nuevas); 12/12 emisión/autorización y 12/12 estructura M2: **565/565 únicas**, sin fallos, omisiones ni repetición de recuentos históricos. Typecheck, sintaxis y `git diff --check` correctos. Tres bases en PostgreSQL 16 Alpine local, publicadas solo por loopback, marca e identidad verificadas con TF-023, 12 migraciones por base dentro de los ensayos y health 200 en las suites HTTP de autenticación; contenedor propio retirado. Sin Neon, cambios productivos en III.6 ni operaciones de publicación.
+
+**Veredicto propuesto.** H1 acreditado como corregido para los escenarios exigidos. R3–R5 se registran colectivamente como coordinación, rotación y logout pendientes en la documentación anterior; no se localizaron definiciones individuales. La cobertura del bloque colectivo está acreditada contra D1–D6, sin certificación individual por identificador. Propuesta de cierre local del Hito III, con esta limitación documental y sin acreditar una pérdida real de comunicación. Esperar aprobación expresa antes de cerrar, hacer commit o avanzar; sin integración ni despliegue. IV y V no iniciados.
+
+**Cierre formal del Hito III · 23/12/2026.** Erik aprueba el cierre técnico local: 565/565 pruebas únicas, D1–D6 acreditadas y H1 corregido en los escenarios verificados. R3–R5 sin definición individual localizada. COMMIT real con confirmación suprimida en el ORM; no se ensayó pérdida TCP real. Pendiente de integración, sin despliegue. Hito IV siguiente objetivo pendiente, no iniciado; Hito V pendiente.
