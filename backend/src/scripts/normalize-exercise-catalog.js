@@ -1,3 +1,4 @@
+import { compatible, selection } from "../training-engine/selection.ts";
 // Importamos los módulos nativos de Node.js.
 // Necesario para leer el JSON de kinetic-es.json
 import fs from "node:fs";
@@ -156,7 +157,7 @@ if (missingOverrides.length > 0) {
 console.log("Validación correcta: adaptaciones existentes.");
 
 // Normalizamos todos los ejercicios seleccionados.
-const normalizedExercises = filteredExercises.map((originalExercise) => {
+const originalSelection = filteredExercises.map((originalExercise) => {
   // Obtenemos el slug del ejercicio original.
   const slug = originalExercise.slug;
 
@@ -186,7 +187,7 @@ const normalizedExercises = filteredExercises.map((originalExercise) => {
 });
 
 // Validamos que todos los ejercicios seleccionados se han normalizado.
-if (normalizedExercises.length !== selectedSlugs.length) {
+if (originalSelection.length !== selectedSlugs.length) {
   // Detenemos el programa si las cantidades no coinciden.
   throw new Error("El número de ejercicios normalizados no coincide.");
 }
@@ -194,21 +195,31 @@ if (normalizedExercises.length !== selectedSlugs.length) {
 // Confirmamos que la validación se ha superado.
 console.log("Validación correcta: número de ejercicios.");
 
-// Extraemos los identificadores externos de los ejercicios.
-const externalIds = normalizedExercises.map((exercise) => {
-  return exercise.external_id;
-});
-
-// Creamos una colección de identificadores únicos.
-const uniqueExternalIds = new Set(externalIds);
-
-// Validamos que no existan identificadores externos duplicados.
-if (externalIds.length !== uniqueExternalIds.size) {
-  throw new Error("Existen identificadores externos duplicados.");
+// La ampliación adapta registros de la misma descarga. La selección histórica prevalece.
+const expansion = readJsonFile(path.join(path.dirname(outputCatalogPath), "exercises-expansion.json"));
+const originals = new Map(rawCatalog.map(row => [row.id, row]));
+const unique = new Map();
+let duplicates = 0;
+for (const row of [...expansion, ...originalSelection]) {
+  const raw = originals.get(row.external_id);
+  if (!raw || row.source !== "kinetic" || !isValidString(raw.id))
+    throw new Error("Origen desconocido en la adaptación.");
+  const key = row.source + ":" + row.external_id;
+  if (unique.has(key)) duplicates++;
+  const image = exerciseImages[raw.id];
+  const image_url = image ? "/images/exercises/" + image : row.image_url;
+  if (image_url && (!/^\/images\/exercises\/[a-z0-9-]+\.webp$/.test(image_url)
+      || !fs.existsSync(path.join(imagesDirectory, path.basename(image_url)))))
+    throw new Error("Recurso local incorrecto: " + key);
+  const video_url = row.video_url ?? raw.youtube?.url ?? null;
+  if (video_url && !/^https:\/\/(www\.)?youtube\.com\//.test(video_url))
+    throw new Error("Vídeo no reconocido: " + key);
+  unique.set(key, { ...row, image_url, video_url });
 }
-
-// Confirmamos que la validación se ha superado.
-console.log("Validación correcta: identificadores únicos.");
+if (originals.size !== rawCatalog.length || unique.size !== originals.size)
+  throw new Error("Hay identificadores duplicados o registros sin adaptación. Revisar antes de publicar.");
+const normalizedExercises = [...unique.values()].sort((a,b) => a.external_id.localeCompare(b.external_id));
+console.log("Adaptaciones duplicadas:", duplicates);
 
 // Validamos los campos de texto obligatorios.
 const validRequiredFields = normalizedExercises.every((exercise) => {
@@ -416,9 +427,27 @@ if (invalidOptionalFields.length > 0) {
 console.log("Validación correcta: campos opcionales.");
 
 // Convertimos los ejercicios normalizados en texto JSON.
-const normalizedCatalogContent = JSON.stringify(normalizedExercises, null, 2);
+const master = normalizedExercises.map(row => {
+  const automatic = Object.keys(selection).some(key => compatible(row, key));
+  const legacy = uniqueSelectedSlugs.has(originals.get(row.external_id).slug);
+  const review = [];
+  if (!automatic) {
+    if (row.movement_type && !row.equipment.includes("other"))
+      review.push("Sin variante V1 verificada para método, material y dosis");
+    if (!row.equipment.length || row.equipment.includes("other")) review.push("Material sin concretar");
+    if (row.difficulty === "advanced") review.push("Técnica avanzada pendiente de revisión");
+    if (originals.get(row.external_id).slug === "side-bridge")
+      review.push("Las instrucciones indican sostener por tiempo y el registro pide repeticiones");
+    if (!row.movement_type) review.push("Patrón ausente");
+    if (!row.description) review.push("Descripción ausente");
+    if (!row.difficulty) review.push("Dificultad sin clasificar");
+  }
+  return { ...row, legacy, automatic, review };
+});
+console.log("Aptos V1:", master.filter(row => row.automatic).length);
+const normalizedCatalogContent = JSON.stringify(master, null, 2);
 // Escribimos el catálogo normalizado en el archivo JSON.
-fs.writeFileSync(outputCatalogPath, normalizedCatalogContent, "utf8");
+fs.writeFileSync(outputCatalogPath, normalizedCatalogContent.replaceAll("\n", process.platform === "win32" ? "\r\n" : "\n"), "utf8");
 
 // Confirmamos la generación del catálogo.
 console.log("Catálogo normalizado generado correctamente.");

@@ -1,111 +1,121 @@
+/** @typedef {import("../types/sport.types.ts").UUID} UUID */
+/** @typedef {import("../types/sport.types.ts").CreatePlanInput} CreatePlanInput */
+/** @typedef {import("../types/sport.types.ts").PlanStatus} PlanStatus */
+/** @typedef {import("../types/sport.types.ts").TrainingPlan} TrainingPlan */
+/** @typedef {import("../types/sport.types.ts").PlanProgress} PlanProgress */
+
 // ======================================================
 // BLOQUE 1: IMPORTACIONES
 // ======================================================
 
 // Importamos los modelos de Sequelize.
 import {
+  User,
+  ExerciseSessionNote,
+  WorkoutSession,
   TrainingPlan,
   Workout,
   WorkoutExercise,
   Exercise,
+  ExerciseHistory,
 } from "../models/associations.js";
 
-// Importamos el generador de planes.
-import { createTrainingPlan } from "./plan-generator.service.js";
+// Importamos la conexión para gestionar las transacciones.
+import { sequelize } from "../config/database.js";
 
-// Importamos el servicio de progreso de los entrenamientos.
-import { getWorkoutProgress } from "./workout.service.js";
+// Importamos el generador de planes.
+import { createTrainingPlan as createPlanGenerator } from "./plan-generator.service.js";
+
+import { SportError } from "../errors/sport-error.ts";
+import { activePlanExists, planNotFound, rethrowPlanConflict } from "./plan-errors.ts";
+import { getPlanProgress } from "./workout-session.service.js";
+
+/** @type {(parameters: CreatePlanInput, userId: UUID) => Promise<TrainingPlan>} */
+const createPlan = createPlanGenerator;
 
 // ======================================================
 // BLOQUE 2: CREACIÓN Y CONSULTA DE PLANES
 // ======================================================
 
-// 2.1. Creamos un nuevo plan de entrenamiento.
-const createPlan = async (parameters) => {
-  try {
-    // Generamos y guardamos el plan.
-    const plan = await createTrainingPlan(parameters);
-
-    // Devolvemos el plan creado.
-    return plan;
-  } catch (error) {
-    throw error;
+// Recuperamos únicamente los planes del usuario autenticado.
+/** @param {UUID} userId @returns {Promise<TrainingPlan[]>} */
+const getPlans = async (userId) => {
+  if (!userId) {
+    throw new Error("El propietario es obligatorio.");
   }
+
+  return await TrainingPlan.findAll({
+    where: {
+      user_id: userId,
+    },
+    order: [["created_at", "DESC"]],
+  });
 };
-// 2.2. Recuperamos todos los planes de entrenamiento.
-const getPlans = async () => {
-  try {
-    // Consultamos los planes ordenados por fecha de creación.
-    const plans = await TrainingPlan.findAll({
-      order: [["created_at", "DESC"]],
-    });
-
-    // Devolvemos el listado de planes.
-    return plans;
-  } catch (error) {
-    throw error;
+// Recuperamos el plan activo del usuario autenticado.
+/** @param {UUID} userId @returns {Promise<TrainingPlan | null>} */
+const getActivePlan = async (userId) => {
+  if (!userId) {
+    throw new Error("El propietario es obligatorio.");
   }
-};
-// 2.3. Recuperamos el plan de entrenamiento activo.
-const getActivePlan = async () => {
-  try {
-    // Buscamos el plan cuyo estado sea activo.
-    const plan = await TrainingPlan.findOne({
-      where: { status: "active" },
-    });
 
-    // Devolvemos el plan activo o null si no existe.
-    return plan;
-  } catch (error) {
-    throw error;
-  }
+  return await TrainingPlan.findOne({
+    where: {
+      user_id: userId,
+      status: "active",
+    },
+  });
 };
 // ======================================================
 // BLOQUE 3: CONSULTA DEL PLAN COMPLETO
 // ======================================================
 
 // Recuperamos un plan con sus sesiones y ejercicios.
-const getPlanById = async (id) => {
-  try {
-    // Buscamos el plan mediante su clave primaria.
-    const plan = await TrainingPlan.findByPk(id, {
-      // Incluimos las sesiones asociadas.
-      include: [
-        {
-          model: Workout,
-          as: "workouts",
-          include: [
-            {
-              model: WorkoutExercise,
-              as: "workoutExercises",
-              include: [
-                {
-                  model: Exercise,
-                  as: "exercise",
-                },
-              ],
-            },
-          ],
-        },
-      ],
-
-      // Ordenamos las sesiones y sus ejercicios.
-      order: [
-        [{ model: Workout, as: "workouts" }, "day_number", "ASC"],
-        [
-          { model: Workout, as: "workouts" },
-          { model: WorkoutExercise, as: "workoutExercises" },
-          "exercise_order",
-          "ASC",
-        ],
-      ],
-    });
-
-    // Devolvemos el plan completo o null si no existe.
-    return plan;
-  } catch (error) {
-    throw error;
+/** @param {UUID} id @param {UUID} userId @returns {Promise<TrainingPlan>} */
+const getPlanById = async (id, userId) => {
+  if (!userId) {
+    throw new Error("El propietario es obligatorio.");
   }
+
+  // Buscamos el plan por identificador y propietario.
+  const plan = await TrainingPlan.findOne({
+    where: {
+      id,
+      user_id: userId,
+    },
+    // Incluimos las sesiones asociadas.
+    include: [
+      {
+        model: Workout,
+        as: "workouts",
+        include: [
+          {
+            model: WorkoutExercise,
+            as: "workoutExercises",
+            include: [
+              {
+                model: Exercise,
+                as: "exercise",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+
+    // Ordenamos las sesiones y sus ejercicios.
+    order: [
+      [{ model: Workout, as: "workouts" }, "day_number", "ASC"],
+      [
+        { model: Workout, as: "workouts" },
+        { model: WorkoutExercise, as: "workoutExercises" },
+        "exercise_order",
+        "ASC",
+      ],
+    ],
+  });
+
+  if (!plan) throw planNotFound();
+  return plan;
 };
 // ======================================================
 // BLOQUE 4: GESTIÓN DE LOS ESTADOS DEL PLAN
@@ -118,180 +128,192 @@ const allowedTransitions = {
   completed: [],
   abandoned: [],
 };
-// 4.2. Actualizamos el estado de un plan.
-const updatePlanStatus = async (id, status) => {
-  try {
-    // Buscamos el plan mediante su identificador.
-    const plan = await TrainingPlan.findByPk(id);
+// 4.2. Actualizamos el estado de un plan del propio usuario.
+/** @param {UUID} id @param {PlanStatus} status @param {UUID} userId @returns {Promise<TrainingPlan>} */
+const updatePlanStatus = async (id, status, userId) => {
+  // Comprobamos que se haya recibido el identificador del propietario.
+  if (!userId) {
+    throw new Error("El propietario es obligatorio.");
+  }
 
-    // Comprobamos que el plan exista.
+  // Ejecutamos el cambio de estado dentro de una transacción.
+  return await sequelize.transaction(async (transaction) => {
+    // Bloqueamos el usuario para coordinar sus operaciones deportivas.
+    const user = await User.findByPk(userId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    // Comprobamos que el propietario existe.
+    if (!user) {
+      throw planNotFound();
+    }
+
+    // Buscamos el plan por identificador y propietario.
+    // Bloqueamos el registro mientras dure la transacción.
+    const plan = await TrainingPlan.findOne({
+      where: {
+        id,
+        user_id: userId,
+      },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    // Comprobamos que el plan existe y pertenece al usuario.
     if (!plan) {
-      throw new Error("Plan de entrenamiento no encontrado.");
+      throw planNotFound();
     }
 
-    // Comprobamos que la transición esté permitida.
+    // Comprobamos que la transición de estado esté permitida.
+    if (plan.level && status === "completed")
+      throw new SportError("PROGRAM_INCOMPLETE", "El programa se completa al finalizar el ciclo 12.");
     if (!allowedTransitions[plan.status].includes(status)) {
-      throw new Error("Cambio de estado no permitido.");
+      throw new SportError("PLAN_STATUS_CHANGE_NOT_ALLOWED", "Cambio de estado no permitido.");
     }
 
-    // Si queremos reactivar el plan, comprobamos
-    // que no exista otro plan activo.
+    // Si queremos reactivar el plan, comprobamos que el usuario
+    // no tenga otro plan activo.
     if (status === "active") {
-      const activePlan = await getActivePlan();
+      const activePlan = await TrainingPlan.findOne({
+        where: {
+          user_id: userId,
+          status: "active",
+        },
+        transaction,
+      });
 
       if (activePlan) {
-        throw new Error("Ya existe un plan de entrenamiento activo.");
+        throw activePlanExists();
       }
     }
 
-    // Actualizamos el estado en PostgreSQL.
-    await plan.update({ status });
+    // Actualizamos el estado dentro de la misma transacción.
+    if (["completed", "abandoned"].includes(status) &&
+        await WorkoutSession.findOne({ where: { plan_id: id, status: "active" }, transaction })) {
+      throw new SportError("ACTIVE_SESSION_EXISTS", "Resuelve la ejecución abierta antes de cerrar el plan.");
+    }
+    await plan.update({ status }, { transaction });
 
     // Devolvemos el plan actualizado.
     return plan;
-  } catch (error) {
-    throw error;
-  }
+  }).catch(rethrowPlanConflict);
 };
 // ======================================================
-// BLOQUE 5: RECUPERAR EL PROGRESO DEL PLAN
+// BLOQUE 6: ELIMINACIÓN DE PLANES DE ENTRENAMIENTO
 // ======================================================
 
-const getPlanProgress = async (planId) => {
-  try {
-    // 5.1. Recuperamos el plan y sus entrenamientos.
-    const plan = await getPlanById(planId);
+// Eliminamos un plan del propio usuario y sus registros asociados.
+/** @param {UUID} id @param {UUID} userId @returns {Promise<boolean>} */
+const deletePlan = async (id, userId) => {
+  // Comprobamos que se haya recibido el identificador del propietario.
+  if (!userId) {
+    throw new Error("El propietario es obligatorio.");
+  }
 
-    // Comprobamos que el plan existe.
+  // Ejecutamos todas las eliminaciones dentro de una transacción.
+  return await sequelize.transaction(async (transaction) => {
+    // Bloqueamos el usuario para coordinar sus operaciones deportivas.
+    const user = await User.findByPk(userId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    // Comprobamos que el propietario existe.
+    if (!user) {
+      throw planNotFound();
+    }
+    // Buscamos el plan por identificador y propietario.
+    // Bloqueamos el registro mientras dure la transacción.
+    const plan = await TrainingPlan.findOne({
+      where: {
+        id,
+        user_id: userId,
+      },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+
+    // Comprobamos que el plan existe y pertenece al usuario.
     if (!plan) {
-      throw new Error("Plan de entrenamiento no encontrado.");
+      throw planNotFound();
     }
 
-    // 5.2. Recuperamos los entrenamientos programados.
-    const workouts = plan.workouts;
+    // Recuperamos los entrenamientos asociados al plan.
+    const workouts = await Workout.findAll({
+      where: {
+        plan_id: plan.id,
+      },
+      attributes: ["id"],
+      order: [["id", "ASC"]],
+      lock: transaction.LOCK.UPDATE,
+      transaction,
+    });
 
-    // 5.3. Recuperamos el progreso de cada entrenamiento.
-    const workoutsProgress = await Promise.all(
-      workouts.map(async (workout) => {
-        const progress = await getWorkoutProgress(workout.id);
+    // Extraemos los identificadores de los entrenamientos.
+    const workoutIds = workouts.map((workout) => workout.id);
 
-        return {
-          workoutId: workout.id,
-          dayNumber: workout.day_number,
-          name: workout.name,
-          ...progress,
-        };
-      }),
-    );
+    // Comprobamos si el plan contiene entrenamientos.
+    if (workoutIds.length > 0) {
+      await WorkoutSession.findAll({
+        where: { plan_id: plan.id }, attributes: ["id"], order: [["id", "ASC"]],
+        lock: transaction.LOCK.UPDATE, transaction,
+      });
+      // Recuperamos los ejercicios programados.
+      const workoutExercises = await WorkoutExercise.findAll({
+        where: {
+          workout_id: workoutIds,
+        },
+        attributes: ["id"], order: [["id", "ASC"]],
+        lock: transaction.LOCK.UPDATE, transaction,
+      });
 
-    // 5.4. Recuperamos las sesiones completadas.
-    const completedSessions = workoutsProgress.flatMap((workout) =>
-      workout.sessions
-        .filter((session) => session.isCompleted)
-        .map((session) => ({
-          workoutId: workout.workoutId,
-          dayNumber: workout.dayNumber,
-          sessionUuid: session.sessionUuid,
-          startedAt: session.startedAt,
-          lastPerformedAt: session.lastPerformedAt,
-        })),
-    );
+      // Extraemos los identificadores de los ejercicios programados.
+      const workoutExerciseIds = workoutExercises.map(
+        (exercise) => exercise.id,
+      );
 
-    // 5.5. Ordenamos las sesiones por fecha de finalización.
-    completedSessions.sort(
-      (a, b) => new Date(a.lastPerformedAt) - new Date(b.lastPerformedAt),
-    );
-
-    // 5.6. Calculamos el ciclo deportivo actual.
-
-    // Recuperamos el número de días programados.
-    const daysPerCycle = plan.days_per_cycle;
-
-    // Inicializamos el primer ciclo y el primer día.
-    let currentCycle = 1;
-    let nextDay = 1;
-
-    // Almacenamos la última fecha de finalización válida.
-    let lastCompletedAt = null;
-
-    // Recorremos las sesiones completadas cronológicamente.
-    for (const session of completedSessions) {
-      // Ignoramos las sesiones realizadas fuera de orden.
-      if (session.dayNumber !== nextDay) {
-        continue;
+      // Eliminamos comentarios y series antes de sus ejecuciones.
+      if (workoutExerciseIds.length > 0) {
+        await ExerciseSessionNote.destroy({ where: { workout_exercise_id: workoutExerciseIds }, transaction });
+        await ExerciseHistory.destroy({
+          where: {
+            workout_exercise_id: workoutExerciseIds,
+          },
+          transaction,
+        });
       }
 
-      // Ignoramos las sesiones iniciadas antes de completar
-      // el entrenamiento anterior.
-      if (
-        lastCompletedAt &&
-        new Date(session.startedAt) < new Date(lastCompletedAt)
-      ) {
-        continue;
-      }
+      await WorkoutSession.destroy({ where: { plan_id: plan.id }, transaction });
+      // Eliminamos los ejercicios programados de los entrenamientos.
+      await WorkoutExercise.destroy({
+        where: {
+          workout_id: workoutIds,
+        },
+        transaction,
+      });
 
-      // Guardamos la fecha de finalización válida.
-      lastCompletedAt = session.lastPerformedAt;
-
-      // Avanzamos al siguiente día.
-      nextDay++;
-
-      // Si terminamos todos los días, iniciamos otro ciclo.
-      if (nextDay > daysPerCycle) {
-        currentCycle++;
-        nextDay = 1;
-      }
+      // Eliminamos los entrenamientos asociados al plan.
+      await Workout.destroy({
+        where: {
+          plan_id: plan.id,
+        },
+        transaction,
+      });
     }
 
-    // 5.7. Identificamos el siguiente entrenamiento.
-    const nextWorkout = workoutsProgress.find(
-      (workout) => workout.dayNumber === nextDay,
-    );
+    // Eliminamos el plan una vez eliminados sus registros dependientes.
+    await plan.destroy({
+      transaction,
+    });
 
-    // 5.8. Recuperamos la sesión pendiente del ciclo actual.
-    let activeSession = nextWorkout?.activeSession ?? null;
-
-    // Descartamos sesiones anteriores al último
-    // entrenamiento completado.
-    if (
-      activeSession &&
-      lastCompletedAt &&
-      new Date(activeSession.startedAt) < new Date(lastCompletedAt)
-    ) {
-      activeSession = null;
-    }
-
-    // 5.9. Construimos la respuesta del progreso del plan.
-    return {
-      planId,
-      daysPerCycle,
-      currentCycle,
-      nextDay,
-      completedDays: nextDay - 1,
-      lastCompletedAt,
-
-      // Calculamos el porcentaje completado del ciclo.
-      progress: Math.round(((nextDay - 1) / daysPerCycle) * 100),
-
-      // Devolvemos el siguiente entrenamiento.
-      nextWorkout: nextWorkout
-        ? {
-            id: nextWorkout.workoutId,
-            name: nextWorkout.name,
-            dayNumber: nextWorkout.dayNumber,
-            totalExercises: nextWorkout.totalExercises,
-          }
-        : null,
-
-      // Devolvemos la sesión pendiente de continuar.
-      activeSession,
-    };
-  } catch (error) {
-    throw error;
-  }
+    // Indicamos que las operaciones de eliminación han finalizado.
+    // Sequelize confirmará la transacción al terminar esta función.
+    return true;
+  });
 };
 // ======================================================
-// BLOQUE 6: EXPORTACIONES
+// BLOQUE 7: EXPORTACIONES
 // ======================================================
 
 // Exportamos las funciones de gestión de planes.
@@ -302,4 +324,5 @@ export {
   getPlanById,
   updatePlanStatus,
   getPlanProgress,
+  deletePlan,
 };

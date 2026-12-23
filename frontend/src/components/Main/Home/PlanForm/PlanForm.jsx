@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPlan } from "../../../../services/plan.service";
 import {
@@ -9,6 +9,7 @@ import {
   Clock,
   Zap,
 } from "lucide-react";
+import LoadingIndicator from "../../../LoadingIndicator";
 import "./PlanForm.css";
 
 // Componente encargado de configurar el entrenamiento.
@@ -21,6 +22,7 @@ const PlanForm = () => {
   const [formData, setFormData] = useState({
     gender: "male",
     goal: "strength",
+    level: "beginner",
     days_per_cycle: 3,
     session_minutes: 60,
   });
@@ -33,6 +35,15 @@ const PlanForm = () => {
 
   // Hook para navegar entre las páginas.
   const navigate = useNavigate();
+  const submitting = useRef(false);
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   // ========================================
   // 2. ACTUALIZAR LOS CAMPOS
@@ -51,6 +62,8 @@ const PlanForm = () => {
     // Actualizamos únicamente el campo seleccionado.
     setFormData((previousData) => ({
       ...previousData,
+      ...(name === "level" && value === "expert" && previousData.days_per_cycle === 3
+        ? { days_per_cycle: 4 } : {}),
       [name]: parsedValue,
     }));
   };
@@ -64,7 +77,8 @@ const PlanForm = () => {
     event.preventDefault();
 
     // Evitamos envíos adicionales durante la carga.
-    if (loading) return;
+    if (submitting.current) return;
+    submitting.current = true;
 
     // Activamos la carga y limpiamos errores anteriores.
     setLoading(true);
@@ -75,8 +89,9 @@ const PlanForm = () => {
       await createPlan(formData);
 
       // Redirigimos al usuario a su plan.
-      navigate("/plan");
+      if (mounted.current) navigate("/plan", { state: { created: true } });
     } catch (error) {
+      if (!mounted.current) return;
       // Mostramos el error recibido desde el backend.
       setError(
         error.response?.data?.message ||
@@ -84,7 +99,8 @@ const PlanForm = () => {
       );
     } finally {
       // Finalizamos el estado de carga.
-      setLoading(false);
+      submitting.current = false;
+      if (mounted.current) setLoading(false);
     }
   };
 
@@ -93,7 +109,7 @@ const PlanForm = () => {
   // ========================================
 
   return (
-    <form className="plan-form" onSubmit={handleSubmit}>
+    <form className="plan-form" onSubmit={handleSubmit} aria-busy={loading}>
       {/* Selección del sexo. */}
       <fieldset className="plan-form__group" disabled={loading}>
         <legend className="plan-form__label">Sexo</legend>
@@ -168,40 +184,27 @@ const PlanForm = () => {
         </div>
       </fieldset>
 
-      {/* Selección de días por ciclo. */}
+      <fieldset className="plan-form__group" disabled={loading}>
+        <legend className="plan-form__label">Nivel</legend>
+        <div className="plan-form__options">
+          {Object.entries({ beginner: "Iniciación", intermediate: "Intermedio", expert: "Experto" }).map(([value,label]) =>
+            <label key={value} className="plan-form__option">
+              <input className="plan-form__input" type="radio" name="level" value={value}
+                checked={formData.level === value} onChange={handleChange} />
+              <span className="plan-form__option-text">{label}</span>
+            </label>)}
+        </div>
+      </fieldset>
       <fieldset className="plan-form__group" disabled={loading}>
         <legend className="plan-form__label">Días por ciclo</legend>
-
         <div className="plan-form__options">
-          <label className="plan-form__option">
-            <input
-              className="plan-form__input"
-              type="radio"
-              name="days_per_cycle"
-              value={3}
-              checked={formData.days_per_cycle === 3}
-              onChange={handleChange}
-            />
-
-            <CalendarDays className="plan-form__icon" aria-hidden="true" />
-
-            <span className="plan-form__option-text">3 días</span>
-          </label>
-
-          <label className="plan-form__option">
-            <input
-              className="plan-form__input"
-              type="radio"
-              name="days_per_cycle"
-              value={4}
-              checked={formData.days_per_cycle === 4}
-              onChange={handleChange}
-            />
-
-            <CalendarDays className="plan-form__icon" aria-hidden="true" />
-
-            <span className="plan-form__option-text">4 días</span>
-          </label>
+          {[3,4,5,6].filter(n => n !== 3 || formData.level !== "expert").map(n =>
+            <label key={n} className="plan-form__option">
+              <input className="plan-form__input" type="radio" name="days_per_cycle" value={n}
+                checked={formData.days_per_cycle === n} onChange={handleChange} />
+              <CalendarDays className="plan-form__icon" aria-hidden="true" />
+              <span className="plan-form__option-text">{n} días</span>
+            </label>)}
         </div>
       </fieldset>
 
@@ -250,12 +253,20 @@ const PlanForm = () => {
       )}
 
       {/* Botón de envío del formulario. */}
-      <button type="submit" className="plan-form__submit" disabled={loading}>
-        <Zap className="plan-form__submit-icon" aria-hidden="true" />
-
-        <span className="plan-form__submit-text">
-          {loading ? "Generando plan..." : "Generar mi plan"}
-        </span>
+      <button
+        type="submit"
+        className="plan-form__submit"
+        disabled={loading}
+        aria-label={loading ? "Generando plan..." : undefined}
+      >
+        {loading ? (
+          <LoadingIndicator inline size="sm" message="Generando plan..." />
+        ) : (
+          <>
+            <Zap className="plan-form__submit-icon" aria-hidden="true" />
+            <span className="plan-form__submit-text">Generar mi plan</span>
+          </>
+        )}
       </button>
     </form>
   );

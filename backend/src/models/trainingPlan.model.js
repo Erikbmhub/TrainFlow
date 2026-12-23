@@ -15,6 +15,17 @@ const TrainingPlan = sequelize.define(
       defaultValue: DataTypes.UUIDV4,
     },
 
+    // Usuario propietario del plan de entrenamiento.
+    user_id: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      references: {
+        model: "users",
+        key: "id",
+      },
+      onUpdate: "CASCADE",
+      onDelete: "RESTRICT",
+    },
     // Nombre del plan de entrenamiento.
     name: {
       type: DataTypes.STRING(150),
@@ -49,11 +60,12 @@ const TrainingPlan = sequelize.define(
     },
 
     // Número de días de entrenamiento por ciclo.
+    level: { type: DataTypes.STRING(16), allowNull: true, validate: { isIn: [["beginner", "intermediate", "expert"]] } },
     days_per_cycle: {
       type: DataTypes.INTEGER,
       allowNull: false,
       validate: {
-        isIn: [[3, 4]],
+        isIn: [[3, 4, 5, 6]],
       },
     },
 

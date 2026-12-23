@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import HistoryNotes from "./HistoryNotes";
+import { useState, useEffect, useRef } from "react";
 import {
   Dumbbell,
   CalendarDays,
@@ -12,6 +13,7 @@ import {
   getPlanProgress,
 } from "../../../services/plan.service";
 
+import LoadingIndicator from "../../LoadingIndicator";
 import "./History.css";
 
 // Traducimos los estados de los planes.
@@ -32,30 +34,38 @@ const History = () => {
   const [loadingProgress, setLoadingProgress] = useState(false);
   const [progressError, setProgressError] = useState("");
 
-  // Recuperamos los planes al montar el componente.
+  const [attempt, setAttempt] = useState(0);
+  const progressRequest = useRef(0);
+
   useEffect(() => {
+    let ignore = false;
     const loadPlans = async () => {
       try {
         const data = await getPlans();
-        setPlans(data);
+        if (!ignore) setPlans(data);
       } catch {
-        setError("No se ha podido recuperar el historial.");
+        if (!ignore) setError("No se ha podido recuperar el historial.");
       } finally {
-        setLoading(false);
+        if (!ignore) setLoading(false);
       }
     };
 
     loadPlans();
-  }, []);
+    return () => {
+      ignore = true;
+      progressRequest.current += 1;
+    };
+  }, [attempt]);
 
-  // Consultamos el progreso del plan seleccionado.
-  const handleViewProgress = async (id) => {
-    if (selectedPlan === id) {
-      setSelectedPlan(null);
-      setProgress(null);
-      return;
-    }
+  const retryHistory = () => {
+    setError("");
+    setLoading(true);
+    setAttempt((previous) => previous + 1);
+  };
 
+  // Cada apertura tiene su propia petición, incluso al volver al mismo plan.
+  const loadProgress = async (id) => {
+    const request = ++progressRequest.current;
     setSelectedPlan(id);
     setProgress(null);
     setProgressError("");
@@ -63,12 +73,24 @@ const History = () => {
 
     try {
       const data = await getPlanProgress(id);
-      setProgress(data);
+      if (request === progressRequest.current) setProgress(data);
     } catch {
-      setProgressError("No se ha podido recuperar el progreso.");
+      if (request === progressRequest.current) {
+        setProgressError("No se ha podido recuperar el progreso.");
+      }
     } finally {
-      setLoadingProgress(false);
+      if (request === progressRequest.current) setLoadingProgress(false);
     }
+  };
+
+  const handleViewProgress = (id) => {
+    if (selectedPlan === id) {
+      progressRequest.current += 1;
+      setSelectedPlan(null);
+      setLoadingProgress(false);
+      return;
+    }
+    loadProgress(id);
   };
 
   // Calculamos el número de planes activos.
@@ -77,7 +99,7 @@ const History = () => {
   ).length;
 
   return (
-    <section className="history">
+    <section className="history" aria-busy={loading}>
       <div className="history__header">
         <h2 className="history__title">Historial</h2>
 
@@ -86,9 +108,16 @@ const History = () => {
         </p>
       </div>
 
-      {loading && <p>Cargando historial...</p>}
+      {loading && <LoadingIndicator message="Cargando historial..." />}
 
-      {error && <p className="history__error">{error}</p>}
+      {error && (
+        <>
+          <p className="history__error" role="alert">{error}</p>
+          <button type="button" className="history__button" onClick={retryHistory}>
+            Reintentar historial
+          </button>
+        </>
+      )}
 
       {!loading && !error && (
         <>
@@ -152,26 +181,37 @@ const History = () => {
                 <button
                   type="button"
                   className="history__button"
-                  disabled={loadingProgress}
+                  aria-expanded={selectedPlan === plan.id}
+                  aria-controls={selectedPlan === plan.id ? "history-progress" : undefined}
                   onClick={() => handleViewProgress(plan.id)}
                 >
                   {selectedPlan === plan.id
                     ? "Ocultar progreso"
                     : "Consultar progreso"}
 
-                  <ChevronDown size={18} />
+                  <ChevronDown size={18} aria-hidden="true" />
                 </button>
 
                 {selectedPlan === plan.id && (
-                  <div className="history__progress">
-                    {loadingProgress && <p>Cargando progreso...</p>}
-
-                    {progressError && (
-                      <p className="history__error">
-                        {progressError}
-                      </p>
+                  <div id="history-progress" className="history__progress" aria-busy={loadingProgress}>
+                    {loadingProgress && (
+                      <LoadingIndicator inline size="sm" message="Cargando progreso..." />
                     )}
-
+                    {progressError && (
+                      <>
+                        <p className="history__error" role="alert">{progressError}</p>
+                        <button
+                          type="button"
+                          className="history__button"
+                          onClick={() => loadProgress(plan.id)}
+                        >
+                          Reintentar progreso
+                        </button>
+                      </>
+                    )}
+                    {!loadingProgress && !progressError && !progress && (
+                      <p>Este plan todavía no tiene datos de progreso.</p>
+                    )}
                     {progress && (
                       <>
                         <div className="history__progress-header">
@@ -194,6 +234,7 @@ const History = () => {
                         <p>
                           {progress.progress}% del ciclo completado
                         </p>
+                        {progress.days?.map(day => <HistoryNotes key={day.id} day={day} />)}
                       </>
                     )}
                   </div>

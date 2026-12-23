@@ -116,10 +116,7 @@
 /* Distribución dinámica de los campos. */
 .set-form__fields {
   display: grid;
-  grid-template-columns: repeat(
-    auto-fit,
-    minmax(min(100%, 120px), 1fr)
-  );
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
   gap: var(--spacing-md);
 }
 
@@ -165,7 +162,6 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
-
 /* ======================================================
    BLOQUE 5: BOTÓN DE REGISTRO
    ====================================================== */
@@ -230,13 +226,180 @@
 }
 
 /* ======================================================
-   BLOQUE 7: ACCESIBILIDAD
+   BLOQUE 7: SERIES ADICIONALES — TF-023
    ====================================================== */
 
+/* Contador independiente de series adicionales. */
+.set-form__extra-count {
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+/* Diferenciamos las filas adicionales. */
+.set-form__extra-row {
+  background-color: color-mix(
+    in srgb,
+    var(--color-primary) 8%,
+    var(--color-background)
+  );
+}
+
+/* Identificador visual de las series adicionales. */
+.set-form__extra-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  color: var(--color-primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Estilos compartidos por los botones adicionales. */
+.set-form__add-extra,
+.set-form__cancel-extra {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+  min-height: 48px;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: transparent;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+/* Botón para añadir una serie. */
+.set-form__add-extra {
+  color: var(--color-primary);
+  border: 1px dashed var(--color-primary);
+}
+
+.set-form__add-extra:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+/* Botón para cancelar el formulario adicional. */
+.set-form__cancel-extra {
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+}
+
+.set-form__cancel-extra:hover:not(:disabled) {
+  background-color: var(--color-background);
+}
+
+/* Estados deshabilitados. */
+.set-form__add-extra:disabled,
+.set-form__cancel-extra:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Iconos de las acciones adicionales. */
+.set-form__action-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+/* Mensaje cuando se alcanza el máximo permitido. */
+.set-form__extra-limit {
+  padding: var(--spacing-sm);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ======================================================
+   BLOQUE 8: ACCESIBILIDAD
+   ====================================================== */
+
+/* Indicador de foco para navegación mediante teclado. */
+.set-form__submit:focus-visible,
+.set-form__add-extra:focus-visible,
+.set-form__cancel-extra:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+/* Respetamos las preferencias de movimiento reducido. */
 @media (prefers-reduced-motion: reduce) {
   .set-form__input,
   .set-form__submit,
+  .set-form__add-extra,
+  .set-form__cancel-extra,
   .set-form__progress::-webkit-progress-value {
     transition: none;
   }
+}
+
+/* Corrección de registros de la ejecución abierta. */
+.set-form__actions {
+  display: flex;
+  gap: var(--spacing-xs);
+  justify-content: center;
+}
+
+.set-form__actions button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.set-form__actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.set-form__actions button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.set-dialog {
+  width: min(94vw, 29rem);
+  margin: auto;
+  padding: var(--spacing-md);
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.set-dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+.set-dialog fieldset {
+  display: grid;
+  min-width: 0;
+  gap: var(--spacing-md);
+  border: none;
+  padding: 0;
 }

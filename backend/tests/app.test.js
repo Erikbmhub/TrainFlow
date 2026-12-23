@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 
 // Importamos Supertest para realizar peticiones HTTP.
 import request from "supertest";
+import { LOCAL_TEST_DATABASE_URL } from "./helpers/test-database-urls.js";
 
 // ======================================================
 // BLOQUE 2: CONFIGURACIÓN DEL ENTORNO DE PRUEBAS
@@ -18,9 +19,8 @@ import request from "supertest";
 // Configuramos un entorno independiente de producción.
 process.env.NODE_ENV = "test";
 
-// Utilizamos una URL ficticia sin acceder a Neon.
-process.env.DATABASE_URL =
-  "postgresql://test:test@127.0.0.1:5432/trainflow_test";
+// Configuramos la URL local antes de importar la aplicación.
+process.env.DATABASE_URL = LOCAL_TEST_DATABASE_URL;
 
 // Importamos la aplicación después de configurar el entorno.
 const { default: app } = await import("../src/app.js");
@@ -29,9 +29,7 @@ const { default: app } = await import("../src/app.js");
 const { sequelize } = await import("../src/config/database.js");
 
 // Cerramos Sequelize al finalizar todas las pruebas.
-after(async () => {
-  await sequelize.close();
-});
+after(() => sequelize.close());
 
 // ======================================================
 // BLOQUE 3: PRUEBA DEL ESTADO DE LA API
@@ -49,54 +47,60 @@ test("GET /api/health - Devuelve el estado de la API", async () => {
 });
 
 // ======================================================
-// BLOQUE 4: VALIDACIÓN DEL IDENTIFICADOR DEL PLAN
+// BLOQUE 4: PROTECCIÓN DE LAS RUTAS DE PLANES
 // ======================================================
 
-test("GET /api/plans/:id - Rechaza un UUID incorrecto", async () => {
-  // Enviamos un identificador no válido.
-  const response = await request(app).get("/api/plans/123");
+// Definimos un identificador ficticio con formato UUID válido.
+const testId = "bbad7729-f6cf-454d-9cfb-51fd8c7f6a10";
 
-  // Comprobamos que la petición sea rechazada.
-  assert.equal(response.status, 400);
-});
+// Definimos las rutas protegidas de gestión de planes.
+const planRoutes = [
+  ["post", "/api/plans"],
+  ["get", "/api/plans"],
+  ["get", "/api/plans/active"],
+  ["get", `/api/plans/${testId}`],
+  ["patch", `/api/plans/${testId}/status`],
+  ["get", `/api/plans/${testId}/progress`],
+  ["delete", `/api/plans/${testId}`],
+];
 
-// ======================================================
-// BLOQUE 5: VALIDACIÓN DE LA CREACIÓN DE PLANES
-// ======================================================
+// Comprobamos que todas las rutas requieren autenticación.
+for (const [method, path] of planRoutes) {
+  test(`${method.toUpperCase()} ${path} - Requiere autenticación`, async () => {
+    // Realizamos la petición sin credenciales.
+    const response = await request(app)[method](path);
 
-test("POST /api/plans - Rechaza parámetros incorrectos", async () => {
-  // Enviamos parámetros que no admite nuestro generador.
-  const response = await request(app)
-    .post("/api/plans")
-    .send({
-      gender: "invalid",
-      goal: "invalid",
-      days_per_cycle: 7,
-      session_minutes: 15,
-    });
-
-  // Comprobamos que la validación rechace la petición.
-  assert.equal(response.status, 400);
-});
+    // Comprobamos que el acceso no autorizado sea rechazado.
+    assert.equal(response.status, 401);
+  });
+}
 
 // ======================================================
-// BLOQUE 6: VALIDACIÓN DEL REGISTRO DE SERIES
+// BLOQUE 5: PROTECCIÓN DE LAS RUTAS DE ENTRENAMIENTOS
 // ======================================================
 
-test("POST /api/workout-exercises/:id/sets - Rechaza un RPE incorrecto", async () => {
-  // Enviamos una serie con un RPE fuera del rango permitido.
-  const response = await request(app)
-    .post(
-      "/api/workout-exercises/bbad7729-f6cf-454d-9cfb-51fd8c7f6a10/sets",
-    )
-    .send({
-      session_uuid: "df720a5d-a815-4a6c-adb2-18146ccfb5ad",
-      set_number: 1,
-      weight_kg: 20,
-      reps: 10,
-      rpe: 15,
-    });
+// Definimos las rutas protegidas de entrenamientos e historial.
+const workoutRoutes = [
+  ["post", `/api/workouts/${testId}/sessions`],
+  ["get", `/api/workout-sessions/${testId}`],
+  ["post", `/api/workout-sessions/${testId}/finish`],
+  ["post", `/api/workout-sessions/${testId}/discard`],
+  ["get", `/api/workouts/${testId}`],
+  ["get", `/api/workouts/${testId}/progress`],
+  ["get", `/api/workout-exercises/${testId}`],
+  ["post", `/api/workout-exercises/${testId}/sets`],
+  ["get", `/api/workout-exercises/${testId}/history`],
+  ["get", `/api/exercises/${testId}/history`],
+  ["delete", `/api/exercise-history/${testId}`],
+];
 
-  // Comprobamos que la serie no pueda registrarse.
-  assert.equal(response.status, 400);
-});
+// Comprobamos que todas las rutas requieren autenticación.
+for (const [method, path] of workoutRoutes) {
+  test(`${method.toUpperCase()} ${path} - Requiere autenticación`, async () => {
+    // Realizamos la petición sin credenciales.
+    const response = await request(app)[method](path);
+
+    // Comprobamos que el acceso no autorizado sea rechazado.
+    assert.equal(response.status, 401);
+  });
+}

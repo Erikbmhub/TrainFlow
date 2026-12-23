@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { getGlobalExerciseHistory } from "../../../../services/workout.service";
+import { useState } from "react";
+import PreviousWorkout from "./PreviousWorkout";
 import {
   Dumbbell,
   Layers,
@@ -15,9 +15,13 @@ import "./ExerciseCard.css";
 
 // Componente encargado de representar un ejercicio programado.
 const ExerciseCard = ({
+  children,
+  references,
   workoutExercise,
   sessionUuid,
-  onExerciseCompleted,
+  onSave,
+  correction,
+  blocked,
   recoveredSets,
 }) => {
   // ========================================
@@ -36,85 +40,7 @@ const ExerciseCard = ({
     conditioning: "Acondicionamiento",
     cooldown: "Vuelta a la calma",
   };
-  // ========================================
-  // 2. ESTADOS DEL HISTORIAL
-  // ========================================
-
-  // Almacenamos el historial del ejercicio.
-  const [exerciseHistory, setExerciseHistory] = useState([]);
-
-  // Controlamos la carga del historial.
-  const [historyLoading, setHistoryLoading] = useState(true);
-
-  // Almacenamos posibles errores.
-  const [historyError, setHistoryError] = useState(null);
-
-  // Controlamos la apertura de la ficha del ejercicio.
   const [isDetailOpen, setIsDetailOpen] = useState(false);
-
-  // ========================================
-  // 3. RECUPERAR EL HISTORIAL DEL EJERCICIO
-  // ========================================
-
-  useEffect(() => {
-    // Evitamos actualizar estados de peticiones antiguas.
-    let ignore = false;
-
-    const loadHistory = async () => {
-      try {
-        // Recuperamos el historial global del ejercicio del catálogo.
-        const data = await getGlobalExerciseHistory(exercise.id);
-
-        // Almacenamos los datos recuperados.
-        if (!ignore) {
-          setExerciseHistory(data);
-          setHistoryError(null);
-        }
-      } catch (error) {
-        // Gestionamos los posibles errores.
-        if (!ignore) {
-          setHistoryError(
-            error.response?.data?.message ||
-              "No se ha podido recuperar el historial.",
-          );
-        }
-      } finally {
-        // Finalizamos el estado de carga.
-        if (!ignore) {
-          setHistoryLoading(false);
-        }
-      }
-    };
-
-    // Ejecutamos la consulta.
-    loadHistory();
-
-    // Limpieza del efecto.
-    return () => {
-      ignore = true;
-    };
-  }, [exercise.id, sessionUuid]);
-
-  // ========================================
-  // 4. OBTENER LA ÚLTIMA SESIÓN ANTERIOR
-  // ========================================
-
-  // Excluimos los registros de la sesión actual.
-  const previousHistory = exerciseHistory.filter(
-    (item) => item.session_uuid !== sessionUuid,
-  );
-
-  // Recuperamos el UUID de la última sesión registrada.
-  const lastSessionUuid = previousHistory[0]?.session_uuid;
-
-  // Filtramos y ordenamos las series de esa sesión.
-  const lastSessionSets = previousHistory
-    .filter((item) => item.session_uuid === lastSessionUuid)
-    .sort((a, b) => a.set_number - b.set_number);
-
-  // ========================================
-  // 5. RENDERIZADO DEL EJERCICIO
-  // ========================================
 
   return (
     <article className="exercise-card">
@@ -225,7 +151,8 @@ const ExerciseCard = ({
               {workoutExercise.target_rpe}
             </span>
 
-            <span className="exercise-card__metric-label">RPE objetivo</span>
+            <span className="exercise-card__metric-label">{["aerobic","hiit","recovery"].includes(workoutExercise.method)
+              ? "RPE cardiovascular" : workoutExercise.method ? "RPE de fuerza" : "RPE objetivo"}</span>
           </div>
         )}
       </div>
@@ -234,54 +161,11 @@ const ExerciseCard = ({
       {workoutExercise.notes && (
         <p className="exercise-card__notes">{workoutExercise.notes}</p>
       )}
-      {/* Rendimiento de la última sesión anterior. */}
-      <div className="exercise-card__history">
-        <h5 className="exercise-card__history-title">Última sesión</h5>
-
-        {/* Estado de carga del historial. */}
-        {historyLoading && (
-          <p className="exercise-card__history-message">
-            Consultando historial...
-          </p>
-        )}
-
-        {/* Error durante la consulta. */}
-        {historyError && (
-          <p className="exercise-card__history-error" role="alert">
-            {historyError}
-          </p>
-        )}
-
-        {/* No existen registros anteriores. */}
-        {!historyLoading && !historyError && lastSessionSets.length === 0 && (
-          <p className="exercise-card__history-message">
-            Todavía no tienes registros anteriores.
-          </p>
-        )}
-
-        {/* Series de la última sesión. */}
-        {lastSessionSets.map((item) => (
-          <div key={item.id} className="exercise-card__history-set">
-            <span className="exercise-card__history-number">
-              Serie {item.set_number}
-            </span>
-
-            {item.weight_kg != null && <span>{Number(item.weight_kg)} kg</span>}
-
-            {item.reps != null && <span>{item.reps} reps.</span>}
-
-            {item.duration_seconds != null && (
-              <span>{Number((item.duration_seconds / 60).toFixed(2))} min</span>
-            )}
-
-            {item.distance_meters != null && (
-              <span>{item.distance_meters} m</span>
-            )}
-
-            <span>RPE {Number(item.rpe)}</span>
-          </div>
-        ))}
-      </div>
+      {workoutExercise.interval && <p className="exercise-card__notes">
+        {workoutExercise.interval.repetitions} × {workoutExercise.interval.workSeconds} s de carrera
+        · {workoutExercise.interval.recoverySeconds} s de recuperación entre intervalos.
+      </p>}
+      {references && <PreviousWorkout reference={references[exercise.id]} />}
       {/* Registro de series de la sesión actual. */}
       <div className="exercise-card__session-status">
         {sessionUuid ? (
@@ -289,13 +173,16 @@ const ExerciseCard = ({
             key={sessionUuid}
             workoutExercise={workoutExercise}
             sessionUuid={sessionUuid}
-            onExerciseCompleted={onExerciseCompleted}
+            onSave={onSave}
+            correction={correction}
+            blocked={blocked}
             recoveredSets={recoveredSets}
           />
         ) : (
           <p>Inicia el entrenamiento para registrar tus series.</p>
         )}
       </div>
+      {children}
     </article>
   );
 };

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Dumbbell, CalendarDays, Clock } from "lucide-react";
 import { getActivePlan } from "../../../services/plan.service";
+import LoadingIndicator from "../../LoadingIndicator";
 import PlanForm from "./PlanForm";
 import "./Home.css";
 
@@ -14,36 +15,48 @@ const Home = () => {
   const [activePlan, setActivePlan] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
 
   // ========================================
   // 2. CONSULTAR EL PLAN ACTIVO
   // ========================================
 
   useEffect(() => {
+    let ignore = false;
     const loadActivePlan = async () => {
       try {
         const data = await getActivePlan();
 
-        setActivePlan(data);
+        if (!ignore) setActivePlan(data);
       } catch (error) {
+        if (ignore) return;
         setError(
           error.response?.data?.message ||
             "No se ha podido consultar el plan activo.",
         );
       } finally {
-        setLoading(false);
+        if (!ignore) setLoading(false);
       }
     };
 
     loadActivePlan();
-  }, []);
+    return () => {
+      ignore = true;
+    };
+  }, [attempt]);
+
+  const retry = () => {
+    setError(null);
+    setLoading(true);
+    setAttempt((previous) => previous + 1);
+  };
 
   // ========================================
   // 3. RENDERIZADO DEL COMPONENTE
   // ========================================
 
   return (
-    <section className="home">
+    <section className="home" aria-busy={loading}>
       {/* Presentación de la aplicación. */}
       <div className="home__intro">
         <h2 className="home__title">Tu entrenamiento, tu evolución</h2>
@@ -53,17 +66,21 @@ const Home = () => {
         </p>
       </div>
 
-      {/* Estado de carga. */}
+      {/* Mostramos el indicador deportivo mientras consultamos el plan activo. */}
       {loading && (
-        <div className="home__loading" role="status">
-          <p>Consultando tu plan de entrenamiento...</p>
-        </div>
+        <LoadingIndicator
+          message="Consultando tu plan de entrenamiento..."
+          size="lg"
+        />
       )}
 
       {/* Mensaje de error. */}
       {error && (
         <div className="home__error" role="alert">
           <p>{error}</p>
+          <button type="button" className="home__plan-link" onClick={retry}>
+            Reintentar consulta
+          </button>
         </div>
       )}
 

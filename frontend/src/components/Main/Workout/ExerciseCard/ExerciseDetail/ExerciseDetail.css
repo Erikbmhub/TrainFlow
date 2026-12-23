@@ -62,7 +62,7 @@
   flex-shrink: 0;
 
   width: 100%;
-  min-height: 220px;
+  height: clamp(220px, 42dvh, 336px);
   padding: var(--spacing-md);
   box-sizing: border-box;
 
@@ -72,12 +72,12 @@
   color: var(--color-text-secondary);
 }
 
-.exercise-detail__media img {
+.exercise-detail__media img:not([hidden]) {
   display: block;
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: 300px;
+  max-height: 100%;
 
   object-fit: contain;
   object-position: center;

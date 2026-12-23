@@ -1,5 +1,4 @@
-import { useState, useEffect } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import {
   ArrowLeft,
   Dumbbell,
@@ -8,177 +7,68 @@ import {
   PlayCircle,
   CheckCircle,
 } from "lucide-react";
-import {
-  getWorkoutById,
-  getWorkoutProgress,
-} from "../../../services/workout.service";
+import LoadingIndicator from "../../LoadingIndicator";
+import WorkoutProgress from "./WorkoutProgress/WorkoutProgress";
+import { useAuth } from "../../../hooks/useAuth";
+import { useWorkoutExecution } from "./useWorkoutExecution";
+import { useWorkoutData } from "./useWorkoutData";
+import FinishWorkoutDialog from "./FinishWorkoutDialog";
+import Motivation from "./Motivation";
+import ExerciseNotes from "./ExerciseNotes";
 import ExerciseCard from "./ExerciseCard";
 import "./Workout.css";
 
 // Página de ejecución del entrenamiento.
 const Workout = () => {
-  // ========================================
-  // 1. PARÁMETROS DE LA RUTA
-  // ========================================
-
-  // Recuperamos el identificador del entrenamiento.
   const { id } = useParams();
+  const { user } = useAuth();
+  // Cada entrenamiento tiene su propio progreso, formularios y consultas.
+  return <WorkoutSession key={user?.id + ":" + id} id={id} />;
+};
 
-  // Inicializamos la navegación entre pantallas.
-  const navigate = useNavigate();
+const WorkoutSession = ({ id }) => {
+  const execution = useWorkoutExecution(id);
+  const { session, accept, busy, pending, unresolved } = execution;
 
   // ========================================
   // 2. ESTADOS DEL COMPONENTE
   // ========================================
 
-  // Almacenamos el entrenamiento completo.
-  const [workout, setWorkout] = useState(null);
+  const { workout, loading, error, retryWorkout, references, referenceError, retryReferences } = useWorkoutData(id, accept);
 
-  // Controlamos el estado de carga.
-  const [loading, setLoading] = useState(true);
+  const sessionUuid = session?.sessionUuid;
+  const blocked = Boolean(busy || unresolved || execution.editing || !session?.canWrite);
 
-  // Almacenamos los posibles errores.
-  const [error, setError] = useState(null);
-
-  // Identificador único de la sesión de entrenamiento.
-  const [sessionUuid, setSessionUuid] = useState(null);
-
-  // Almacenamos los identificadores de los ejercicios completados.
-  const [completedExercises, setCompletedExercises] = useState([]);
-
-  // Almacenamos las series recuperadas de una sesión anterior.
-  const [recoveredSets, setRecoveredSets] = useState([]);
-
-  // ========================================
-  // 3. RECUPERAR EL ENTRENAMIENTO Y SU PROGRESO
-  // ========================================
-
-  useEffect(() => {
-    // Evitamos actualizar estados de peticiones antiguas.
-    let ignore = false;
-
-    const loadWorkout = async () => {
-      try {
-        // Recuperamos el entrenamiento y su progreso.
-        const [workoutData, progressData] = await Promise.all([
-          getWorkoutById(id),
-          getWorkoutProgress(id),
-        ]);
-
-        // Comprobamos que la consulta sigue siendo válida.
-        if (!ignore) {
-          // Almacenamos el entrenamiento programado.
-          setWorkout(workoutData);
-
-          // Recuperamos la sesión pendiente de continuar.
-          const activeSession = progressData.activeSession;
-
-          // Restauramos el identificador de sesión.
-          setSessionUuid(activeSession?.sessionUuid ?? null);
-
-          // Restauramos los ejercicios completados.
-          setCompletedExercises(activeSession?.completedExercises ?? []);
-
-          // Restauramos las series registradas.
-          setRecoveredSets(activeSession?.registeredSets ?? []);
-
-          // Limpiamos los errores anteriores.
-          setError(null);
-        }
-      } catch (error) {
-        // Gestionamos los posibles errores.
-        if (!ignore) {
-          setWorkout(null);
-
-          setError(
-            error.response?.data?.message ||
-              "No se ha podido recuperar el entrenamiento.",
-          );
-        }
-      } finally {
-        // Finalizamos el estado de carga.
-        if (!ignore) {
-          setLoading(false);
-        }
-      }
-    };
-
-    // Ejecutamos las consultas.
-    loadWorkout();
-
-    // Limpieza del efecto.
-    return () => {
-      ignore = true;
-    };
-  }, [id]);
-
-  // ========================================
-  // 4. INICIAR LA SESIÓN DE ENTRENAMIENTO
-  // ========================================
-
-  const handleStartSession = () => {
-    // Evitamos generar otro UUID si ya existe una sesión.
-    if (sessionUuid) return;
-
-    // Generamos un identificador único.
-    const newSessionUuid = crypto.randomUUID();
-
-    // Guardamos el identificador en el estado.
-    setSessionUuid(newSessionUuid);
-  };
-
-  // ========================================
-  // 5. CONTROLAR LOS EJERCICIOS COMPLETADOS
-  // ========================================
-
-  const handleExerciseCompleted = (exerciseId) => {
-    // Actualizamos el array de ejercicios completados.
-    setCompletedExercises((previousExercises) => {
-      // Evitamos registrar dos veces el mismo ejercicio.
-      if (previousExercises.includes(exerciseId)) {
-        return previousExercises;
-      }
-
-      // Añadimos el identificador al array.
-      return [...previousExercises, exerciseId];
-    });
-  };
-
-  // ========================================
-  // 6. CALCULAR EL PROGRESO DEL ENTRENAMIENTO
-  // ========================================
-
-  // Obtenemos el número total de ejercicios.
-  const totalExercises = workout?.workoutExercises.length ?? 0;
-
-  // Calculamos el porcentaje de ejercicios completados.
-  const workoutProgress =
-    totalExercises > 0
-      ? Math.round((completedExercises.length / totalExercises) * 100)
-      : 0;
-
-  // Comprobamos si el entrenamiento está completado.
-  const isWorkoutCompleted =
-    totalExercises > 0 && completedExercises.length === totalExercises;
-
-  // ========================================
-  // 7. FINALIZAR EL ENTRENAMIENTO
-  // ========================================
-
-  const handleFinishWorkout = () => {
-    // Impedimos finalizar un entrenamiento incompleto.
-    if (!sessionUuid || !isWorkoutCompleted) return;
-
-    // Regresamos a la pantalla del plan.
-    navigate("/plan");
-  };
-
-  // ========================================
-  // 8. RENDERIZADO DEL COMPONENTE
-  // ========================================
+  const notice = execution.notice && (
+    <div className="workout__notice" role="alert">
+      <p>{execution.notice}</p>
+      {unresolved && (
+        <button className="workout__retry" disabled={Boolean(busy || pending)}
+          onClick={execution.retry}>Consultar estado</button>
+      )}
+    </div>
+  );
 
   return (
-    <section className="workout">
+    <section className="workout" aria-busy={loading}>
+      {session && (
+        <WorkoutProgress completed={session.completedExercises.length}
+          total={workout.workoutExercises.length} percentage={session.progress}>
+          <button type="button" className="workout__finish-button"
+            disabled={blocked || pending > 0} onClick={execution.requestFinish}>
+            {busy ? <LoadingIndicator inline size="sm" message={busy} /> : "Finalizar entrenamiento"}
+          </button>
+          {notice}
+        </WorkoutProgress>
+      )}
+      {execution.dialog && session && (
+        <FinishWorkoutDialog hasNotes={Boolean(session.notes?.length)} progress={session.progress} registered={session.registeredSetCount}
+          pending={workout.workoutExercises.filter(item => session.pendingExercises.includes(item.id))
+            .map(item => item.exercise.name)}
+          onCancel={execution.cancel} onConfirm={execution.confirm} />
+      )}
+      {!session && notice}
+
       {/* Enlace para regresar al plan. */}
       <Link to="/plan" className="workout__back">
         <ArrowLeft className="workout__back-icon" aria-hidden="true" />
@@ -196,15 +86,20 @@ const Workout = () => {
 
       {/* Estado de carga. */}
       {loading && (
-        <div className="workout__loading" role="status">
-          <p>Consultando tu entrenamiento...</p>
-        </div>
+        <LoadingIndicator message="Consultando entrenamiento y progreso..." />
       )}
 
       {/* Mensaje de error. */}
       {error && (
         <div className="workout__error" role="alert">
           <p>{error}</p>
+          <button
+            type="button"
+            className="workout__retry"
+            onClick={retryWorkout}
+          >
+            Reintentar consulta
+          </button>
         </div>
       )}
 
@@ -235,68 +130,26 @@ const Workout = () => {
             </div>
           </article>
           {/* Inicio de la sesión de entrenamiento. */}
+          {execution.feedback && <Motivation key={execution.feedback.id} message={execution.feedback.message} />}
           <div className="workout__session">
-            {/* Progreso global del entrenamiento. */}
-            {sessionUuid && (
-              <div className="workout__progress">
-                {/* Cabecera del progreso. */}
-                <div className="workout__progress-header">
-                  <h3 className="workout__progress-title">
-                    Progreso del entrenamiento
-                  </h3>
-
-                  <span className="workout__progress-count">
-                    {completedExercises.length}/{totalExercises}
-                  </span>
-                </div>
-
-                {/* Barra de progreso global. */}
-                <progress
-                  className="workout__progress-bar"
-                  value={workoutProgress}
-                  max={100}
-                  aria-label="Progreso del entrenamiento"
-                />
-
-                {/* Porcentaje completado. */}
-                <p className="workout__progress-percentage">
-                  {workoutProgress}% completado
-                </p>
-
-                {/* Confirmación de todos los ejercicios realizados. */}
-                {isWorkoutCompleted && (
-                  <>
-                    <p className="workout__progress-completed" role="status">
-                      <CheckCircle aria-hidden="true" />
-                      Todos los ejercicios completados.
-                    </p>
-
-                    {/* Botón para finalizar el entrenamiento. */}
-                    <button
-                      type="button"
-                      className="workout__finish-button"
-                      onClick={handleFinishWorkout}
-                    >
-                      <CheckCircle size={20} aria-hidden="true" />
-                      <span>Finalizar entrenamiento</span>
-                    </button>
-                  </>
-                )}
-              </div>
+            {session?.isCompleted && (
+              <p className="workout__progress-completed" role="status">
+                <CheckCircle aria-hidden="true" /> Todos los ejercicios completados.
+              </p>
             )}
             {!sessionUuid ? (
               <button
                 type="button"
                 className="workout__start-button"
-                onClick={handleStartSession}
-                disabled={workout.plan?.status !== "active"}
+                onClick={execution.start}
+                disabled={Boolean(busy || unresolved || workout.plan?.status !== "active")}
               >
                 <PlayCircle
                   className="workout__session-icon"
                   aria-hidden="true"
                 />
 
-                <span>Iniciar entrenamiento</span>
+                {busy ? <LoadingIndicator inline size="sm" message={busy} /> : "Iniciar entrenamiento"}
               </button>
             ) : (
               <div className="workout__session-active" role="status">
@@ -305,7 +158,7 @@ const Workout = () => {
                   aria-hidden="true"
                 />
 
-                <span>Entrenamiento en curso</span>
+                <span>{session.canWrite ? "Entrenamiento en curso" : session.status !== "active" ? "Ejecución cerrada." : "Plan pausado. Reanúdalo para continuar."}</span>
               </div>
             )}
           </div>
@@ -315,19 +168,41 @@ const Workout = () => {
               Ejercicios del entrenamiento
             </h3>
 
+            {referenceError ? (
+              <div>
+                <p role="alert">No se pudo consultar el historial anterior.</p>
+                <button className="workout__retry" type="button" onClick={retryReferences}>Reintentar historial</button>
+              </div>
+            ) : !references && <LoadingIndicator inline size="sm" message="Consultando historial..." />}
             <div className="workout__exercises-list">
               {/* Enviamos el ejercicio y el identificador de sesión. */}
               {workout.workoutExercises.map((workoutExercise) => (
                 <ExerciseCard
                   key={workoutExercise.id}
-                  workoutExercise={workoutExercise}
+                  references={references}
+                  workoutExercise={{
+                    ...workoutExercise,
+                    ...(!session || session.cycleNumber === workout.prescriptionCycle
+                      ? workout.prescription?.[workoutExercise.id] : {}),
+                    ...session?.prescription?.[workoutExercise.id],
+                  }}
                   sessionUuid={sessionUuid}
-                  onExerciseCompleted={handleExerciseCompleted}
-                  recoveredSets={recoveredSets.filter(
+                  onSave={execution.save}
+                  correction={execution.correction}
+                  blocked={blocked}
+                  recoveredSets={session?.registeredSets.filter(
                     (record) =>
                       record.workout_exercise_id === workoutExercise.id,
                   )}
-                />
+                >
+                  {session && <ExerciseNotes
+                    saved={session.notes?.find(note => note.workoutExerciseId === workoutExercise.id)?.comment}
+                    writable={session.canWrite}
+                    disabled={blocked || pending > 0}
+                    onDirty={dirty => execution.markDraft(workoutExercise.id, dirty)}
+                    onSave={comment => execution.saveNote(workoutExercise.id, comment)}
+                  />}
+                </ExerciseCard>
               ))}
             </div>
           </section>
