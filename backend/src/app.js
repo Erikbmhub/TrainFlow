@@ -13,6 +13,8 @@ import planRoutes from "./routes/plan.routes.js";
 import workoutRoutes from "./routes/workout.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import { parseCookies } from "./utils/cookies.js";
+import { alphaWeb } from "./config/alpha-web.ts";
+import { requireAlphaWriteOrigin, sendAlphaIndex } from "./middlewares/alpha-web.middleware.ts";
 import {
   handleNoteBodyError,
   noteRoute,
@@ -21,6 +23,8 @@ import {
 
 // Creamos la aplicación Express.
 const app = express();
+// No interpretar cabeceras reenviadas hasta verificar el perímetro real.
+app.set("trust proxy", false);
 
 // ==============================
 // MIDDLEWARES GLOBALES
@@ -28,6 +32,10 @@ const app = express();
 
 // Configuramos las cabeceras de seguridad HTTP.
 app.use(helmet());
+app.use("/api/auth", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 
 // Permitimos peticiones desde nuestro frontend.
 app.use(
@@ -39,6 +47,7 @@ app.use(
 
 // Registramos las peticiones HTTP en la consola.
 app.use(morgan("dev", { skip: skipNoteLog }));
+app.use("/api", requireAlphaWriteOrigin);
 
 // Permitimos recibir datos en formato JSON.
 app.use(express.json());
@@ -76,6 +85,13 @@ app.use(
   swaggerUi.serve,
   swaggerUi.setup(swaggerSpec),
 );
+
+if (alphaWeb) {
+  // Una ruta API desconocida nunca debe devolver el documento de la SPA.
+  app.use("/api", (_req, res) => res.sendStatus(404));
+  app.use(express.static(alphaWeb.directory, { index: false, redirect: false }));
+  app.get("/{*path}", sendAlphaIndex);
+}
 
 // Exportamos la aplicación Express.
 export default app;

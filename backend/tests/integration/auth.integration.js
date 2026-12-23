@@ -1,117 +1,16 @@
-import { test, after } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import request from "supertest";
 import jwt from "jsonwebtoken";
 import express from "express";
 import { requireAuth } from "../../src/middlewares/auth.middleware.ts";
 import { requireRole } from "../../src/middlewares/authorize.middleware.ts";
 
-import { sequelize } from "../../src/config/database.js";
-
-// ========================================
-// PROTECCIÓN DEL ENTORNO
-// ========================================
-
-const DEVELOPMENT_HOST =
-  "ep-noisy-butterfly-bgapsdet.c-9.eu-central-1.aws.neon.tech";
-
-const databaseUrl = new URL(process.env.DATABASE_URL);
-
-if (process.env.TF023_DISPOSABLE) {
-  const { verifyDisposable } = await import("../helpers/disposable.js");
-  await verifyDisposable(sequelize);
-} else if (
-  databaseUrl.hostname !== DEVELOPMENT_HOST ||
-  process.env.NODE_ENV === "production"
-) {
-  throw new Error(
-    "Operación bloqueada: los tests solo pueden ejecutarse en development.",
-  );
-}
-
-process.env.NODE_ENV = "test";
-
-const { default: app } = await import("../../src/app.js");
-
-const { User, UserSession } = await import("../../src/models/associations.js");
-
-const { hashPassword, getJwtSecret, AUTH_COOKIE_NAME, REFRESH_COOKIE_NAME } =
-  await import("../../src/services/auth.service.js");
-
-const { CSRF_COOKIE_NAME } =
-  await import("../../src/middlewares/csrf.middleware.js");
-
-// ========================================
-// USUARIOS TEMPORALES
-// ========================================
-
-const TEST_PASSWORD = "Prueba2026!";
-
-async function withTestUser(callback) {
-  const uniqueId = randomUUID().replace(/-/g, "").slice(0, 8);
-
-  const user = await User.create({
-    username: `Tst${uniqueId}`,
-    email: `test-${uniqueId}@example.com`,
-    password_hash: await hashPassword(TEST_PASSWORD),
-    role: "user",
-    subscription_type: "free",
-    is_active: true,
-  });
-
-  try {
-    await callback(user);
-  } finally {
-    // Eliminamos exclusivamente los datos del usuario de prueba.
-    await UserSession.destroy({
-      where: { user_id: user.id },
-    });
-
-    await User.destroy({
-      where: { id: user.id },
-    });
-  }
-}
-
-// ========================================
-// GESTIÓN DE COOKIES
-// ========================================
-
-function getCookie(response, name) {
-  const cookies = response.headers["set-cookie"] ?? [];
-
-  const cookie = cookies.find((value) => value.startsWith(`${name}=`));
-
-  assert.ok(cookie, `No se recibió la cookie ${name}`);
-
-  return cookie.split(";")[0];
-}
-
-function getCookieValue(cookie) {
-  return decodeURIComponent(cookie.slice(cookie.indexOf("=") + 1));
-}
-
-async function loginUser(user) {
-  const response = await request(app).post("/api/auth/login").send({
-    identifier: user.username,
-    password: TEST_PASSWORD,
-  });
-
-  assert.equal(response.status, 200);
-
-  const access = getCookie(response, AUTH_COOKIE_NAME);
-  const refresh = getCookie(response, REFRESH_COOKIE_NAME);
-  const csrf = getCookie(response, CSRF_COOKIE_NAME);
-
-  return {
-    access,
-    refresh,
-    csrf,
-    csrfToken: getCookieValue(csrf),
-    cookies: [access, refresh, csrf].join("; "),
-  };
-}
+import {
+  app, UserSession, AUTH_COOKIE_NAME, REFRESH_COOKIE_NAME, CSRF_COOKIE_NAME,
+  withTestUser, loginUser, getCookie, getCookieValue,
+  User, TEST_PASSWORD, getJwtSecret,
+} from "../helpers/auth.helpers.js";
 
 // ========================================
 // AUTENTICACIÓN REAL
@@ -195,13 +94,6 @@ test("Logout revoca la sesión e impide reutilizar el JWT anterior", async () =>
 });
 
 // ========================================
-// CIERRE DE CONEXIONES
-// ========================================
-
-after(async () => {
-  await sequelize.close();
-});
-// ========================================
 // RENOVACIÓN DE SESIONES
 // ========================================
 
@@ -234,7 +126,7 @@ test("Refresh renueva la sesión e invalida los tokens anteriores", async () => 
     // Los tres tokens deben cambiar.
     assert.notEqual(newAccess, original.access);
     assert.notEqual(newRefresh, original.refresh);
-    assert.notEqual(newCsrf, original.csrf);
+    assert.equal(newCsrf, original.csrf);
 
     const newPayload = jwt.verify(getCookieValue(newAccess), getJwtSecret(), {
       algorithms: ["HS256"],
@@ -333,6 +225,7 @@ test("Solo una renovación simultánea del mismo refresh token tiene éxito", as
     assert.equal(totalSessions, 2);
   });
 });
+
 // ========================================
 // CADUCIDAD DE SESIONES
 // ========================================
@@ -548,7 +441,7 @@ test("Refresh revierte la renovación si falla la generación del JWT", async ()
       delete process.env.JWT_SECRET;
 
       await assert.rejects(
-        rotateSession(session.refreshToken),
+        rotateSession(session.refreshToken, {}, user.id, session.csrfToken),
         /JWT_SECRET no está configurado correctamente/,
       );
     } finally {

@@ -217,6 +217,15 @@ export const waitForPendingRefresh = async (): Promise<void> => {
 
 // Indicamos si existe un cambio de sesión en curso.
 let sessionTransitionPending = false;
+let remoteChangePending = false;
+
+// Los avisos no contienen identidad. Basta recordar si hubo alguno
+// desde la última confirmación local, incluso mientras esperamos el lock.
+export const deferRemoteChange = (): boolean => {
+  if (!sessionTransitionPending) return false;
+  remoteChangePending = true;
+  return true;
+};
 
 // Consultamos si se está modificando la sesión.
 export const isSessionTransitionPending = (): boolean => {
@@ -228,6 +237,7 @@ export const isSessionTransitionPending = (): boolean => {
 // pestaña y entre pestañas coordinadas.
 export const runSessionTransition = async <T>(
   operation: () => Promise<T>,
+  onRemoteChange: () => void,
 ): Promise<T> => {
   if (sessionTransitionPending) {
     throw new Error("Ya existe una operación de autenticación en curso.");
@@ -250,6 +260,10 @@ export const runSessionTransition = async <T>(
     // Liberamos el bloqueo local incluso si
     // la operación falla.
     sessionTransitionPending = false;
+    if (remoteChangePending) {
+      remoteChangePending = false;
+      onRemoteChange();
+    }
   }
 };
 
@@ -308,6 +322,9 @@ export const getSessionUserId = (): string | null => {
 // se confirma o se limpia una sesión.
 export const setSessionUserId = (userId: string | null): void => {
   sessionUserId = userId;
+  // Solo absorbe avisos anteriores a este resultado, no los que
+  // lleguen entre la confirmación y la liberación del bloqueo.
+  if (sessionTransitionPending) remoteChangePending = false;
 };
 
 // ========================================

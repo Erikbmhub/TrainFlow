@@ -39,3 +39,10 @@ export class SessionIdentityChangedError extends SessionRecoveryError {
     this.name = "SessionIdentityChangedError";
   }
 }
+
+export class SessionLockUnavailableError extends Error {
+  constructor() {
+    super("No se pudo obtener el bloqueo de sesión.");
+    this.name = "SessionLockUnavailableError";
+  }
+}

@@ -1,6 +1,6 @@
 # TrainFlow — Directrices de IA y estrategia de producto
 
-**Versión:** 1.28 · **Fecha:** 17/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
+**Versión:** 1.42 · **Fecha:** 23/12/2026 · **Responsable de decisiones:** Erik Buitrago Martín
 
 Documento operativo para cualquier asistente de programación. Guardar como `AGENTS.md` en la raíz del repositorio. Leer junto con `docs/SDD.md`, que contiene la especificación técnica y el estado histórico. El README describe el uso y las funcionalidades disponibles. Este archivo establece cómo decidir, priorizar y ejecutar; no sustituye al código ni acredita funciones no implementadas.
 
@@ -117,6 +117,8 @@ No cambiar simultáneamente estructura, lógica y apariencia salvo necesidad. Pr
 - Antes de comercializar: privacidad, términos, licencias, exportación/borrado de datos, recuperación, seguridad, backups, gestión de incidentes y requisitos de pagos/distribución aplicables. Verificar legislación y condiciones actuales cuando llegue el momento; no afirmar cumplimiento sin auditoría.
 
 ## 7. Arquitectura y decisiones de ingeniería
+
+**Continuidad funcional · 19/12/2026.** Preservar las funcionalidades existentes y su comportamiento validado. Toda evolución debe ser compatible y progresiva, con pruebas de regresión. No modificar funcionalidades que funcionan correctamente sin una necesidad técnica justificada. Priorizar el alcance de la primera versión alfa de Evorix.
 
 **Política obligatoria desde el 17/12/2026.** Mantener un monolito modular, comprensible y escalable, proporcionado al tamaño de TrainFlow. Evitar microservicios y reescrituras completas. Aplicar SOLID cuando simplifique el cambio o las pruebas.
 
@@ -289,3 +291,86 @@ Erik y ChatGPT realizan la implementación funcional. Codex consolida documentac
 **TF-074 · Cierre técnico definitivo.** Erik confirmó `auth.spec.ts` desde Git Bash sobre el entorno aislado: **9/9 en 29,6 s**. Esta evidencia actual sustituye el estado pendiente y la evidencia histórica de autenticación de los registros anteriores. Total sin duplicidades: **535/535** (526 ya verificadas y 9 de autenticación); no se repitieron otras suites. `Workout.jsx` presenta y compone; `useWorkoutData.ts` coordina cargas y reintentos independientes; `useWorkoutExecution.ts` conserva estado, locks, versiones, reconciliación, escrituras, notas y navegación; `useWorkoutExecution.utils.ts` concentra decisiones puras de error con pruebas propias. Se retiraron únicamente el backend PID 27164, tras verificar su identidad, y el contenedor `tf074-manual-5b6fdca412854ef792ab206aef3b4b0f`. Puertos 3101 y 55476 libres; Vite en 5273 siguió respondiendo HTTP 200. Cierre técnico completado; pendiente de commit e integración.
 
 **Alternativa de validación manual.** Reutilizar Vite en 5273 solo si sirve `VITE_API_URL=http://localhost:3101/api`. Preparar PostgreSQL Docker efímero publicado en `127.0.0.1`, establecer `NODE_ENV=test`, `TF023_DISPOSABLE` y la marca `disposable:<nombre>`, ejecutar `verifyDisposable` antes de migrar, levantar el backend local en 3101 y registrar dos usuarios ficticios. Desde `frontend/`, pasar `TF023_E2E_LOCAL=1`, `E2E_USER_A/B` y `E2E_PASSWORD_A/B` como variables del comando `npx --no-install playwright test e2e/auth.spec.ts --workers=1 --retries=0 --timeout=60000 --global-timeout=180000 --reporter=line`. Mantener los recursos hasta recibir el resultado; después retirar solo los recursos de prueba. No editar `.env` ni conectar a Neon.
+
+**TF-075 · Bloque 1 caracterizado; Bloque 2 no iniciado.** Base `ee8b75c` (PR #43). PostgreSQL Docker desechable verificado: 3/3 casos focalizados. Si refresh gana la carrera, el `204` de logout sobre el token anterior no revoca la sucesora. Playwright con API simulada: 3/3, incluido un caso que confirma la pérdida del cierre remoto durante un logout local fallido; pasar esa prueba no significa corregir el defecto. No revocar sesiones independientes del mismo usuario. Antes de la alfa, aprobar semántica de logout, orígenes, topología HTTPS, frontera de proxy y navegadores soportados. No ampliar cookies ni cambiar CSRF/proxy sin la decisión correspondiente. Evidencia y próximos bloques en [SDD](docs/SDD.md#tf-075--bloque-1-caracterización-y-decisiones-pendientes).
+
+**TF-075 · Bloque 2 · 18/12/2026.** La guarda de transición descartaba avisos remotos durante un logout fallido. Conservar la señal hasta la confirmación local o la reconciliación directa del mismo usuario. Ocultar las vistas privadas ante incertidumbre, sin adoptar otra cuenta ni retransmitir eventos. No invalidar ciegamente por un aviso antiguo ni renovar para resolverlo. Unitarias 13/13 y Playwright simulado 15/15 (14 de coordinación y LOAD-14); tipos, lint, build y diff correctos. Sin certificación del despliegue ni otros navegadores. H1 caracterizado, no corregido (decidir revocación por familia); H2 corregido y verificado con API simulada; H3 topología HTTPS y lectura CSRF pendientes; H4 proxy, IP y réplicas pendientes; H5 política de origen y vinculación CSRF pendientes; H6 atomicidad de login pendiente; H7 proyección pública y caché pendientes; H8 caducidad absoluta, reutilización, retención y diferencias temporales sin resolver; H9 degradación y segundo 401 parcialmente caracterizados, política de compatibilidad pendiente; H10 se conserva la separación de clientes, sin ciclo nuevo observado, consolidación adicional aplazada. Ver [SDD](docs/SDD.md#tf-075--bloque-2-consistencia-de-sesiones-frontend). Bloque siguiente no iniciado.
+
+## TF-075 · Continuidad arquitectónica
+
+**18/12/2026 · Decisiones aprobadas por Erik, no implementadas.** En `feature/TF-075-auditoria-autenticacion` (base `ee8b75c`): Bloque 1 caracterizado; Bloque 2 aprobado formalmente por Erik con las evidencias locales y limitaciones registradas (API simulada). Prevalece sobre las propuestas anteriores solo en lo decidido. Ver [especificación D1–D6](docs/SDD.md#tf-075--arquitectura-de-sesiones).
+
+Cerrar la familia, no todas las sesiones del usuario; conservar `sid` por generación y verificar ambos niveles. M2 solo en PostgreSQL desechable verificado. L2 permite a una generación rotada elegible únicamente cerrar su familia; HTTP-1 no convierte todo 204 en prueba de revocación. Serializar por familia y firmar antes del commit.
+
+**TF-075 en curso · Hito I no iniciado.** Erik aprueba A–D: aislamiento en rama y PostgreSQL desechable verificado, M2 con una familia terminal por generación histórica sintética, nulabilidad de `family_id` solo dentro de la migración transaccional y reversión sin reactivación. No integrar en develop ni desplegar el hito aislado; demostrar primero compatibilidad funcional conjunta. Esperar autorización expresa. Solo persistencia, asociaciones, M2 e integridad/reversión aisladas. No aplicar el esquema al servidor actual: sus escrituras aún no cumplen las restricciones. Sin Neon, desarrollo compartido ni producción. Hitos posteriores propuestos, no aprobados; TF-076 separada.
+
+## Protocolo permanente de aislamiento entre pruebas
+
+Verificar dónde se guardan los contadores y empezar limpios por grupo independiente. Con Express embebido usar procesos Node separados por archivo. Para un backend de pruebas propio automatizar parada y nuevo arranque entre grupos que necesiten aislamiento. Exigir antes GET /api/health (200, status ok) y verificar por separado el destino PostgreSQL. Mantener proceso y estado durante cada prueba de límites, concurrencia o continuidad. Nunca reiniciar para ocultar fallos, relajar controles, intervenir en procesos ajenos, personales, compartidos, Neon o producción ni reiniciar o eliminar bases reales.
+
+**TF-075 · 18/12/2026.** Los seis 429 de preparación por compartir MemoryStore se resolvieron separando las carreras de autenticación. Integración 92/92 dos veces; 552/552 únicas. H1 reproducido, no corregido. Cambios locales sin commit sobre `0e62649`. Esperar autorización para Hito I. Ver [protocolo y evidencia](docs/SDD.md#tf-075--aislamiento-de-integración-y-protocolo-permanente).
+
+## TF-075 · Continuidad vigente · 19/12/2026
+
+Erik aceptó el Hito I (`3e51b6d`) e II.1–II.3. [II.4: certificación local](docs/SDD.md#tf-075--ii4-certificación-local) aceptado por Erik; Hito II cerrado técnicamente: 385 ordinarias + 12 estructurales + 12 HTTP/PostgreSQL = 409/409. R1, R2, R6 y R7 certificados; H6 cerrado en el alcance aprobado. H1 y R3–R5 abiertos. Revisar la opcionalidad de familyId al adaptar refresh, a más tardar al cerrar III. Sin autorización para III, integración o despliegue. Esta continuidad prevalece sobre las notas históricas.
+
+## TF-075 · Hito I estructural
+
+**18/12/2026 · Implementado y validado localmente sobre `add0a2c`, pendiente de aceptación y commit.** Sustituye el estado «no iniciado». [SDD: persistencia y M2](docs/SDD.md#tf-075--hito-i-estructural). Migración 12 transaccional, familias y generaciones Sequelize. Solo en PostgreSQL desechable TF-023 verificado: 11/11 dos veces; backend ordinario 353/353 y tipos correctos. DOWN no restaura parentesco ni motivos; nunca debe rehabilitar sesiones. No aplicar al servidor actual ni integrar o desplegar aisladamente: faltan escrituras y autorización familiar, H1 y H6 siguen abiertos. Esperar validación de Erik; sin autorización para hitos posteriores.
+
+**Complemento del 18/12/2026.** Sustituye el recuento anterior: 12/12 estructurales dos veces y 353/353 ordinarias (365 únicas según Node). Verificados datos deportivos y SequelizeMeta con CLI aislado. Usar solo la [configuración de ensayo](backend/tests/helpers/session-family-cli.cjs) desde la suite con verifyDisposable. El registro administrativo es posterior a la transacción: ante interrupción, contrastar catálogo y metadatos antes de reintentar. Pendiente de aprobación de Erik.
+
+### TF-075 — Continuidad provisional del Hito III (19/12/2026)
+
+- Rama: feature/TF-075-auditoria-autenticacion.
+- Base certificada del Hito II: 505cd86.
+- Hitos I y II permanecen cerrados.
+- Hito III en curso, no certificado.
+- Rotación transaccional de refresh implementada parcialmente.
+- Validación ordinaria: 410/410 pruebas superadas.
+- Integración focalizada PostgreSQL real: 3/3 pruebas superadas.
+- Total de esta validación: 413/413.
+- Typecheck, sintaxis y git diff --check correctos.
+- 12/12 migraciones aplicadas sobre PostgreSQL desechable TF-023.
+- Contenedor desechable eliminado tras la validación.
+- Sin operaciones sobre Neon ni bases compartidas.
+- Logout familiar D5/D6 pendiente de implementación.
+- Pendientes pruebas específicas de concurrencia familiar,
+  caducidad durante bloqueos y resultados inciertos de commit.
+- No considerar el Hito III cerrado.
+- No integrar en develop/main ni desplegar.
+- Retomar revisando este avance y los contratos del SDD.
+- Preservar las funcionalidades existentes y evitar cambios
+  ajenos al alcance aprobado.
+
+### TF-075 — Registro del bloque III.3 (22/12/2026)
+
+Logout familiar D5/D6 implementado y validado localmente con pruebas ordinarias en la rama de TF-075, sobre `4e77e4e`, sin commit. Sustituye el estado «logout pendiente de implementación», no las evidencias previas. Backend 437/437 (27 nuevas respecto a 410), tipos, sintaxis y diff correctos. La evidencia PostgreSQL 3/3 sigue siendo histórica y solo de refresh.
+
+Hito III no certificado. Revisar [III.3 en el SDD](docs/SDD.md#tf-075--iii3-logout-familiar-validación-ordinaria). Esperar aprobación expresa antes de III.4: concurrencia real y regresión en PostgreSQL desechable, actualización de OpenAPI y certificación posterior. No tratar los dobles como evidencia de bloqueos reales ni de commit incierto en PostgreSQL. Sin integración ni despliegue.
+
+### TF-075 — Registro del bloque III.4 (22/12/2026)
+
+III.3 aprobado por Erik. [III.4 en el SDD](docs/SDD.md#tf-075--iii4-concurrencia-real-y-regresión-focalizada): 437/437 ordinarias y 34/34 PostgreSQL focalizadas, 471 únicas. Verificados H1 en ambos órdenes, doble refresh/logout, cruces de caducidad bajo bloqueo, aislamiento de familias y rollback previo al commit. PostgreSQL local TF-023 verificado, 12 migraciones por base, health 200 y contenedores propios retirados. Cambios locales sobre `4e77e4e`, sin commit. Esperar autorización antes de III.5; OpenAPI intacto, commit incierto real no ensayado, Hito III no certificado y sin integración ni despliegue.
+
+### TF-075 — Registro del bloque III.5 (22/12/2026)
+
+Erik aprobó III.4. [III.5 en el SDD](docs/SDD.md#tf-075--iii5-contratos-http-y-openapi): OpenAPI de refresh/logout alineado con D5/D6 sin cambiar el contrato ni el comportamiento. Backend 440/440 ordinarias (437 + 3 de contrato), typecheck y diff correctos. Las 34 PostgreSQL de III.4 son evidencia previa no repetida. Cambios locales sin commit; esperar aprobación antes de III.6. Sin certificación, integración ni despliegue.
+
+### TF-075 — Registro del bloque III.6 (23/12/2026)
+
+[Validación final local y propuesta de cierre](docs/SDD.md#tf-075--iii6-validación-final-y-propuesta-de-cierre-del-hito-iii): 565/565 pruebas únicas; D1–D6 contrastadas y H1 corregido en los escenarios acreditados. R3–R5 sin definición individual localizada. COMMIT real de refresh/logout con falta de confirmación inyectada al servicio: persistencia verificada, 500 sin cookies, sin reintento ni rollback posterior. No se simuló un corte TCP. Contenedor TF-023 retirado; no se inició IV ni V. Esperar aprobación expresa antes de cerrar el Hito III o registrar cambios en Git.
+
+**Cierre formal del Hito III · 23/12/2026.** Erik aprueba el cierre técnico local: 565/565 pruebas únicas, D1–D6 acreditadas y H1 corregido en los escenarios verificados. R3–R5 sin definición individual localizada. COMMIT real con confirmación suprimida en el ORM; no se ensayó pérdida TCP real. Pendiente de integración, sin despliegue. Hito IV siguiente objetivo pendiente, no iniciado; Hito V pendiente.
+
+### TF-075 · Continuidad del Hito IV
+
+Erik aprobó IV.3.B–C con 33/33 casos únicos y autorizó IV.3.D y, condicionada al resultado de la matriz, la regresión IV.4. No iniciar Hito V ni TF-076.
+
+Matriz IV.3.D aprobada por Erik: 30/30 por motor en Chrome, Firefox y WebKit tras corregir solo el fixture de Web Locks. [Regresión IV.4](docs/SDD.md#tf-075--iv4-regresión-final-cierre-pendiente): WORK-20 separa cambio de URL, desmontaje y respuesta tardía; 10/10 repeticiones y 8/8 regresiones directas. Erik cerró el Hito IV con 111/111 casos únicos acumulados y 90/90 combinaciones caso–navegador. Mantener el fallo histórico documentado. Sin integración ni despliegue.
+
+IV.1 aceptado: matriz Chromium/Firefox/WebKit y política de degradación aprobadas como diseño, sin certificar dispositivos ni PWA. [IV.2](docs/SDD.md#tf-075--iv2-integración-real-de-h2) aprobado por Erik con 43/43 pruebas únicas: H2 con Web Locks, avisos genuinos y backend real. Con identidad esperada, reintentar la reconciliación por lectura directa, sin renovar ni repetir operaciones; conservar la restauración inicial sin identidad esperada. [IV.3.A](docs/SDD.md#tf-075--iv3a-estabilización-de-e2e-04) aprobado por Erik con 16/16 ejecuciones, 10 casos únicos en Chrome; no aflojar expectativas ni permitir reutilizar generaciones rotadas. [IV.3.B–C](docs/SDD.md#tf-075--iv3bc-reconciliación-y-degradación): tras el segundo 401 compartir lectura directa, preservar la separación de clientes y distinguir logout no enviado de resultado incierto.
+
+### TF-075 · Continuidad del Hito V
+
+Erik aprobó la transición CSRF familiar (251/251). La [validación definitiva local](docs/SDD.md#tf-075--validación-definitiva-local) reúne 685/685 casos únicos acumulados; Erik acepta el cierre técnico local. Mantener H1/H2/H5/H6/H7/H9/H10 según el comportamiento acreditado; H3 no certifica el ingress real, H4 sigue pendiente y H8 queda delimitado sin cambiar D1–D6. Antes de desplegar: verificar H4, aplicar la migración real con autorización, cortar sin escrituras de versiones antiguas y retirar después la compatibilidad histórica solo tras verificar expiraciones y drenar operaciones D5 elegibles. Sin integración ni despliegue. TF-076 no iniciada.

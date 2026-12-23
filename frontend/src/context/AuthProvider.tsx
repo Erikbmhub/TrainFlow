@@ -21,14 +21,17 @@ import type { SessionEvent } from "../services/session.coordinator";
 import { MissingCsrfCookieError } from "../services/session.errors";
 
 import {
+  getCurrentUserDirect,
   login as loginRequest,
   register as registerRequest,
   logout as logoutRequest,
 } from "../services/auth.service";
 
 import {
+  deferRemoteChange,
   runSessionTransition,
   getSessionEpoch,
+  getSessionGeneration,
   getSessionUserId,
   isSessionTransitionPending,
   invalidateSession,
@@ -55,7 +58,7 @@ interface AuthProviderProps {
 
 export const AuthProvider = ({ children }: AuthProviderProps) => {
   // ========================================
-  // 2. ESTADO DE AUTENTICACIÓN
+  // ESTADO DE AUTENTICACIÓN
   // ========================================
 
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
@@ -65,15 +68,18 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   // Recordamos si hemos confirmado previamente
   // una sesión autenticada.
   const hasAuthenticatedSession = useRef(false);
+  const mounted = useRef(false);
+  const checkingRemote = useRef(false);
+  const remoteCheckRequested = useRef(false);
 
   // ========================================
-  // 3. INVALIDACIÓN DE SESIÓN
+  // INVALIDACIÓN DE SESIÓN
   // ========================================
 
   const handleSessionExpired = useCallback((expectedEpoch: number): void => {
     // Una petición antigua no debe invalidar
     // una sesión posterior.
-    if (!invalidateSession(expectedEpoch)) {
+    if (!mounted.current || !invalidateSession(expectedEpoch)) {
       return;
     }
 
@@ -86,102 +92,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   }, []);
 
   // ========================================
-  // 4. REGISTRO DE USUARIO
-  // ========================================
-
-  const register = useCallback(async (data: RegisterData): Promise<void> => {
-    await runSessionTransition(async () => {
-      const response = await registerRequest(data);
-
-      // Confirmamos la identidad devuelta por el backend.
-      setSessionUserId(response.user.id);
-
-      hasAuthenticatedSession.current = true;
-
-      setUser(response.user);
-      setStatus("authenticated");
-
-      // Comunicamos el cambio a las demás pestañas.
-      tryPublishSessionEvent("session-changed");
-    });
-  }, []);
-
-  // ========================================
-  // 5. INICIO DE SESIÓN
-  // ========================================
-
-  const login = useCallback(async (data: LoginData): Promise<void> => {
-    await runSessionTransition(async () => {
-      const response = await loginRequest(data);
-
-      // Confirmamos la identidad autenticada.
-      setSessionUserId(response.user.id);
-
-      hasAuthenticatedSession.current = true;
-
-      setUser(response.user);
-      setStatus("authenticated");
-
-      // Comunicamos el cambio a las demás pestañas.
-      tryPublishSessionEvent("session-changed");
-    });
-  }, []);
-
-  // ========================================
-  // 6. CIERRE DE SESIÓN
-  // ========================================
-
-  const logout = useCallback(async (): Promise<void> => {
-    const expectedUserId = getSessionUserId();
-
-    if (expectedUserId === null) {
-      return;
-    }
-
-    await runSessionTransition(async () => {
-      // Solicitamos el cierre de la identidad confirmada.
-      try {
-        await logoutRequest(expectedUserId);
-      } catch (error: unknown) {
-        // Si las cookies pertenecen a otra cuenta,
-        // limpiamos únicamente nuestra autenticación local.
-        if (
-          isAxiosError(error) &&
-          error.response?.status === 409 &&
-          error.response.data?.code === "SESSION_IDENTITY_CHANGED"
-        ) {
-          setSessionUserId(null);
-          hasAuthenticatedSession.current = false;
-          setUser(null);
-          setStatus("unauthenticated");
-          return;
-        }
-
-        throw error;
-      }
-
-      // Limpiamos la identidad local únicamente
-      // tras completar correctamente el logout.
-      setSessionUserId(null);
-
-      hasAuthenticatedSession.current = false;
-
-      setUser(null);
-      setStatus("unauthenticated");
-
-      // Comunicamos el cierre a las demás pestañas.
-      tryPublishSessionEvent("session-closed");
-    });
-  }, []);
-
-  // ========================================
-  // 7. CONFIRMACIÓN DE SESIÓN
+  // CONFIRMACIÓN DE SESIÓN
   // ========================================
 
   const handleSessionSuccess = useCallback(
     (response: CurrentUserResponse, expectedEpoch: number): void => {
       // Descartamos respuestas de ciclos anteriores.
-      if (expectedEpoch !== getSessionEpoch() || isSessionTransitionPending()) {
+      if (!mounted.current || expectedEpoch !== getSessionEpoch() || isSessionTransitionPending()) {
         return;
       }
 
@@ -207,13 +124,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   );
 
   // ========================================
-  // 8. GESTIÓN DE ERRORES DE SESIÓN
+  // GESTIÓN DE ERRORES DE SESIÓN
   // ========================================
 
   const handleSessionError = useCallback(
     (error: unknown, expectedEpoch: number): void => {
       // Ignoramos errores de sesiones anteriores.
-      if (expectedEpoch !== getSessionEpoch() || isSessionTransitionPending()) {
+      if (!mounted.current || expectedEpoch !== getSessionEpoch() || isSessionTransitionPending()) {
         return;
       }
 
@@ -234,7 +151,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
       // Un rechazo de autenticación invalida
       // únicamente la sesión vigente.
-      if (isAxiosError(error) && error.response?.status === 401) {
+      if (isAxiosError(error) && (
+        error.response?.status === 401 ||
+        (error.response?.status === 409 &&
+          error.response.data?.code === "SESSION_IDENTITY_CHANGED")
+      )) {
         handleSessionExpired(expectedEpoch);
 
         return;
@@ -248,58 +169,195 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   );
 
   // ========================================
-  // 9. RESTAURACIÓN MANUAL DE SESIÓN
+  // RECONCILIACIÓN Y RESTAURACIÓN DE SESIÓN
   // ========================================
 
+  // Un aviso puede haberse entregado tarde. Ocultamos la vista y solo
+  // reconfirmamos al mismo usuario, sin refresh ni cambio de cuenta.
+  const checkRemoteIdentity = useCallback(async () => {
+    const epoch = getSessionEpoch();
+    if (!mounted.current || getSessionUserId() === null) {
+      handleSessionExpired(epoch);
+      return;
+    }
+    if (!invalidateSession(epoch)) return;
+    setUser(null);
+    setStatus("loading");
+    // Un nuevo aviso descarta la lectura en curso. Agrupamos los avisos
+    // recibidos durante esa lectura en una sola comprobación posterior.
+    remoteCheckRequested.current = true;
+    if (checkingRemote.current) return;
+    checkingRemote.current = true;
+    try {
+      while (mounted.current && remoteCheckRequested.current) {
+        remoteCheckRequested.current = false;
+        const expectedUserId = getSessionUserId();
+        if (expectedUserId === null || isSessionTransitionPending()) return;
+        const checkEpoch = getSessionEpoch();
+        try {
+          const response = await getCurrentUserDirect(expectedUserId);
+          handleSessionSuccess(response, checkEpoch);
+        } catch (error) {
+          handleSessionError(error, checkEpoch);
+        }
+      }
+    } finally {
+      checkingRemote.current = false;
+    }
+  }, [handleSessionExpired, handleSessionSuccess, handleSessionError]);
+
   const restoreSession = useCallback(async (): Promise<void> => {
-    if (isSessionTransitionPending()) {
+    if (isSessionTransitionPending() || checkingRemote.current) return;
+
+    // Si queda una identidad esperada, reintentamos su lectura directa, no
+    // la restauración inicial que puede renovar las credenciales.
+    if (getSessionUserId() !== null) {
+      await checkRemoteIdentity();
       return;
     }
 
     const currentEpoch = getSessionEpoch();
-
     setStatus("loading");
-
     try {
       const response = await getCurrentUserOnce();
-
       handleSessionSuccess(response, currentEpoch);
     } catch (error: unknown) {
       handleSessionError(error, currentEpoch);
     }
-  }, [handleSessionSuccess, handleSessionError]);
+  }, [checkRemoteIdentity, handleSessionSuccess, handleSessionError]);
 
-  // ========================================
-  // 10. RECEPCIÓN DE EVENTOS ENTRE PESTAÑAS
-  // ========================================
+  const reconcileRetriedRequest = useCallback(async (userId: string, epoch: number, generation: number) => {
+    const isCurrent = () => mounted.current && getSessionEpoch() === epoch &&
+      getSessionGeneration() === generation && getSessionUserId() === userId && !isSessionTransitionPending();
+
+    if (!isCurrent()) return;
+    try {
+      const response = await getCurrentUserDirect(userId);
+      if (isCurrent() && response.user.id !== userId) handleSessionExpired(epoch);
+    } catch (error: unknown) {
+      if (!isCurrent() || !invalidateSession(epoch)) return;
+      handleSessionError(error, getSessionEpoch());
+    }
+  }, [handleSessionExpired, handleSessionError]);
 
   const handleRemoteSessionEvent = useCallback(
     (event: SessionEvent): void => {
-      // Una renovación no confirma por sí misma
-      // ningún cambio de identidad.
-      if (event === "session-renewed") {
+      if (event === "session-renewed") return;
+      if (deferRemoteChange()) {
+        if (getSessionUserId() !== null) {
+          setUser(null);
+          setStatus("loading");
+        }
         return;
       }
-
-      // No adoptamos identidades de otras pestañas.
-      // Invalidamos únicamente la autenticación local.
-      handleSessionExpired(getSessionEpoch());
-
-      // No publicamos otro evento para evitar
-      // ciclos de invalidación entre pestañas.
+      void checkRemoteIdentity();
     },
-    [handleSessionExpired],
+    [checkRemoteIdentity],
   );
 
   // ========================================
-  // 11. INICIALIZACIÓN DE AUTENTICACIÓN
+  // REGISTRO DE USUARIO
+  // ========================================
+
+  const register = useCallback(async (data: RegisterData): Promise<void> => {
+    await runSessionTransition(async () => {
+      const response = await registerRequest(data);
+
+      // Confirmamos la identidad devuelta por el backend.
+      if (!mounted.current) return;
+      setSessionUserId(response.user.id);
+
+      hasAuthenticatedSession.current = true;
+
+      setUser(response.user);
+      setStatus("authenticated");
+
+      // Comunicamos el cambio a las demás pestañas.
+      tryPublishSessionEvent("session-changed");
+    }, checkRemoteIdentity);
+  }, [checkRemoteIdentity]);
+
+  // ========================================
+  // INICIO DE SESIÓN
+  // ========================================
+
+  const login = useCallback(async (data: LoginData): Promise<void> => {
+    await runSessionTransition(async () => {
+      const response = await loginRequest(data);
+
+      // Confirmamos la identidad autenticada.
+      if (!mounted.current) return;
+      setSessionUserId(response.user.id);
+
+      hasAuthenticatedSession.current = true;
+
+      setUser(response.user);
+      setStatus("authenticated");
+
+      // Comunicamos el cambio a las demás pestañas.
+      tryPublishSessionEvent("session-changed");
+    }, checkRemoteIdentity);
+  }, [checkRemoteIdentity]);
+
+  // ========================================
+  // CIERRE DE SESIÓN
+  // ========================================
+
+  const logout = useCallback(async (): Promise<void> => {
+    const expectedUserId = getSessionUserId();
+
+    if (expectedUserId === null) {
+      return;
+    }
+
+    await runSessionTransition(async () => {
+      // Solicitamos el cierre de la identidad confirmada.
+      try {
+        await logoutRequest(expectedUserId);
+      } catch (error: unknown) {
+        // Si las cookies pertenecen a otra cuenta,
+        // limpiamos únicamente nuestra autenticación local.
+        if (
+          isAxiosError(error) &&
+          error.response?.status === 409 &&
+          error.response.data?.code === "SESSION_IDENTITY_CHANGED"
+        ) {
+          if (!mounted.current) return;
+          setSessionUserId(null);
+          hasAuthenticatedSession.current = false;
+          setUser(null);
+          setStatus("unauthenticated");
+          return;
+        }
+
+        throw error;
+      }
+
+      // Limpiamos la identidad local únicamente
+      // tras completar correctamente el logout.
+      if (!mounted.current) return;
+      setSessionUserId(null);
+
+      hasAuthenticatedSession.current = false;
+
+      setUser(null);
+      setStatus("unauthenticated");
+
+      // Comunicamos el cierre a las demás pestañas.
+      tryPublishSessionEvent("session-closed");
+    }, checkRemoteIdentity);
+  }, [checkRemoteIdentity]);
+
+  // ========================================
+  // INICIALIZACIÓN DE AUTENTICACIÓN
   // ========================================
 
   useEffect(() => {
     let active = true;
+    mounted.current = true;
 
     // Registramos los interceptores de autenticación.
-    const cleanupInterceptor = setupAuthInterceptor(api, handleSessionExpired);
+    const cleanupInterceptor = setupAuthInterceptor(api, handleSessionExpired, reconcileRetriedRequest);
 
     let cleanupChannel: (() => void) | null = null;
 
@@ -347,6 +405,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     // cuando se desmonta el Provider.
     return () => {
       active = false;
+      mounted.current = false;
+      remoteCheckRequested.current = false;
 
       cleanupChannel?.();
 
@@ -357,10 +417,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     handleSessionSuccess,
     handleSessionError,
     handleRemoteSessionEvent,
+    reconcileRetriedRequest,
   ]);
 
   // ========================================
-  // 12. VALOR DEL CONTEXTO
+  // VALOR DEL CONTEXTO
   // ========================================
 
   const value: AuthContextValue = {
@@ -375,7 +436,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   };
 
   // ========================================
-  // 13. PROVIDER DE AUTENTICACIÓN
+  // PROVIDER DE AUTENTICACIÓN
   // ========================================
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,8 +1,10 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { UserRound, LogOut } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import LoadingIndicator from "../LoadingIndicator";
+import { isAxiosError } from "axios";
+import { SessionLockUnavailableError } from "../../services/session.errors";
 import ThemeToggle from "./ThemeToggle";
 import "./Header.css";
 
@@ -16,6 +18,13 @@ const Header = ({ theme, toggleTheme }) => {
   const [logoutError, setLogoutError] = useState(null);
 
   const logoutPending = useRef(false);
+  const mounted = useRef(false);
+
+  // Un aviso remoto puede retirar la cabecera antes de terminar el logout.
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   const handleLogout = async () => {
     // aria-disabled conserva el foco. La guarda bloquea también el teclado.
@@ -27,13 +36,18 @@ const Header = ({ theme, toggleTheme }) => {
 
     try {
       await logout();
-    } catch {
-      setLogoutError(
-        "No se ha podido cerrar la sesión. Inténtalo de nuevo."
-      );
+    } catch (error) {
+      if (!mounted.current) return;
+      if (error instanceof SessionLockUnavailableError) {
+        setLogoutError("No se envió el cierre de sesión: no se pudo coordinar entre pestañas.");
+      } else if (isAxiosError(error) && (!error.response || error.response.status >= 500)) {
+        setLogoutError("No se ha podido cerrar la sesión con confirmación. No sabemos si el servidor la cerró.");
+      } else {
+        setLogoutError("No se ha podido cerrar la sesión. Inténtalo de nuevo.");
+      }
     } finally {
       logoutPending.current = false;
-      setLoggingOut(false);
+      if (mounted.current) setLoggingOut(false);
     }
   };
   return (

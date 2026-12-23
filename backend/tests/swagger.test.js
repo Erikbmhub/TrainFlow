@@ -40,6 +40,50 @@ test("Swagger documenta los cinco endpoints de autenticación", () => {
   }
 });
 
+test("TF-075: refresh y logout conservan requisitos de cookies, CSRF e identidad", async () => {
+  const { paths, components } = await SwaggerParser.dereference(structuredClone(swaggerSpec));
+  for (const [action, refreshRequired] of [["refresh", true], ["logout", false]]) {
+    const operation = paths[`/api/auth/${action}`].post;
+    assert.deepEqual(operation.parameters.map(({ in: location, name, required }) =>
+      [location, name, required]), [
+      ["header", "x-expected-user-id", false],
+      ["cookie", "trainflow_refresh", refreshRequired],
+      ["cookie", "trainflow_csrf", true],
+      ["header", "X-CSRF-Token", true],
+    ]);
+    assert.equal(operation.requestBody, undefined);
+    assert.equal(operation.responses["403"], components.responses.CsrfFailure);
+    assert.equal(operation.responses["409"], components.responses.SessionIdentityChanged);
+  }
+});
+
+test("TF-075: refresh conserva el contrato de rotación y la entrega de cookies solo en 200", () => {
+  const { description, responses } = swaggerSpec.paths["/api/auth/refresh"].post;
+  assert.deepEqual(Object.keys(responses).sort(), ["200", "401", "403", "409", "500"]);
+  assert.equal(responses["200"].headers["Set-Cookie"].$ref, "#/components/headers/SessionCookies");
+  assert.equal(responses["200"].content["application/json"].schema.$ref,
+    "#/components/schemas/SessionResponse");
+  assert.match(description, /invalida la generación anterior como rotated.*misma familia/);
+  assert.match(description, /500 no demuestra que se haya revertido/);
+  for (const status of ["401", "403", "409", "500"]) {
+    assert.equal(responses[status].headers?.["Set-Cookie"], undefined);
+  }
+});
+
+test("TF-075: logout documenta D5 y un 204 sin cuerpo que no siempre acredita revocación", () => {
+  const { description, responses } = swaggerSpec.paths["/api/auth/logout"].post;
+  assert.deepEqual(Object.keys(responses).sort(), ["204", "403", "409", "500"]);
+  assert.match(description, /rotated es elegible solo para cerrar su propia familia/);
+  assert.match(description, /caducar durante la espera no cambia esa decisión/);
+  assert.equal(responses["204"].content, undefined);
+  assert.match(responses["204"].description, /204 no acredita una revocación persistente/);
+  assert.match(responses["204"].headers["Set-Cookie"].description, /Tres cabeceras que expiran/);
+  assert.match(responses["500"].description, /500 no confirma una reversión/);
+  for (const status of ["403", "409", "500"]) {
+    assert.equal(responses[status].headers?.["Set-Cookie"], undefined);
+  }
+});
+
 // 4. Validamos la autenticación mediante cookies.
 test("Swagger documenta la autenticación mediante cookie de acceso", () => {
   const cookieAuth = swaggerSpec.components.securitySchemes.cookieAuth;

@@ -734,14 +734,25 @@ test("WORK-20: una versión anterior no revierte otra serie ni navega tras aband
     expectedVersion: "3",
     confirmPartial: false,
   });
-  await page.getByRole("link", { name: "Historial" }).click();
+  const historyHeading = page.getByRole("heading", { name: "Historial", exact: true });
+  let lateResponse;
+  try {
+    await page.getByRole("link", { name: "Historial" }).click();
+    await expect(page).toHaveURL(/\/history$/);
+    // pushState puede cambiar la URL antes de que React desmonte Workout.
+    await expect(page.locator("section.workout")).toHaveCount(0);
+    await expect(historyHeading).toBeVisible();
+    lateResponse = page.waitForResponse((response) =>
+      response.request().method() === "POST" && response.url().endsWith("/finish"),
+    );
+  } finally {
+    close.release();
+  }
+  const response = await lateResponse;
+  expect(response.status()).toBe(200);
+  expect(await response.finished()).toBeNull();
   await expect(page).toHaveURL(/\/history$/);
-  const old = page.waitForResponse((response) =>
-    response.url().endsWith("/finish"),
-  );
-  close.release();
-  await (await old).finished();
-  await expect(page).toHaveURL(/\/history$/);
+  await expect(historyHeading).toBeVisible();
 });
 
 test("WORK-21: impedir cierre mientras se guarda y escritura durante cierre", async ({

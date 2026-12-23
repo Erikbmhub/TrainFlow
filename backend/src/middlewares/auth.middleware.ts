@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
-import { Op } from "sequelize";
+import { Op, col } from "sequelize";
 
 import { User, UserSession } from "../models/associations.js";
 import { AUTH_COOKIE_NAME, getJwtSecret } from "../services/auth.service.js";
@@ -46,8 +46,15 @@ const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
       });
     }
 
-    // 4. Comprobamos que la sesión continúa vigente.
+    // 4. La generación y su familia deben seguir activas y pertenecer al titular.
     const session = await UserSession.findOne({
+      attributes: ["id", "csrf_bound", [col("family.csrf_token_hash"), "csrfFamilyHash"]],
+      include: [{
+        association: "family",
+        required: true,
+        attributes: [],
+        where: { user_id: payload.sub, revoked_at: null },
+      }],
       where: {
         id: payload.sid,
         user_id: payload.sub,
@@ -79,6 +86,7 @@ const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
     const role: unknown = user.get("role");
     const subscriptionType: unknown = user.get("subscription_type");
     const sessionId: unknown = session.get("id");
+    const csrfFamilyHash: unknown = session.get("csrfFamilyHash");
 
     // 6. Validamos los tipos y permisos.
     if (
@@ -122,6 +130,10 @@ const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
       subscription_type: subscriptionType,
       sessionId,
     };
+    // El resumen es contexto interno de la petición, no parte de la identidad pública.
+    if (typeof csrfFamilyHash === "string" || session.get("csrf_bound") === true) {
+      req.familyCsrfHash = typeof csrfFamilyHash === "string" ? csrfFamilyHash : null;
+    }
   } catch (error) {
     // Los tokens inválidos o expirados no permiten el acceso.
     if (error instanceof jwt.JsonWebTokenError) {

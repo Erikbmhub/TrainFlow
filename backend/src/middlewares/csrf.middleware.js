@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { parseCookies } from "../utils/cookies.js";
+import { matchesFamilyCsrf } from "../utils/family-csrf.ts";
 
 const CSRF_COOKIE_NAME = "trainflow_csrf";
 
@@ -27,7 +28,8 @@ const requireCsrf = (req, res, next) => {
   // Comparamos la longitud en bytes y el contenido.
   if (
     cookieBuffer.length !== headerBuffer.length ||
-    !crypto.timingSafeEqual(cookieBuffer, headerBuffer)
+    !crypto.timingSafeEqual(cookieBuffer, headerBuffer) ||
+    (req.familyCsrfHash !== undefined && !matchesFamilyCsrf(req.familyCsrfHash, cookieToken))
   ) {
     return res.status(403).json({
       message: "Token CSRF no válido.",

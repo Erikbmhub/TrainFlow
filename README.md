@@ -752,6 +752,14 @@ Los recursos multimedia almacenados en frontend/public/ se incorporan a la compi
 
 Las actualizaciones del catálogo deben coordinarse con el despliegue de las imágenes correspondientes en el frontend.
 
+### Empaquetado de alfa de un solo origen (preparación, no habilitado en Render)
+
+El Web Service puede servir la API y el build de la SPA sin un Static Site adicional. Desde la raíz del repositorio, el build instala ambas aplicaciones (`npm --prefix frontend ci --include=dev` y `npm --prefix backend ci`) y ejecuta `npm --prefix frontend run build` con `VITE_API_URL=/api`. Para arrancar, `npm --prefix backend start`, `ALPHA_WEB_DIR=../frontend/dist` (relativo al directorio de trabajo de backend) y `FRONTEND_URL` igual al origen HTTPS público, sin ruta ni barra final. Configurar una réplica y conservar `/api/health`. Swagger permanece en `/api-docs` y el documento en `/api-docs.json`.
+
+Sin `ALPHA_WEB_DIR` se conserva el funcionamiento local y de servicios separados. En modo alfa las escrituras de `/api` exigen un `Origin` exacto; las operaciones que ya requieren CSRF conservan cookie y cabecera, también desde Swagger. Las cookies son seguras y host-only. La migración 13 vincula CSRF en familias nuevas y permite que las preexistentes se vinculen con su primera renovación legítima.
+
+El vínculo se verificó en Chrome con PostgreSQL desechable local; no se certifica el perímetro real. Antes de publicar: verificar proxy, IP y cuotas (H4), aplicar la migración real con autorización e impedir escrituras de versiones antiguas durante el corte. Retirar la compatibilidad histórica después de comprobar expiraciones y drenar operaciones D5 elegibles. El [SDD](docs/SDD.md#tf-075--validación-definitiva-local) detalla el estado H1–H10 y las limitaciones. Cierre técnico local aceptado; TF-075 no está integrada y no se autoriza publicar.
+
 ### Estrategia de despliegue
 
 La arquitectura objetivo establece la rama main como versión estable de producción y la rama develop como punto de integración de nuevas funcionalidades.
