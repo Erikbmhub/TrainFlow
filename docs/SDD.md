@@ -474,7 +474,7 @@ La lista registra trabajo pendiente de especificación y autorización. No fija 
 
 ## 14. Punto de continuidad (actualizar por hito)
 
-**Estado vigente.** TF-075 integrada y desplegada según la [validación real comunicada por Erik](#tf-075--validación-real-del-despliegue). Cierre técnico local aceptado (685/685), sin cierre definitivo: H4 y retirada de la compatibilidad histórica pendientes. TF-076 no iniciada.
+**Estado vigente.** TF-075 integrada y desplegada. Cierre técnico local aceptado (685/685) y [H4 aceptado en el perímetro actual de Render](#tf-075--aceptación-h4-y-preparación-del-cierre). Sin cierre definitivo: retirada de compatibilidad histórica y demás pendientes de seguridad. TF-076 no iniciada.
 
 **Continuidad funcional · 19/12/2026.** Preservar las funcionalidades existentes y su comportamiento validado. Toda evolución debe ser compatible y progresiva, con pruebas de regresión. No modificar funcionalidades que funcionan correctamente sin una necesidad técnica justificada. Priorizar el alcance de la primera versión alfa de Evorix.
 
@@ -1634,3 +1634,46 @@ Render confirmó Cloudflare y el uso de `CF-Connecting-IP`; no publica rangos de
 Corrección local: `AUTH_RENDER_CLIENT_IP=true` requiere `RENDER=true`; por defecto se conserva `req.ip`. Con el modo activo se exige exactamente una cabecera válida en login/registro, se responde 400 si falta o no es válida y se ignoran `X-Forwarded-*`; `trust proxy=false` no cambia. IP canónica para metadatos y claves IPv4; clave IPv6 /56 mediante `keyGenerator` en express-rate-limit 7.5.1, que no exporta `ipKeyGenerator`. Refresh puede persistir IP nula (columna nullable); CSRF y logout intactos. Límites por IP sin cambios (10/15 min y 5/60 min), memoria por proceso y reinicio de cuotas al reiniciar el servicio.
 
 Validación local: 119/119 pruebas focalizadas (H4, rutas y servicio de autenticación, alfa y OpenAPI), typecheck y diff correctos. Pendiente: verificar todas las entradas públicas antes de activar, acreditar cuotas independientes en Render y mantener abierta la retirada de compatibilidad histórica. Sin dependencias nuevas, migraciones ni despliegue.
+
+### TF-075 · Aceptación H4 y preparación del cierre
+
+**24/12/2026 · Evidencia aportada por Erik.** Render Live `706ca68`, único dominio público `onrender.com`, `AUTH_RENDER_CLIENT_IP=true` y `trust proxy=false`. Cuotas independientes A→B→A: 9→9→8; cabecera de cliente falsificada: 403. Login, acceso protegido, logout y nuevo login correctos. IPv6 acreditado localmente, no en producción. Erik acepta H4 para este perímetro. Auto-Deploy On Commit activo en `main`: coordinar el corte antes de publicar cambios allí.
+
+**Retirada histórica — propuesta, no ejecutada.** La consulta devuelve solo agregados. Usa el reloj de PostgreSQL y el mismo `>` estricto que la lectura inicial de D5. La familia debe seguir abierta para que la referencia pueda revocarla; se desglosan el logout legado de familia no vinculada y la excepción rotada de familia vinculada. Como criterio conservador, exigir cero referencias sin vínculo no caducadas, además de acreditar el drenaje.
+
+```sql
+BEGIN READ ONLY;
+WITH legacy AS (
+  SELECT s.expires_at, s.revoked_at, s.revocation_reason,
+         f.revoked_at AS family_revoked_at,
+         f.csrf_token_hash IS NOT NULL AS family_bound
+  FROM user_sessions s
+  JOIN session_families f ON f.id = s.family_id AND f.user_id = s.user_id
+  WHERE s.csrf_bound IS FALSE
+)
+SELECT statement_timestamp() AS checked_at,
+       count(*) FILTER (WHERE expires_at > statement_timestamp()) AS unexpired_unbound,
+       max(expires_at) FILTER (WHERE expires_at > statement_timestamp()) AS latest_pending_expiry,
+       count(*) FILTER (WHERE expires_at > statement_timestamp()
+         AND family_revoked_at IS NULL AND NOT family_bound
+         AND revoked_at IS NULL) AS legacy_current,
+       count(*) FILTER (WHERE expires_at > statement_timestamp()
+         AND family_revoked_at IS NULL AND revoked_at IS NOT NULL
+         AND revocation_reason = 'rotated' AND NOT family_bound) AS d5_unbound_family,
+       count(*) FILTER (WHERE expires_at > statement_timestamp()
+         AND family_revoked_at IS NULL AND revoked_at IS NOT NULL
+         AND revocation_reason = 'rotated' AND family_bound) AS d5_bound_family
+FROM legacy;
+
+-- Corroboración conservadora: no atribuye las transacciones a una ruta HTTP.
+SELECT count(*) FILTER (WHERE xact_start IS NOT NULL) AS other_transactions,
+       count(*) FILTER (WHERE xact_start IS NOT NULL AND wait_event_type = 'Lock') AS waiting_on_lock
+FROM pg_stat_activity
+WHERE datname = current_database() AND backend_type = 'client backend'
+  AND pid <> pg_backend_pid();
+COMMIT;
+```
+
+**Drenaje:** cortar nuevas escrituras de autenticación en todas las entradas y confirmar que las instancias salientes dejaron de admitirlas. Acreditar cero peticiones admitidas pendientes y finalización de sus transacciones mediante señales del servicio o cierre ordenado verificable; repetir el agregado después del drenaje y antes de reabrir. Una petición pudo medir elegibilidad antes de expirar y seguir esperando un bloqueo; cero filas elegibles, un tiempo fijo, el estado Live o una vista parcial de `pg_stat_activity` no prueban drenaje. Si no puede acreditarse, no retirar.
+
+**Impacto previsto:** [servicio de autenticación](../backend/src/services/auth.service.js) (refresh de transición y logout histórico), [autorización](../backend/src/middlewares/auth.middleware.ts) y [guard CSRF](../backend/src/middlewares/csrf.middleware.js) (exigir vínculo en escrituras autenticadas sin romper refresh/logout). Revisar [OpenAPI](../backend/src/docs/openapi.yaml), [transición PostgreSQL](../backend/tests/auth-csrf-transition.postgres.js), [servicio](../backend/tests/auth.service.test.js), [middleware](../backend/tests/auth.middleware.test.js), [rutas](../backend/tests/auth.routes.test.js) y [concurrencia D5](../backend/tests/integration/auth-concurrency.integration.js). Preservar D5 para referencias vinculadas, 409 de identidad y 204 local sin revocación en las referencias inelegibles que corresponda. Sin borrar filas ni quitar columnas. Implementación, consultas y corte requieren autorización.

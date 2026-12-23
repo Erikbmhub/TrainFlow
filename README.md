@@ -758,13 +758,13 @@ El Web Service puede servir la API y el build de la SPA sin un Static Site adici
 
 Sin `ALPHA_WEB_DIR` se conserva el funcionamiento local y de servicios separados. En modo alfa las escrituras de `/api` exigen un `Origin` exacto; las operaciones que ya requieren CSRF conservan cookie y cabecera, también desde Swagger. Las cookies son seguras y host-only. La migración 13 vincula CSRF en familias nuevas y permite que las preexistentes se vinculen con su primera renovación legítima.
 
-Según la [validación real del despliegue](docs/SDD.md#tf-075--validación-real-del-despliegue), Render sirve desde un origen HTTPS único, con health 200, uso móvil correcto y flujos de renovación, CSRF, entrenamiento y logout verificados. Neon registra 13/13 migraciones en ambos entornos. TF-075 sigue abierta: cuota compartida entre IP distintas (H4), soporte de Render pendiente y `trust proxy=false`. La compatibilidad histórica se retirará solo tras verificar expiraciones y drenar operaciones D5 elegibles.
+Según la [validación real del despliegue](docs/SDD.md#tf-075--validación-real-del-despliegue), Render sirve desde un origen HTTPS único, con health 200, uso móvil correcto y flujos de renovación, CSRF, entrenamiento y logout verificados. Neon registra 13/13 migraciones en ambos entornos. TF-075 sigue abierta: la compatibilidad histórica se retirará solo tras verificar expiraciones y drenar operaciones D5 elegibles.
 
 ### Cuotas de autenticación en Render (H4)
 
 `AUTH_RENDER_CLIENT_IP=true` habilita el modo solo cuando Render proporciona `RENDER=true`. Está desactivado por defecto: activarlo únicamente tras acreditar la protección de `CF-Connecting-IP` en todas las entradas públicas. Se mantiene `trust proxy=false` y no se usan cabeceras `X-Forwarded-*` para identificar al cliente.
 
-Las cuotas son por IP (IPv6 agrupada por /56 en este modo): login 10/15 min y registro 5/60 min, en almacenes separados en memoria que se reinician al reiniciar el servicio. Sin IP válida, login y registro responden 400; refresh conserva su comportamiento y puede guardar un metadato de IP nulo. H4 sigue pendiente de validación real.
+Las cuotas son por IP (IPv6 agrupada por /56 en este modo): login 10/15 min y registro 5/60 min, en almacenes separados en memoria que se reinician al reiniciar el servicio. Sin IP válida, login y registro responden 400; refresh conserva su comportamiento y puede guardar un metadato de IP nulo. [H4 aceptado](docs/SDD.md#tf-075--aceptación-h4-y-preparación-del-cierre) en Render Live `706ca68`, con el modo activo y un único dominio `onrender.com`; IPv6 validado solo localmente. Auto-Deploy On Commit activo en `main`.
 
 ### Estrategia de despliegue
 
