@@ -82,7 +82,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/SessionResponse' }
         '400':
-          description: Datos inválidos en HTTP o en el modelo.
+          description: Datos inválidos en HTTP o en el modelo, o IP de cliente ausente o inválida con el modo Render activo.
           content:
             application/json:
               schema:
@@ -145,10 +145,13 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/SessionResponse' }
         '400':
-          description: Datos inválidos.
+          description: Datos inválidos, o IP de cliente ausente o inválida con el modo Render activo.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ValidationError' }
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/ValidationError'
+                - $ref: '#/components/schemas/Error'
         '401':
           description: Credenciales no válidas.
           content:
