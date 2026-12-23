@@ -31,6 +31,7 @@ import {
   deferRemoteChange,
   runSessionTransition,
   getSessionEpoch,
+  getSessionGeneration,
   getSessionUserId,
   isSessionTransitionPending,
   invalidateSession,
@@ -168,29 +169,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   );
 
   // ========================================
-  // RESTAURACIÓN MANUAL DE SESIÓN
-  // ========================================
-
-  const restoreSession = useCallback(async (): Promise<void> => {
-    if (isSessionTransitionPending()) {
-      return;
-    }
-
-    const currentEpoch = getSessionEpoch();
-
-    setStatus("loading");
-
-    try {
-      const response = await getCurrentUserOnce();
-
-      handleSessionSuccess(response, currentEpoch);
-    } catch (error: unknown) {
-      handleSessionError(error, currentEpoch);
-    }
-  }, [handleSessionSuccess, handleSessionError]);
-
-  // ========================================
-  // RECEPCIÓN DE EVENTOS ENTRE PESTAÑAS
+  // RECONCILIACIÓN Y RESTAURACIÓN DE SESIÓN
   // ========================================
 
   // Un aviso puede haberse entregado tarde. Ocultamos la vista y solo
@@ -226,6 +205,40 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       checkingRemote.current = false;
     }
   }, [handleSessionExpired, handleSessionSuccess, handleSessionError]);
+
+  const restoreSession = useCallback(async (): Promise<void> => {
+    if (isSessionTransitionPending() || checkingRemote.current) return;
+
+    // Si queda una identidad esperada, reintentamos su lectura directa, no
+    // la restauración inicial que puede renovar las credenciales.
+    if (getSessionUserId() !== null) {
+      await checkRemoteIdentity();
+      return;
+    }
+
+    const currentEpoch = getSessionEpoch();
+    setStatus("loading");
+    try {
+      const response = await getCurrentUserOnce();
+      handleSessionSuccess(response, currentEpoch);
+    } catch (error: unknown) {
+      handleSessionError(error, currentEpoch);
+    }
+  }, [checkRemoteIdentity, handleSessionSuccess, handleSessionError]);
+
+  const reconcileRetriedRequest = useCallback(async (userId: string, epoch: number, generation: number) => {
+    const isCurrent = () => mounted.current && getSessionEpoch() === epoch &&
+      getSessionGeneration() === generation && getSessionUserId() === userId && !isSessionTransitionPending();
+
+    if (!isCurrent()) return;
+    try {
+      const response = await getCurrentUserDirect(userId);
+      if (isCurrent() && response.user.id !== userId) handleSessionExpired(epoch);
+    } catch (error: unknown) {
+      if (!isCurrent() || !invalidateSession(epoch)) return;
+      handleSessionError(error, getSessionEpoch());
+    }
+  }, [handleSessionExpired, handleSessionError]);
 
   const handleRemoteSessionEvent = useCallback(
     (event: SessionEvent): void => {
@@ -344,7 +357,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     mounted.current = true;
 
     // Registramos los interceptores de autenticación.
-    const cleanupInterceptor = setupAuthInterceptor(api, handleSessionExpired);
+    const cleanupInterceptor = setupAuthInterceptor(api, handleSessionExpired, reconcileRetriedRequest);
 
     let cleanupChannel: (() => void) | null = null;
 
@@ -404,6 +417,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     handleSessionSuccess,
     handleSessionError,
     handleRemoteSessionEvent,
+    reconcileRetriedRequest,
   ]);
 
   // ========================================

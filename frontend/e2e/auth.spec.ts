@@ -6,6 +6,7 @@ import type { Page, BrowserContext } from "@playwright/test";
 // ========================================
 
 import { FRONTEND, BACKEND } from "./origins";
+import { isRefresh, observeRefresh } from "./refresh-observer";
 
 const USER_A = {
   identifier: process.env.E2E_USER_A ?? "",
@@ -139,28 +140,30 @@ test("E2E-03: Mantiene la sesión al recargar", async ({ page }) => {
 test("E2E-04: Renueva automáticamente el access token", async ({ page, context }) => {
   await login(page);
 
+  const attempts = observeRefresh(context);
+  // Descargar el documento anterior antes de retirar la cookie: ninguna
+  // lectura privada de esa vista debe competir con la restauración inicial.
+  await page.goto("about:blank");
+  await expect(page).toHaveURL("about:blank");
   await removeAccessToken(context);
+  expect(attempts()).toEqual([]);
 
-  const renewal = page.waitForResponse(
-    (response) =>
-      response.url().endsWith("/api/auth/refresh") &&
-      response.request().method() === "POST",
-  );
-
-  await page.reload();
+  const renewal = page.waitForResponse((response) => isRefresh(response.request()));
+  await page.goto("/");
 
   const response = await renewal;
 
   expect(response.status()).toBe(200);
 
   await expect(page.locator(".header__username"))
-    .toBeVisible();
+    .toHaveText(USER_A.identifier);
 
   const cookies = await context.cookies();
 
   expect(cookies.some(
     (cookie) => cookie.name === "trainflow_access",
   )).toBe(true);
+  expect(attempts()).toEqual([{ status: 200, completion: "finished" }]);
 });
 
 test("E2E-05: Coordina una única renovación entre tres pestañas", async ({ page, context }) => {

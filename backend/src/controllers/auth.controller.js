@@ -1,10 +1,11 @@
 import * as authService from "../services/auth.service.js";
 import { CSRF_COOKIE_NAME } from "../middlewares/csrf.middleware.js";
+import { alphaWeb } from "../config/alpha-web.ts";
 
 // Opciones comunes de seguridad de las cookies.
 const baseCookieOptions = () => ({
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
+  secure: alphaWeb !== null || process.env.NODE_ENV === "production",
   sameSite: "lax",
   path: "/",
 });
@@ -129,6 +130,7 @@ const refresh = async (req, res) => {
       req.cookies?.[authService.REFRESH_COOKIE_NAME],
       metadata(req),
       req.headers["x-expected-user-id"],
+      req.get("x-csrf-token"),
     );
 
     setSessionCookies(res, result);
@@ -143,6 +145,10 @@ const refresh = async (req, res) => {
         code: "SESSION_IDENTITY_CHANGED",
         message: "La identidad de la sesión ha cambiado.",
       });
+    }
+
+    if (error.code === "INVALID_CSRF") {
+      return res.status(403).json({ message: error.message });
     }
 
     if (error.code === "INVALID_SESSION") {
@@ -165,6 +171,7 @@ const logout = async (req, res) => {
     await authService.revokeSession(
       req.cookies?.[authService.REFRESH_COOKIE_NAME],
       req.headers["x-expected-user-id"],
+      req.get("x-csrf-token"),
     );
 
     clearSessionCookies(res);
@@ -178,6 +185,10 @@ const logout = async (req, res) => {
       });
     }
 
+    if (error.code === "INVALID_CSRF") {
+      return res.status(403).json({ message: error.message });
+    }
+
     console.error("[AUTH] Error interno durante el logout.");
 
     return res.status(500).json({
@@ -188,11 +199,8 @@ const logout = async (req, res) => {
 
 // Devolvemos la identidad del usuario autenticado.
 const me = (req, res) => {
-  const { sessionId, ...user } = req.user;
-
-  res.set("Cache-Control", "no-store");
-
-  return res.status(200).json({ user });
+  const { id, username, role, subscription_type } = req.user;
+  return res.status(200).json({ user: { id, username, role, subscription_type } });
 };
 
 export { login, logout, refresh, register, me };

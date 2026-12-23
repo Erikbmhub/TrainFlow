@@ -126,7 +126,7 @@ test("Refresh renueva la sesión e invalida los tokens anteriores", async () => 
     // Los tres tokens deben cambiar.
     assert.notEqual(newAccess, original.access);
     assert.notEqual(newRefresh, original.refresh);
-    assert.notEqual(newCsrf, original.csrf);
+    assert.equal(newCsrf, original.csrf);
 
     const newPayload = jwt.verify(getCookieValue(newAccess), getJwtSecret(), {
       algorithms: ["HS256"],
@@ -441,7 +441,7 @@ test("Refresh revierte la renovación si falla la generación del JWT", async ()
       delete process.env.JWT_SECRET;
 
       await assert.rejects(
-        rotateSession(session.refreshToken),
+        rotateSession(session.refreshToken, {}, user.id, session.csrfToken),
         /JWT_SECRET no está configurado correctamente/,
       );
     } finally {

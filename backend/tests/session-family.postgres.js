@@ -122,8 +122,10 @@ test("Base nueva: UP, columnas, índices y DOWN sin residuos", async () => {
   assert.equal(reason.length, 16);
   for (const model of [SessionFamily, UserSession]) {
     const columns = await db.describeTable(model.tableName);
-    assert.deepEqual(Object.keys(columns).sort(), Object.keys(model.rawAttributes).sort());
-    for (const [key, attr] of Object.entries(model.rawAttributes)) {
+    const laterColumn = model === SessionFamily ? "csrf_token_hash" : "csrf_bound";
+    const attributes = Object.entries(model.rawAttributes).filter(([key]) => key !== laterColumn);
+    assert.deepEqual(Object.keys(columns).sort(), attributes.map(([key]) => key).sort());
+    for (const [key, attr] of attributes) {
       assert.equal(columns[key].allowNull, attr.allowNull, key);
     }
   }
@@ -197,8 +199,14 @@ test("M2 con histórico sintético: rollback, integridad, DOWN y segundo UP", as
     assert.deepEqual(await snapshot(), data);
   });
 
-  const first = await SessionFamily.create({ user_id: owner });
-  const second = await SessionFamily.create({ user_id: owner });
+  // Este ensayo comprueba deliberadamente el esquema anterior al vínculo CSRF.
+  const familyColumns = ["id", "user_id", "revoked_at", "created_at", "updated_at"];
+  const generationColumns = ["id", "family_id", "user_id", "created_at", "revoked_at"];
+  const createHistoricalFamily = () => SessionFamily.create({ user_id: owner }, {
+    fields: familyColumns, returning: familyColumns,
+  });
+  const first = await createHistoricalFamily();
+  const second = await createHistoricalFamily();
   // SQL directo para comprobar PostgreSQL sin que valide antes el ORM.
   // Creación y revocación en el mismo reloj de PostgreSQL, sin adelantar la baja.
   const insert = (family, user = owner, revoked = false, reason = null) => rows(`
@@ -223,19 +231,21 @@ test("M2 con histórico sintético: rollback, integridad, DOWN y segundo UP", as
   });
 
   await t.test("Unicidad incluso caducada y familias independientes", async () => {
-    await UserSession.create({ family_id: first.id, user_id: owner, token_hash: randomUUID(), expires_at: new Date(0) });
+    await UserSession.create({ family_id: first.id, user_id: owner, token_hash: randomUUID(), expires_at: new Date(0) }, {
+      fields: ["id", "family_id", "user_id", "token_hash", "expires_at"], returning: false,
+    });
     await rejectSql(insert(first.id), "23505", "user_sessions_one_open_per_family");
     await insert(second.id);
   });
 
   await t.test("Asociaciones nuevas y directas conservadas", async () => {
     const user = await User.findByPk(owner);
-    assert.equal((await user.getSessionFamilies()).length, 4);
+    assert.equal((await user.getSessionFamilies({ attributes: familyColumns })).length, 4);
     assert.equal((await second.getUser()).id, owner);
-    const [session] = await second.getGenerations();
-    assert.equal((await session.getFamily()).id, second.id);
+    const [session] = await second.getGenerations({ attributes: generationColumns });
+    assert.equal((await session.getFamily({ attributes: familyColumns })).id, second.id);
     assert.equal((await session.getUser()).id, owner);
-    assert.ok((await user.getSessions()).some(s => s.id === session.id));
+    assert.ok((await user.getSessions({ attributes: generationColumns })).some(s => s.id === session.id));
   });
 
   await t.test("Cronología: rechaza inversión y admite igualdad", async () => {
@@ -265,7 +275,7 @@ test("M2 con histórico sintético: rollback, integridad, DOWN y segundo UP", as
   });
 
   await t.test("DOWN no rehabilita ni la generación abierta de una familia terminal; UP repetible", async () => {
-    const [open] = await second.getGenerations();
+    const [open] = await second.getGenerations({ attributes: generationColumns });
     assert.equal(open.revoked_at, null);
     const revoked = await rows("SELECT id,revoked_at FROM user_sessions WHERE revoked_at IS NOT NULL");
     const allCredentials = await credentials();

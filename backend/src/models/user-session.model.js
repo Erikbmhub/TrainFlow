@@ -8,6 +8,7 @@ const UserSession = sequelize.define(
     user_id: { type: DataTypes.UUID, allowNull: false },
     family_id: { type: DataTypes.UUID, allowNull: false },
     token_hash: { type: DataTypes.STRING(64), allowNull: false, unique: true },
+    csrf_bound: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     expires_at: { type: DataTypes.DATE, allowNull: false },
     revoked_at: { type: DataTypes.DATE, allowNull: true, defaultValue: null },
     revocation_reason: {

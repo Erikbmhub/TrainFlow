@@ -4,6 +4,7 @@ import { sequelize } from "../config/database.js";
 interface Family extends Model<InferAttributes<Family>, InferCreationAttributes<Family>> {
   id: CreationOptional<string>;
   user_id: string;
+  csrf_token_hash: CreationOptional<string | null>;
   revoked_at: Date | null;
   created_at: CreationOptional<Date>;
   updated_at: CreationOptional<Date>;
@@ -12,6 +13,7 @@ interface Family extends Model<InferAttributes<Family>, InferCreationAttributes<
 export const SessionFamily = sequelize.define<Family>("SessionFamily", {
   id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4, allowNull: false },
   user_id: { type: DataTypes.UUID, allowNull: false },
+  csrf_token_hash: { type: DataTypes.STRING(64), allowNull: true, defaultValue: null },
   revoked_at: { type: DataTypes.DATE, allowNull: true, defaultValue: null },
   created_at: { type: DataTypes.DATE, allowNull: false },
   updated_at: { type: DataTypes.DATE, allowNull: false },

@@ -5,6 +5,7 @@ import { Op, fn, col, where, literal, Transaction } from "sequelize";
 import { SessionFamily, User, UserSession } from "../models/associations.js";
 import { sequelize } from "../config/database.js";
 import { ACCESS_TOKEN_TTL, accessTokenOptions, getJwtSecret } from "../config/jwt.ts";
+import { createCsrfToken, hashCsrfToken, matchesFamilyCsrf } from "../utils/family-csrf.ts";
 
 const AUTH_COOKIE_NAME = "trainflow_access";
 const REFRESH_COOKIE_NAME = "trainflow_refresh";
@@ -20,11 +21,16 @@ const hashPassword = (password) =>
 
 const verifyPassword = (hash, password) => argon2.verify(hash, password);
 
+const sessionUserFields = [
+  "id", "username", "role", "subscription_type", "email", "profile_image_url",
+  "is_active", "email_verified", "created_at", "updated_at",
+];
+
 const publicUser = (user) => {
   const values = user.toJSON();
-  delete values.password_hash;
-  delete values.google_id;
-  return values;
+  return Object.fromEntries(
+    sessionUserFields.filter((field) => Object.hasOwn(values, field)).map((field) => [field, values[field]]),
+  );
 };
 
 // Generamos un token de acceso vinculado a una sesión.
@@ -48,13 +54,13 @@ const createSession = async (user, metadata = {}, transaction, familyId) => {
     throw new TypeError("Crear una generación requiere transacción y familia.");
   }
   const refreshToken = crypto.randomBytes(32).toString("base64url");
-  const csrfToken = crypto.randomBytes(32).toString("base64url");
 
   const session = await UserSession.create(
     {
       user_id: user.id,
       family_id: familyId,
       token_hash: hashRefreshToken(refreshToken),
+      csrf_bound: true,
       expires_at: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
       user_agent: metadata.userAgent?.slice(0, 512) || null,
       ip_address: metadata.ipAddress?.slice(0, 64) || null,
@@ -65,24 +71,31 @@ const createSession = async (user, metadata = {}, transaction, familyId) => {
   return {
     sessionId: session.id,
     refreshToken,
-    csrfToken,
   };
 };
 
 // Solo una autenticación inicial abre una familia; la rotación debe reutilizarla.
 const issueInitialSession = async (user, metadata, transaction) => {
-  const family = await SessionFamily.create({ user_id: user.id }, { transaction });
+  const csrfToken = createCsrfToken();
+  const family = await SessionFamily.create({
+    user_id: user.id, csrf_token_hash: hashCsrfToken(csrfToken),
+  }, { transaction });
   const session = await createSession(user, metadata, transaction, family.id);
 
   return {
     user: publicUser(user),
     accessToken: createAccessToken(user, session.sessionId),
+    csrfToken,
     ...session,
   };
 };
 
 function invalidSession() {
   return Object.assign(new Error("Sesión no válida."), { code: "INVALID_SESSION" });
+}
+
+function invalidCsrf() {
+  return Object.assign(new Error("Token CSRF no válido."), { code: "INVALID_CSRF" });
 }
 
 // La primera lectura solo localiza. La autorización usa filas releídas bajo bloqueo.
@@ -110,18 +123,19 @@ async function lockRefreshGeneration(tokenHash, transaction) {
     lock: transaction.LOCK.UPDATE,
   });
   if (!session) throw invalidSession();
-  return session;
+  return { family, session };
 }
 
 const rotateSession = async (
   refreshToken,
   metadata = {},
   expectedUserId,
+  presentedCsrf,
 ) => {
   const options = { isolationLevel: Transaction.ISOLATION_LEVELS.READ_COMMITTED };
   return sequelize.transaction(options, async (transaction) => {
     if (!refreshToken) throw invalidSession();
-    const session = await lockRefreshGeneration(hashRefreshToken(refreshToken), transaction);
+    const { family, session } = await lockRefreshGeneration(hashRefreshToken(refreshToken), transaction);
     const user = await User.findByPk(session.user_id, { transaction });
     if (!user?.is_active) throw invalidSession();
 
@@ -133,6 +147,14 @@ const rotateSession = async (
       const error = new Error("La identidad de la sesión ha cambiado.");
       error.code = "SESSION_IDENTITY_CHANGED";
       throw error;
+    }
+
+    const familyBound = family.csrf_token_hash != null;
+    if (typeof presentedCsrf !== "string" || !presentedCsrf ||
+        (familyBound
+          ? !session.csrf_bound || !matchesFamilyCsrf(family.csrf_token_hash, presentedCsrf)
+          : session.csrf_bound)) {
+      throw invalidCsrf();
     }
 
     // La sentencia se ejecuta tras ambos bloqueos. Igualdad significa caducidad.
@@ -148,11 +170,24 @@ const rotateSession = async (
     );
     if (consumed !== 1) throw invalidSession();
 
+    let csrfToken = presentedCsrf;
+    if (!familyBound) {
+      // Solo después de consumir la generación vigente bajo el bloqueo familiar.
+      csrfToken = createCsrfToken();
+      const [bound] = await SessionFamily.update({ csrf_token_hash: hashCsrfToken(csrfToken) }, {
+        where: { id: family.id, user_id: session.user_id, csrf_token_hash: null },
+        silent: true,
+        transaction,
+      });
+      if (bound !== 1) throw new Error("No se pudo confirmar el vínculo CSRF familiar.");
+    }
+
     const next = await createSession(user, metadata, transaction, session.family_id);
 
     return {
       user: publicUser(user),
       accessToken: createAccessToken(user, next.sessionId),
+      csrfToken,
       ...next,
     };
   });
@@ -166,7 +201,7 @@ function assertLogoutIdentity(ownerId, expectedUserId) {
   }
 }
 
-const revokeSession = async (refreshToken, expectedUserId) => {
+const revokeSession = async (refreshToken, expectedUserId, presentedCsrf) => {
   if (!refreshToken) return;
 
   const tokenHash = hashRefreshToken(refreshToken);
@@ -175,7 +210,7 @@ const revokeSession = async (refreshToken, expectedUserId) => {
     // D5: fijar la elegibilidad antes de esperar el bloqueo, sin filtrar al propietario.
     const ref = await UserSession.findOne({
       attributes: [
-        "id", "family_id", "user_id",
+        "id", "family_id", "user_id", "csrf_bound",
         [literal('"expires_at" > statement_timestamp()'), "logout_eligible"],
       ],
       where: { token_hash: tokenHash },
@@ -183,7 +218,19 @@ const revokeSession = async (refreshToken, expectedUserId) => {
     });
     if (!ref) return;
     assertLogoutIdentity(ref.user_id, expectedUserId);
-    if (ref.get("logout_eligible") !== true) return;
+    if (ref.get("logout_eligible") !== true) {
+      // 204 no revoca una referencia caducada. Si estaba vinculada, tampoco
+      // permite limpiar cookies con una prueba de familia incorrecta.
+      if (ref.csrf_bound) {
+        const family = await SessionFamily.findOne({
+          attributes: ["csrf_token_hash"],
+          where: { id: ref.family_id, user_id: ref.user_id },
+          transaction,
+        });
+        if (!matchesFamilyCsrf(family?.csrf_token_hash, presentedCsrf)) throw invalidCsrf();
+      }
+      return;
+    }
 
     const lock = transaction.LOCK.UPDATE;
     const family = await SessionFamily.findOne({
@@ -202,6 +249,13 @@ const revokeSession = async (refreshToken, expectedUserId) => {
     });
     if (!session) return;
     assertLogoutIdentity(session.user_id, expectedUserId);
+    // Una referencia histórica rotada conserva exclusivamente D5. Las
+    // generaciones emitidas con vínculo nunca usan el guard legado por sí solo.
+    const historicalLogout = !session.csrf_bound && session.revocation_reason === "rotated";
+    if ((session.csrf_bound || (family.csrf_token_hash != null && !historicalLogout)) &&
+        !matchesFamilyCsrf(family.csrf_token_hash, presentedCsrf)) {
+      throw invalidCsrf();
+    }
     if (family.revoked_at !== null) return;
     if (session.revoked_at !== null && session.revocation_reason !== "rotated") return;
 

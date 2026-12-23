@@ -111,7 +111,13 @@ const excludedPaths = new Set([
 export const setupAuthInterceptor = (
   api: AxiosInstance,
   onSessionExpired: (expectedEpoch: number) => void,
+  reconcileIdentity: (userId: string, epoch: number, generation: number) => Promise<void>,
 ): (() => void) => {
+  // Compartimos la comprobación incluso con los reintentos del mismo grupo
+  // que terminan después de la lectura. No guardamos resultados entre grupos.
+  const retryGroups = new Map<string, { pending: number; check?: Promise<void> }>();
+  const retryGroupKey = (config: InternalAxiosRequestConfig): string =>
+    `${config._sessionEpoch}:${config._sessionGeneration}`;
   const requestInterceptor = api.interceptors.request.use(trackSessionRequest);
 
   const responseInterceptor = api.interceptors.response.use(
@@ -179,6 +185,15 @@ export const setupAuthInterceptor = (
 
       // Limitamos cada petición a un único reintento.
       if (config._retry) {
+        const group = retryGroups.get(retryGroupKey(config));
+        if (group && typeof config._expectedUserId === "string" &&
+            config._sessionEpoch !== undefined && config._sessionGeneration !== undefined) {
+          group.check ??= reconcileIdentity(config._expectedUserId, config._sessionEpoch, config._sessionGeneration);
+          await group.check;
+          if (!isSessionRequestCurrent(config)) {
+            throw new CanceledError("La petición ya no pertenece a la sesión vigente.");
+          }
+        }
         throw new SessionRecoveryError(
           "No se ha podido recuperar la autenticación tras el reintento.",
         );
@@ -293,7 +308,15 @@ export const setupAuthInterceptor = (
       config._sessionGeneration = getSessionGeneration();
 
       // Reintentamos la petición con las cookies renovadas.
-      return api.request(config);
+      const key = retryGroupKey(config);
+      const group = retryGroups.get(key) ?? { pending: 0 };
+      retryGroups.set(key, group);
+      group.pending++;
+      try {
+        return await api.request(config);
+      } finally {
+        if (--group.pending === 0) retryGroups.delete(key);
+      }
     },
   );
 

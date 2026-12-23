@@ -1,3 +1,5 @@
+import { SessionLockUnavailableError } from "./session.errors";
+
 // ========================================
 // 1. CONFIGURACIÓN DE LA COORDINACIÓN
 // ========================================
@@ -95,18 +97,21 @@ export const withSessionLock = async <T>(
   // No simulamos una coordinación segura si el
   // navegador no admite el mecanismo de bloqueo.
   if (!supportsSessionLock()) {
-    throw new Error("El navegador no admite la coordinación de sesiones.");
+    throw new SessionLockUnavailableError();
   }
 
   // El navegador libera el bloqueo cuando termina
   // la operación, tanto si finaliza como si falla.
-  return navigator.locks.request(
-    SESSION_LOCK_NAME,
-    { mode: "exclusive" },
-    async () => {
-      return await operation();
-    },
-  );
+  let acquired = false;
+  try {
+    return await navigator.locks.request(SESSION_LOCK_NAME, { mode: "exclusive" }, () => {
+      acquired = true;
+      return operation();
+    });
+  } catch (error: unknown) {
+    if (!acquired) throw new SessionLockUnavailableError();
+    throw error;
+  }
 };
 
 // ========================================

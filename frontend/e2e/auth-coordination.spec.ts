@@ -18,10 +18,14 @@ async function mockAuth(page: Page, initial: typeof userA | null) {
     identityConflict: false,
     checks: [] as (string | undefined)[], mutations: 0, refreshes: 0,
     expireAccess: false, attempts: new Map<string, number>(),
+    retryIdentityStatus: 200, retryIdentityUser: userA, holdRetryIdentity: false,
+    refreshStatus: 200, logoutStatus: 500,
   };
   const check = { started: barrier(), finish: barrier() };
+  const secondCheck = { started: barrier(), finish: barrier() };
   const recovered = barrier();
   const allStarted = barrier();
+  const allRetried = barrier();
   const mutation = { started: barrier(), finish: barrier() };
   const plan = { started: barrier(), finish: barrier(), sent: barrier() };
 
@@ -58,6 +62,15 @@ async function mockAuth(page: Page, initial: typeof userA | null) {
         if (failCheck) return respond({}, 500);
         if (state.identityConflict) return respond({ code: "SESSION_IDENTITY_CHANGED" }, 409);
         if (state.expireAccess && state.checks.length > 1) return respond({}, 401);
+        if (request.headers()["x-expected-user-id"] && state.refreshes) {
+          const { retryIdentityStatus, retryIdentityUser } = state;
+          if (state.holdRetryIdentity) {
+            secondCheck.started.release();
+            await secondCheck.finish.wait;
+          }
+          if (retryIdentityStatus === 409) return respond({ code: "SESSION_IDENTITY_CHANGED" }, 409);
+          return respond({ user: retryIdentityUser }, retryIdentityStatus);
+        }
         return current
           ? respond({ user: current })
           : respond({ message: "Sin sesión" }, 401);
@@ -67,7 +80,8 @@ async function mockAuth(page: Page, initial: typeof userA | null) {
         state.refreshes++;
         expect(request.headers()["x-expected-user-id"]).toBe(userA.id);
         state.expireAccess = false;
-        return respond({ user: userA });
+        if (state.refreshStatus !== 200) recovered.release();
+        return respond({ user: userA }, state.refreshStatus);
       case "POST /api/auth/login":
         state.mutations++;
         mutation.started.release();
@@ -78,7 +92,7 @@ async function mockAuth(page: Page, initial: typeof userA | null) {
         state.mutations++;
         mutation.started.release();
         await mutation.finish.wait;
-        return respond({ message: "Fallo simulado" }, 500);
+        return respond({ message: "Fallo simulado" }, state.logoutStatus);
       case "GET /api/plans/active":
         if (!state.holdPlan) return respond(null);
         plan.started.release();
@@ -99,18 +113,21 @@ async function mockAuth(page: Page, initial: typeof userA | null) {
           expect(request.headers()["x-expected-user-id"]).toBe(userA.id);
           const attempts = (state.attempts.get(url.pathname) ?? 0) + 1;
           state.attempts.set(url.pathname, attempts);
+          if (attempts > 2) return respond({}, 503);
           if (state.attempts.size === 3) allStarted.release();
           if (attempts === 1) {
             if (url.pathname.endsWith("/progress")) await recovered.wait;
             return respond({}, 401);
           }
           recovered.release();
+          if ([...state.attempts.values()].every((count) => count === 2)) allRetried.release();
+          await allRetried.wait;
           return respond({ message: "Fin de la prueba" }, 401);
         }
         return route.abort();
     }
   });
-  return { state, mutation, plan, check };
+  return { state, mutation, plan, check, secondCheck };
 }
 
 function publish(page: Page, event: "session-closed" | "session-changed") {
@@ -269,15 +286,21 @@ for (const mode of ["ausente", "fallido"]) {
   });
 }
 
-test("TF-075 · sin Web Locks no se envía un logout sin coordinación", async ({ page }) => {
-  await page.addInitScript(() => Object.defineProperty(navigator, "locks", { value: undefined }));
-  const { state } = await mockAuth(page, userA);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
-  await expect(page.locator("#logout-error")).toBeVisible();
-  await expect(page.locator(".header__username")).toHaveText(userA.username);
-  expect(state.mutations).toBe(0);
-});
+for (const lock of ["ausente", "fallido"] as const) {
+  test(`TF-075 · Web Locks ${lock}: logout no enviado`, async ({ page }) => {
+    await page.addInitScript((lock) => Object.defineProperty(navigator, "locks", {
+      value: lock === "ausente" ? undefined : {
+        request: () => Promise.reject(new Error("Fallo al adquirir el bloqueo")),
+      },
+    }), lock);
+    const { state } = await mockAuth(page, userA);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
+    await expect(page.locator("#logout-error")).toContainText("No se envió el cierre de sesión");
+    await expect(page.locator(".header__username")).toHaveText(userA.username);
+    expect(state.mutations).toBe(0);
+  });
+}
 
 test("TF-075 · StrictMode deja una sola suscripción y cierra las retiradas", async ({ page }) => {
   await page.addInitScript(() => {
@@ -319,10 +342,13 @@ test("TF-075 · StrictMode deja una sola suscripción y cierra las retiradas", a
 
 test("TF-075 · un 409 tras confirmar login pero antes de liberar el lock retira B", async ({ page }) => {
   await page.addInitScript(() => {
-    const request = navigator.locks.request.bind(navigator.locks);
-    Object.defineProperty(navigator.locks, "request", {
-      value: (name: string, options: LockOptions, operation: LockGrantedCallback<unknown>) =>
-        request(name, options, async (lock) => {
+    // Interceptar el método que resuelve el motor, no solo el objeto devuelto
+    // por una lectura temprana de navigator.locks. El lock sigue siendo nativo.
+    const prototype = Object.getPrototypeOf(navigator.locks) as LockManager;
+    const request = prototype.request;
+    Object.defineProperty(prototype, "request", {
+      value: function (this: LockManager, name: string, options: LockOptions, operation: LockGrantedCallback<unknown>) {
+        return request.call(this, name, options, async (lock) => {
           const result = await operation(lock);
           if (name === "trainflow-auth-session") {
             await new Promise<void>((resolve) => {
@@ -331,7 +357,8 @@ test("TF-075 · un 409 tras confirmar login pero antes de liberar el lock retira
             });
           }
           return result;
-        }),
+        });
+      },
     });
   });
   const { state, mutation } = await mockAuth(page, null);
@@ -380,5 +407,76 @@ test("TF-075 · tres 401 comparten recuperación y el tardío reutiliza generaci
   await expect.poll(() => [...state.attempts.values()]).toEqual([2, 2, 2]);
   await expect(page.locator(".header__username")).toHaveText(userA.username);
   expect(state.refreshes).toBe(1);
-  expect(state.checks).toHaveLength(2);
+  await expect(page.getByText("No se ha podido recuperar el entrenamiento.")).toBeVisible();
+  expect(state.checks).toEqual([undefined, undefined, userA.id]);
 });
+
+for (const outcome of [401, 409, 500, "otra identidad"] as const) {
+  test(`TF-075 H9 · segundo 401 y lectura directa: ${outcome}`, async ({ page }) => {
+    const { state } = await mockAuth(page, userA);
+    state.expireAccess = true;
+    if (outcome === "otra identidad") state.retryIdentityUser = userB;
+    else state.retryIdentityStatus = outcome;
+    await page.context().addCookies([{ url: FRONTEND, name: "trainflow_csrf", value: "simulated" }]);
+    await page.goto("/workouts/33333333-3333-4333-8333-333333333333");
+    if (outcome === 500) await expect(page.getByText("No se ha podido comprobar la sesión")).toBeVisible();
+    else await expect(page).toHaveURL(/\/login$/);
+    await expect(page.locator(".header__username")).toHaveCount(0);
+    expect(state.checks).toEqual([undefined, undefined, userA.id]);
+    expect(state.refreshes).toBe(1);
+    expect([...state.attempts.values()]).toEqual([2, 2, 2]);
+  });
+}
+
+test("TF-075 H9 · una reconciliación tardía no modifica un ciclo posterior", async ({ page }) => {
+  const { state, secondCheck } = await mockAuth(page, userA);
+  state.expireAccess = true;
+  state.retryIdentityStatus = 500;
+  state.holdRetryIdentity = true;
+  await page.context().addCookies([{ url: FRONTEND, name: "trainflow_csrf", value: "simulated" }]);
+  await page.goto("/workouts/33333333-3333-4333-8333-333333333333");
+  await secondCheck.started.wait;
+  try {
+    state.holdRetryIdentity = false;
+    state.retryIdentityStatus = 200;
+    await publish(page, "session-changed");
+    await expect.poll(() => state.checks.length).toBe(4);
+    await expect(page.locator(".header__username")).toHaveText(userA.username);
+    const obsolete = page.waitForResponse((response) =>
+      response.url() === `${BACKEND}/api/auth/me` && response.status() === 500);
+    secondCheck.finish.release();
+    await (await obsolete).finished();
+    await expect(page.locator(".header__username")).toHaveText(userA.username);
+    await expect(page.getByText("No se ha podido comprobar la sesión")).toHaveCount(0);
+    expect(state.refreshes).toBe(1);
+  } finally {
+    secondCheck.finish.release();
+  }
+});
+
+test("TF-075 H10 · refresh rechazado no se renueva recursivamente", async ({ page }) => {
+  const { state } = await mockAuth(page, userA);
+  state.expireAccess = true;
+  state.refreshStatus = 401;
+  await page.context().addCookies([{ url: FRONTEND, name: "trainflow_csrf", value: "simulated" }]);
+  await page.goto("/workouts/33333333-3333-4333-8333-333333333333");
+  await expect(page).toHaveURL(/\/login$/);
+  expect(state.refreshes).toBe(1);
+  expect(state.checks).toEqual([undefined, undefined]);
+});
+
+for (const status of [401, 500]) {
+  test(`TF-075 H10 · logout HTTP ${status} no renueva`, async ({ page }) => {
+    const { state, mutation } = await mockAuth(page, userA);
+    state.logoutStatus = status;
+    await page.context().addCookies([{ url: FRONTEND, name: "trainflow_csrf", value: "simulated" }]);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Cerrar sesión", exact: true }).click();
+    await mutation.started.wait;
+    mutation.finish.release();
+    const error = page.locator("#logout-error");
+    await expect(error).toContainText(status === 500 ? "No sabemos si el servidor la cerró" : "Inténtalo de nuevo");
+    expect(state.refreshes).toBe(0);
+    expect(state.mutations).toBe(1);
+  });
+}

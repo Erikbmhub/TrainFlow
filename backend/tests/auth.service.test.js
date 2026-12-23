@@ -62,7 +62,7 @@ function mockLogout(t, { rotations = 0, afterWait, fail } = {}) {
       step("lookup");
       assert.deepEqual(options.where, { token_hash: options.where.token_hash });
       assert.deepEqual(options.attributes, [
-        "id", "family_id", "user_id",
+        "id", "family_id", "user_id", "csrf_bound",
         [literal('"expires_at" > statement_timestamp()'), "logout_eligible"],
       ]);
       if (!row) return null;
@@ -513,16 +513,22 @@ for (const failure of ["family", "generation", "sign", "commit"]) {
   });
 }
 
+const boundCsrf = "csrf-sintetico-de-familia";
+const rotateBound = (token, metadata, expected) => rotateSession(token, metadata, expected, boundCsrf);
+
 // Simulación de consultas, no de la exclusión mutua ni del rollback de PostgreSQL.
 function mockRotation(t, { fail, confirm, afterWait } = {}) {
   const tx = { LOCK: { UPDATE: "UPDATE" } };
   const owner = User.build({ id: randomUUID(), username: "Fit", role: "user", is_active: true });
-  const family = { id: randomUUID(), user_id: owner.id, revoked_at: null };
+  const family = {
+    id: randomUUID(), user_id: owner.id, revoked_at: null,
+    csrf_token_hash: createHash("sha256").update(boundCsrf).digest("hex"),
+  };
   const token = randomUUID();
   const hash = (value) => createHash("sha256").update(value).digest("hex");
   const original = {
     id: randomUUID(), family_id: family.id, user_id: owner.id,
-    token_hash: hash(token), revoked_at: null, expires_at: 101,
+    token_hash: hash(token), revoked_at: null, expires_at: 101, csrf_bound: true,
   };
   const independent = { ...original, id: randomUUID(), family_id: randomUUID(), token_hash: hash(randomUUID()) };
   const rows = [original, independent];
@@ -545,6 +551,7 @@ function mockRotation(t, { fail, confirm, afterWait } = {}) {
     return result;
   });
   t.mock.method(SessionFamily, "create", () => assert.fail("Familia nueva"));
+  t.mock.method(SessionFamily, "update", () => assert.fail("No debe cambiar un vínculo existente"));
   t.mock.method(SessionFamily, "findOne", async (options) => {
     assert.equal(options.transaction, tx);
     assert.equal(options.lock, tx.LOCK.UPDATE);
@@ -608,7 +615,8 @@ const rotationOrder = ["begin", "lookup", "family", "generation", "user", "consu
 test("refresh conserva familia, propietario, hash histórico y firma solo la sucesora", async (t) => {
   const { token, owner, family, original, rows, steps, hash } = mockRotation(t);
   const independent = { ...rows[1] };
-  const result = await rotateSession(token, {}, owner.id);
+  const result = await rotateBound(token, {}, owner.id);
+  assert.equal(result.csrfToken, boundCsrf);
   assert.deepEqual(steps, rotationOrder);
   assert.equal(rows.length, 3);
   assert.deepEqual(rows[1], independent);
@@ -629,8 +637,8 @@ test("tres rotaciones conservan la familia y rechazan cada token consumido", asy
   const { token, family, rows } = mockRotation(t);
   let current = token;
   for (let i = 0; i < 3; i++) {
-    const next = await rotateSession(current);
-    await assert.rejects(rotateSession(current), { code: "INVALID_SESSION" });
+    const next = await rotateBound(current);
+    await assert.rejects(rotateBound(current), { code: "INVALID_SESSION" });
     current = next.refreshToken;
   }
   const generations = rows.filter((row) => row.family_id === family.id);
@@ -652,7 +660,7 @@ for (const [name, change] of [
 ]) {
   test("refresh revalida tras esperar: " + name, async (t) => {
     const { token, steps, rows } = mockRotation(t, { afterWait: change });
-    await assert.rejects(rotateSession(token), { code: "INVALID_SESSION" });
+    await assert.rejects(rotateBound(token), { code: "INVALID_SESSION" });
     assert.equal(rows.length, 2);
     assert.ok(!steps.includes("commit"));
     assert.ok(!steps.includes("insert"));
@@ -667,7 +675,7 @@ for (const name of ["caducada", "inactivo", "identidad distinta", "desconocido",
     if (name === "inactivo") owner.is_active = false;
     const mismatch = name === "identidad distinta";
     const input = name === "ausente" ? undefined : name === "desconocido" ? randomUUID() : token;
-    await assert.rejects(rotateSession(input, {}, mismatch ? randomUUID() : owner.id), {
+    await assert.rejects(rotateBound(input, {}, mismatch ? randomUUID() : owner.id), {
       code: mismatch ? "SESSION_IDENTITY_CHANGED" : "INVALID_SESSION",
     });
     assert.equal(original.revoked_at, null);
@@ -679,7 +687,7 @@ for (const name of ["caducada", "inactivo", "identidad distinta", "desconocido",
 for (const fail of ["consume", "insert", "sign", "commit"]) {
   test("refresh propaga el fallo sin entregar ni reintentar: " + fail, async (t) => {
     const { token, failure, steps } = mockRotation(t, { fail });
-    await assert.rejects(rotateSession(token), (error) => error === failure);
+    await assert.rejects(rotateBound(token), (error) => error === failure);
     assert.deepEqual(steps, rotationOrder.slice(0, rotationOrder.indexOf(fail) + 1));
   });
 }
@@ -692,7 +700,7 @@ test("refresh no entrega credenciales antes de confirmar", async (t) => {
     return pending.promise;
   } });
   let delivered = false;
-  const result = rotateSession(token).then((value) => { delivered = true; return value; });
+  const result = rotateBound(token).then((value) => { delivered = true; return value; });
   await Promise.race([reached.promise, result]);
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(delivered, false);

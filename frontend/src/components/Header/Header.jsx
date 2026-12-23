@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { UserRound, LogOut } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import LoadingIndicator from "../LoadingIndicator";
+import { isAxiosError } from "axios";
+import { SessionLockUnavailableError } from "../../services/session.errors";
 import ThemeToggle from "./ThemeToggle";
 import "./Header.css";
 
@@ -34,11 +36,15 @@ const Header = ({ theme, toggleTheme }) => {
 
     try {
       await logout();
-    } catch {
+    } catch (error) {
       if (!mounted.current) return;
-      setLogoutError(
-        "No se ha podido cerrar la sesión. Inténtalo de nuevo."
-      );
+      if (error instanceof SessionLockUnavailableError) {
+        setLogoutError("No se envió el cierre de sesión: no se pudo coordinar entre pestañas.");
+      } else if (isAxiosError(error) && (!error.response || error.response.status >= 500)) {
+        setLogoutError("No se ha podido cerrar la sesión con confirmación. No sabemos si el servidor la cerró.");
+      } else {
+        setLogoutError("No se ha podido cerrar la sesión. Inténtalo de nuevo.");
+      }
     } finally {
       logoutPending.current = false;
       if (mounted.current) setLoggingOut(false);

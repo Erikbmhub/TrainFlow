@@ -1,7 +1,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import jwt from "jsonwebtoken";
-import { Op } from "sequelize";
+import { Op, col } from "sequelize";
 import { randomUUID } from "node:crypto";
 import { LOCAL_TEST_DATABASE_URL } from "./helpers/test-database-urls.js";
 
@@ -210,7 +210,7 @@ test("requireAuth rechaza una sesión no válida o revocada", async (t) => {
   assert.equal(query.where.user_id, USER_ID);
   assert.equal(query.where.revoked_at, null);
   assert.ok(query.where.expires_at[Op.gt] instanceof Date);
-  assert.deepEqual(query.attributes, ["id"]);
+  assert.deepEqual(query.attributes, ["id", "csrf_bound", [col("family.csrf_token_hash"), "csrfFamilyHash"]]);
   assert.deepEqual(query.include, [{
     association: "family", required: true, attributes: [],
     where: { user_id: USER_ID, revoked_at: null },

@@ -1,4 +1,4 @@
-// Ensayo exclusivo sobre una base TF-023 nueva con las 12 migraciones aplicadas.
+// Ensayo exclusivo sobre una base TF-023 nueva con las 13 migraciones aplicadas.
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
@@ -42,8 +42,8 @@ before(async () => {
   assert.equal(health.body.status, "ok");
   await verifyDisposable(sequelize);
   const meta = await rows('SELECT name FROM "SequelizeMeta" ORDER BY name');
-  assert.equal(meta.length, 12);
-  assert.equal(meta.at(-1).name, "20261218230000-create-session-families.cjs");
+  assert.equal(meta.length, 13);
+  assert.equal(meta.at(-1).name, "20261223120000-bind-family-csrf.cjs");
   assert.deepEqual(await snapshot(), { users: [], session_families: [], user_sessions: [] });
 });
 

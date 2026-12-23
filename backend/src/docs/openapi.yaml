@@ -7,6 +7,9 @@ info:
     del usuario autenticado, también si es administrador. El catálogo es compartido.
     POST, PATCH y DELETE deportivos modifican datos y exigen la cookie trainflow_csrf
     y la cabecera x-csrf-token con el mismo valor no vacío.
+    En el modo web de alfa, las escrituras HTTP bajo /api requieren un Origin
+    HTTPS exactamente igual al origen público configurado; si falta, es null
+    o no coincide, se devuelve 403 antes de ejecutar la operación.
 servers:
 - url: /
   description: Servidor actual (local o producción)
@@ -20,6 +23,8 @@ tags:
     de la suscripción. No hay operación administrativa pública en este grupo.
     Registro y login tienen límites por IP antes de validar el cuerpo, con cabeceras draft-8.
     Refresh y logout comparan cookie y cabecera CSRF no vacías por bytes UTF-8.
+    La vinculación familiar es obligatoria para generaciones emitidas con vínculo.
+    Todas las respuestas bajo /api/auth incluyen Cache-Control no-store.
 - name: Plans
 - name: Workouts
 - name: Workout Exercises
@@ -70,6 +75,7 @@ paths:
           description: Usuario registrado correctamente. Límite de 5 solicitudes por hora.
           headers:
             Set-Cookie: { $ref: '#/components/headers/SessionCookies' }
+            Cache-Control: { $ref: '#/components/headers/AuthNoStore' }
             RateLimit: { $ref: '#/components/headers/RateLimit' }
             RateLimit-Policy: { $ref: '#/components/headers/RatePolicy' }
           content:
@@ -83,6 +89,7 @@ paths:
                 anyOf:
                 - $ref: '#/components/schemas/ValidationError'
                 - $ref: '#/components/schemas/Error'
+        '403': { $ref: '#/components/responses/AlphaOriginFailure' }
         '409':
           description: Correo o nombre de usuario ya registrado.
           content:
@@ -131,6 +138,7 @@ paths:
           description: Acceso correcto. Límite de 10 solicitudes por 15 minutos.
           headers:
             Set-Cookie: { $ref: '#/components/headers/SessionCookies' }
+            Cache-Control: { $ref: '#/components/headers/AuthNoStore' }
             RateLimit: { $ref: '#/components/headers/RateLimit' }
             RateLimit-Policy: { $ref: '#/components/headers/RatePolicy' }
           content:
@@ -146,6 +154,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+        '403': { $ref: '#/components/responses/AlphaOriginFailure' }
         '429': { $ref: '#/components/responses/AuthLimit' }
         '500': { $ref: '#/components/responses/AuthFailure' }
   /api/auth/refresh:
@@ -161,11 +170,14 @@ paths:
         con el reloj de PostgreSQL tras adquirir los bloqueos. Requiere familia no
         revocada, generación no revocada y usuario activo. Si se alcanza la
         comprobación de identidad y x-expected-user-id no coincide, devuelve 409.
+        Una generación vinculada exige el CSRF de su familia. La primera rotación
+        válida de una familia preexistente establece el vínculo dentro de la
+        misma transacción; las rotaciones siguientes conservan el valor CSRF.
         En la misma transacción invalida la generación anterior como rotated y emite
         la sucesora dentro de la misma familia. Solo una renovación simultánea del
         mismo refresh puede prosperar. Al confirmar, las credenciales anteriores
         dejan de servir para acceso o renovación. Solo 200 establece las tres
-        cookies nuevas y devuelve la respuesta de sesión. 401, 403, 409 y 500
+        cookies y devuelve la respuesta de sesión. 401, 403, 409 y 500
         no establecen ni expiran cookies. Ante un fallo previo al commit se revierte
         la transacción; si no se recibe confirmación del commit, 500 no demuestra
         que se haya revertido y el servidor no reintenta automáticamente.
@@ -180,6 +192,7 @@ paths:
           description: Sesión renovada.
           headers:
             Set-Cookie: { $ref: '#/components/headers/SessionCookies' }
+            Cache-Control: { $ref: '#/components/headers/AuthNoStore' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SessionResponse' }
@@ -205,7 +218,11 @@ paths:
         revocada con motivo rotated es elegible si aún no había caducado al
         realizar esa lectura; caducar durante la espera no cambia esa decisión.
         Una generación rotated es elegible solo para cerrar su propia familia,
-        nunca para autenticar ni renovar. Con referencia elegible, se revocan
+        nunca para autenticar ni renovar. Una referencia reconocida vinculada exige
+        el CSRF familiar, incluso cuando caducó y solo permite el cierre local.
+        Una referencia histórica rotada sin vínculo conserva
+        exclusivamente la excepción transitoria de logout D5.
+        Con referencia elegible, se revocan
         atómicamente la familia y su generación no revocada, incluida la sucesora
         que pueda haber emitido un refresh concurrente, aunque ya haya caducado.
         El cierre es idempotente y no afecta a otras familias del mismo usuario.
@@ -228,6 +245,7 @@ paths:
             falta, no se reconoce o no es elegible, 204 no acredita una revocación
             persistente. Siempre expira las tres cookies.
           headers:
+            Cache-Control: { $ref: '#/components/headers/AuthNoStore' }
             Set-Cookie:
               description: Tres cabeceras que expiran las cookies de sesión con Path=/.
               schema: { type: string }
@@ -1513,6 +1531,8 @@ components:
       name: trainflow_access
       description: JWT HttpOnly de 15 minutos vinculado a user_sessions.
   headers:
+    AuthNoStore:
+      schema: { type: string, enum: [no-store] }
     SessionCookies:
       description: >-
         Tres cabeceras Set-Cookie con Path=/, SameSite=Lax y Secure solo en producción.
@@ -1627,7 +1647,14 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
     CsrfFailure:
-      description: Cookie o cabecera CSRF ausente, vacía o distinta.
+      description: Cookie o cabecera CSRF ausente, vacía o distinta, vínculo familiar no válido, u Origin rechazado en modo alfa.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    AlphaOriginFailure:
+      description: Origin ausente, null o distinto del HTTPS configurado en el modo alfa.
+      headers:
+        Cache-Control: { $ref: '#/components/headers/AuthNoStore' }
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
