@@ -1,6 +1,7 @@
 import * as authService from "../services/auth.service.js";
 import { CSRF_COOKIE_NAME } from "../middlewares/csrf.middleware.js";
 import { alphaWeb } from "../config/alpha-web.ts";
+import { resolveAuthClientIp } from "../middlewares/auth-client-ip.middleware.js";
 
 // Opciones comunes de seguridad de las cookies.
 const baseCookieOptions = () => ({
@@ -61,7 +62,7 @@ const clearSessionCookies = (res) => {
 // Recuperamos los metadatos de la petición.
 const metadata = (req) => ({
   userAgent: req.get("user-agent"),
-  ipAddress: req.ip,
+  ipAddress: req.authClientIp ?? resolveAuthClientIp(req),
 });
 
 // Registramos un nuevo usuario.

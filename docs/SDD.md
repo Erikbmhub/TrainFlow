@@ -474,7 +474,7 @@ La lista registra trabajo pendiente de especificación y autorización. No fija 
 
 ## 14. Punto de continuidad (actualizar por hito)
 
-**Estado vigente.** TF-075 en `feature/TF-075-auditoria-autenticacion`, sin integrar. Hitos I–IV cerrados técnicamente y transición CSRF familiar aprobada. [Validación definitiva local](#tf-075--validación-definitiva-local): cierre técnico local aceptado por Erik. H4 y el corte de despliegue siguen pendientes. TF-076 no iniciada.
+**Estado vigente.** TF-075 integrada y desplegada según la [validación real comunicada por Erik](#tf-075--validación-real-del-despliegue). Cierre técnico local aceptado (685/685), sin cierre definitivo: H4 y retirada de la compatibilidad histórica pendientes. TF-076 no iniciada.
 
 **Continuidad funcional · 19/12/2026.** Preservar las funcionalidades existentes y su comportamiento validado. Toda evolución debe ser compatible y progresiva, con pruebas de regresión. No modificar funcionalidades que funcionan correctamente sin una necesidad técnica justificada. Priorizar el alcance de la primera versión alfa de Evorix.
 
@@ -1615,4 +1615,22 @@ Erik aceptó la implementación parcial (122/122) y autorizó la transición adi
 
 **H1–H10.** H1: revocación familiar y concurrencia acreditadas; H2: coordinación real revalidada; H3: modo alfa HTTPS y cookies acreditados en laboratorio con migración 12, no en el ingress real ni combinados con migración 13; H4: pendiente, `trust proxy=false`, sin certificar IP ni cuotas por visitante; H5: Origin estricto acreditado en alfa local y vínculo CSRF acreditado con migración 13; H6: emisión y login transaccional acreditados; H7: proyección explícita y `no-store` acreditados; H8: ciclo delimitado, sin cambios de caducidad absoluta ni retención; H9: degradación y segundo 401 cubiertos con respuestas controladas y regresión real del flujo; H10: clientes separados, sin renovación recursiva observada. La matriz previa no certifica el estado final en Firefox, WebKit, Safari comercial, iOS ni PWA instalada.
 
-**Antes del despliegue:** verificar H4 en el perímetro real; autorizar y aplicar la migración real; impedir escrituras de versiones antiguas durante el corte; retirar la compatibilidad histórica en un cambio posterior aprobado, tras verificar expiraciones y drenar los logout D5 elegibles en curso. Erik acepta el cierre técnico local de TF-075 (685/685), no la integración ni el despliegue. TF-076 no iniciada.
+**Requisitos registrados antes del despliegue:** verificar H4 en el perímetro real; autorizar y aplicar la migración real; impedir escrituras de versiones antiguas durante el corte; retirar la compatibilidad histórica en un cambio posterior aprobado, tras verificar expiraciones y drenar los logout D5 elegibles en curso. Erik acepta el cierre técnico local de TF-075 (685/685), no la integración ni el despliegue. TF-076 no iniciada.
+
+### TF-075 · Validación real del despliegue
+
+Evidencia comunicada por Erik, sin repetir comprobaciones: `main` y `develop` sincronizadas en `ed0aa79`; Neon con 13/13 migraciones en ambos entornos. En producción quedaron 908 ejercicios y se eliminaron los datos deportivos de prueba.
+
+Render: origen HTTPS único, health 200 y uso móvil correcto. Renovación 401 → refresh 200 → me 200; escritura sin cabecera CSRF rechazada con 403; creación de sesiones deportivas y series con 201. Persistencia tras logout/login y logout entre pestañas correctos.
+
+**H4 abierto.** Cuota compartida entre IP distintas (9 → 8 → 7) y `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR`. Consulta enviada a soporte de Render, respuesta pendiente. `trust proxy=false`; no se da por verificada la frontera de confianza ni la separación de cuotas.
+
+**Sin cierre definitivo.** Mantener los demás pendientes de seguridad y compatibilidad. La retirada histórica exige comprobar expiraciones con el reloj de PostgreSQL, drenar operaciones D5 elegibles y aprobar un cambio separado. La evidencia aportada no acredita por sí sola el drenaje de versiones antiguas durante el corte ni amplía la matriz de navegadores. TF-076 no iniciada.
+
+### TF-075 · H4: cuotas en Render
+
+Render confirmó Cloudflare y el uso de `CF-Connecting-IP`; no publica rangos de proxies confiables. Erik comunicó health 200 normal y 403 con esa cabecera aportada por el cliente. No se generaliza esa prueba a otras entradas públicas.
+
+Corrección local: `AUTH_RENDER_CLIENT_IP=true` requiere `RENDER=true`; por defecto se conserva `req.ip`. Con el modo activo se exige exactamente una cabecera válida en login/registro, se responde 400 si falta o no es válida y se ignoran `X-Forwarded-*`; `trust proxy=false` no cambia. IP canónica para metadatos y claves IPv4; clave IPv6 /56 mediante `keyGenerator` en express-rate-limit 7.5.1, que no exporta `ipKeyGenerator`. Refresh puede persistir IP nula (columna nullable); CSRF y logout intactos. Límites por IP sin cambios (10/15 min y 5/60 min), memoria por proceso y reinicio de cuotas al reiniciar el servicio.
+
+Validación local: 119/119 pruebas focalizadas (H4, rutas y servicio de autenticación, alfa y OpenAPI), typecheck y diff correctos. Pendiente: verificar todas las entradas públicas antes de activar, acreditar cuotas independientes en Render y mantener abierta la retirada de compatibilidad histórica. Sin dependencias nuevas, migraciones ni despliegue.
