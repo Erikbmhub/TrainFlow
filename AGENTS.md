@@ -476,3 +476,14 @@ separacion de datos y dominio, y pruebas de regresion.
 - Las preferencias personales no constituyen prioridades universales.
 - Sin activaciones operativas ni reinterpretacion de historicos V1.
 - Siguiente bloque: cobertura regional y prioridades contextuales.
+
+### C3.10.2 — Cobertura regional deportiva V2
+
+- 13 regiones principales y abductores como region complementaria.
+- Diferenciacion de los tres haces del deltoides.
+- Separacion de estimulos directos, secundarios y funcionales.
+- Fuerza: 8/13 regiones con propuestas.
+- Hipertrofia y cuerpo griego: 13/13 regiones con propuestas.
+- 583/583 pruebas ordinarias; RG-01 a RG-10 correctas.
+- Sin acreditacion de frecuencia ni cobertura deportiva operativa.
+- Siguiente bloque: enfasis regional personalizable.

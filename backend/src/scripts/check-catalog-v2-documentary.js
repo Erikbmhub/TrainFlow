@@ -1,3 +1,4 @@
+import { auditRegionalCandidates } from "../services/sport-regional-review.domain.ts";
 import { buildObjectivePolicyReview } from "../services/sport-objective-policy-review.domain.ts";
 import { objectiveReviewLinks } from "../data/catalog-v2/objective-review-links.ts";
 import { buildDocumentaryConfigurationRegistry } from "../services/catalog-v2-configurations.domain.ts";
@@ -256,7 +257,19 @@ for (const objective of [
       }
     }
 
+    const regional = auditRegionalCandidates(review);
+
+    assert.equal(regional.sportingCoverageAccredited, false);
+    assert.equal(regional.operationallyAuthorized, false);
+
+    if (objective === "hypertrophy" ||
+        objective === "cuerpo_griego") {
+      assert.deepEqual(regional.missingRegions, []);
+    }
+
     reviews.push({
+      regionalProposals: 13 - regional.missingRegions.length,
+      regionalMissing: regional.missingRegions.join(", ") || "Ninguna documental",
       objective,
       level,
       required: review.needs.filter(

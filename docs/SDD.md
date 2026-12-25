@@ -1965,3 +1965,35 @@ sin trasladar automaticamente cargas entre implementos.
 Sin cobertura deportiva completa acreditada.
 Sin prioridades aprobadas ni autorizacion operativa.
 Sin cambios en V1, API, frontend o base de datos.
+
+## C3.10.2 — Auditoria regional deportiva
+
+Fecha: 25/12/2026.
+
+Se incorpora una auditoria documental por regiones
+musculares y configuraciones de identidad exacta.
+
+### Arquitectura
+
+- regional-review-definitions.ts: datos regionales.
+- sport-regional-review.domain.ts: reglas de auditoria.
+- sport-regional-review.domain.test.js: pruebas.
+- check-catalog-v2-documentary.js: comprobacion real.
+
+### Validacion
+
+- 908 identidades preservadas.
+- 24 configuraciones candidatas y 21 vinculadas.
+- Fuerza: 8 de 13 regiones.
+- Hipertrofia y cuerpo griego: 13 de 13 regiones.
+- 583/583 pruebas ordinarias.
+- RG-01 a RG-10: 10/10.
+- Typecheck correcto.
+
+### Limites
+
+La presencia de candidatos no acredita volumen,
+frecuencia, recuperacion ni factibilidad deportiva.
+No se contabilizan automaticamente estimulos secundarios.
+Sin autorizacion operativa ni cambios en V1,
+API, frontend o base de datos.
