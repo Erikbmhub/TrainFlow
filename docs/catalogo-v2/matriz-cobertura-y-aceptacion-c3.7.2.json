@@ -1,0 +1,664 @@
+{
+  "bloque": "C3.7.2",
+  "estado": "Elegibilidad pura validada localmente; cobertura, política deportiva e integración pendientes.",
+  "referencia": {
+    "base": "073ed463c6d7449194dfd9823cd73f2c30b7d014",
+    "lote": "C3.4-7",
+    "sha256_fuentes": {
+      "design-c3.6.1/catalog-v2-prescription-design-c3.6.1.json": "31b007e654f1191026dd090b5da4bb1080367afd0e106d950e3b2c86b1462c33",
+      "design-c3.6.1/catalog-v2-reference-candidates-c3.6.1.json": "5fb9783b0a508a747074775277f49e07968db83bc1bfebdb94dcf0999b39144c",
+      "review-c3.6.2/catalog-v2-core-reference-review-c3.6.2.json": "b9d7b93eac8096770310720a1d79650b2377285bf9afed8e92b9f2117f1bb8c6",
+      "design-c3.6.3/catalog-v2-core-consolidation-c3.6.3.json": "574ae0cfcd89f99448276d6ed860d1a7135af7d6201f8bea62656d03da8302aa",
+      "design-c3.6.3/cuerpo-griego-c3.6.3.md": "cff4a02d4c6ca591d1d84eb0748e634c59ff3bbdf6675a40e2a2b91fca216faa",
+      "review-c3.5.3/catalog-v2-preventive-exclusions-c3.5.3.json": "f22a2be60474fa2200893f9a895121048c4db27cd73e0d4e6f061d5c18a03284",
+      "catalog-v2-inventory.json": "0b6bacdae36ee017ee42278dcba68ce6d6ab3c24c792988430dd8d03254ab503",
+      "catalog-v2-profiles-draft.json": "48e23de282b5a861fb91106d80b380673aa5885b774d7d79c003edb2c4df3402",
+      "backend/src/data/catalog/exercises.json": "5ac6bfcae5ba7fa77ef0fba79498f25bdba52877656a7686831ec49b599e9f6f",
+      "backend/src/data/raw/kinetic-es.json": "16812b70f5444ca6dfba65939c936959662c23340bd83b2f96360344178a1078",
+      "backend/src/validators/plan.validator.js": "7aca1722bc2f4a63fd2e54190fa70daffbb2f111f1a18a617fac307dea720b7c",
+      "backend/src/types/sport.types.ts": "670a417bcc05b8e992d067051189e1994caafb3cd00f8893ac548e6a20a4b4dd",
+      "backend/src/docs/openapi.yaml": "344f3c34c137365effa3f3a3ad42e7f40c5044b481db94fa93b87248aabf0d51",
+      "frontend/src/components/Main/Home/PlanForm/PlanForm.jsx": "31002550f3a29e1b2cbbba6b08985d2d72e02b29812b38bb381c89e1e8ae9519",
+      "frontend/src/components/Main/Workout/ExerciseCard/SetForm/SetFormMetrics.ts": "9720dc385e47c186d556fd1004bc6608317bb78f51c7c8df5c02c182d16ce1d2",
+      "backend/src/services/workout-metrics.domain.ts": "1098054d07044eb27a576848dc03b93d880fcfad8be4bc546e339e55c1c00fb8",
+      "docs/TRAINING_ENGINE.md": "197729126d01de719b67037d9b17cb557aeed81cd683a9042a7b498323568823"
+    },
+    "especificacion": {
+      "archivo": "contrato-elegibilidad-c3.7.2.md",
+      "normalizacion_sha256": "UTF-8 con saltos LF",
+      "sha256": "af2e50b58e5f86ad7b2914138c8771eaa51d80b1c9d549bbccd42bc631bc59c8"
+    },
+    "origen_externo": {
+      "directorio": "Evorix-catalogo-v2-revision/design-c3.7.1",
+      "contrato": {
+        "archivo": "contrato-elegibilidad-c3.7.1.md",
+        "sha256": "3fbdeac4b8e7ce05ebf076c70a8a4d35199a5b0dd3169a6fcd05a9bdc2f3ed4d"
+      },
+      "matriz": {
+        "archivo": "matriz-cobertura-y-aceptacion-c3.7.1.json",
+        "sha256": "501f5276a684bf241132e8c7a2bc2e26d3979d6dd7ee5f7feab3121b9a5a445a"
+      }
+    }
+  },
+  "verificado": {
+    "catalogo": 908,
+    "automaticos_v1": 137,
+    "exclusiones": 39,
+    "activaciones_v2": 0,
+    "nucleo": {
+      "condicionadas": 11,
+      "pendientes": 5
+    },
+    "complementos": {
+      "prioritaria_condicionada": 5,
+      "opcional_por_necesidad": 6,
+      "diferida": 1
+    },
+    "politica_cuerpo_griego": "requisito operativo aprobado, sin implementar"
+  },
+  "parametros": {
+    "v1_vigente": {
+      "sin_nivel_dias": [
+        3,
+        4
+      ],
+      "inicial_intermedio_dias": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "experto_dias": [
+        4,
+        5,
+        6
+      ],
+      "duracion_minutos": [
+        60,
+        90
+      ]
+    },
+    "v2": "V1 permanece intacto en C3.7.2. V2 puede evolucionarlo o reemplazarlo en un bloque futuro aprobado; los parámetros V1 no certifican escenarios V2. Publicar solo escenarios aprobados y factibles.",
+    "frecuencia": "Distribuir por objetivo, complementariedad y recuperación. Para Cuerpo griego, conservar al menos dos estímulos musculares semanales cuando sea viable, con énfasis individualizado y progresión. No imponer impacto diario ni establecer dosis en este bloque."
+  },
+  "necesidades": {
+    "EMPUJE": "Empuje de torso elegible en el contexto. Una dirección aprobada puede satisfacer este mínimo; las direcciones específicas no se sustituyen entre sí.",
+    "TRACCION": "Tracción de torso; acreditar acción de tirar en el contexto sin usar un empuje como compensación.",
+    "RODILLA": "Patrón dominante de rodilla para trabajo global de piernas. No contar extensión aislada como cobertura global.",
+    "BISAGRA": "Bisagra de cadera evaluada con criterio de control y progresión. Puente, curl y press de piernas no cubren esa necesidad.",
+    "POSTERIOR": "Estímulo posterior acreditado y explicable, de extensión de cadera o trabajo posterior adicional ya aprobado para la necesidad. No se convierte en bisagra cuando la bisagra es obligatoria.",
+    "AEROBICO": "Modalidad cíclica reproducible para el objetivo pedido, con entorno, medición y límites de recuperación. Si el objetivo exige correr, la bicicleta no satisface el requisito.",
+    "UNILATERAL": "Trabajo unilateral controlado de tren inferior; carga añadida solo si el objetivo/contexto la requiere y se acredita.",
+    "TRONCO": "Control directo del tronco, explicitando demanda frontal o antirrotación según necesidad; no se exige realizar ambas siempre.",
+    "HOMBRO_COMPLEMENTO": "Énfasis lateral o posterior solo cuando falta estímulo demostrado y no se compromete recuperación.",
+    "BRAZOS_COMPLEMENTO": "Énfasis de flexores o extensores de codo si los compuestos no cubren el objetivo y existe capacidad de recuperación.",
+    "PIERNA_COMPLEMENTO": "Flexión/extensión de rodilla, flexión plantar o abducción según necesidad, sin sustituir tareas globales.",
+    "GUIADO": "Empuje o tracción en una máquina concreta si la configuración necesaria limita la opción libre; no afirmar equivalencia.",
+    "SUSPENSION": "Tracción en suspensión solo si el objetivo solicita esa capacidad; un jalón no la acredita.",
+    "CARRERA_EXTERIOR": "Carrera exterior reproducible solo cuando se solicita ese entorno; cinta no la completa.",
+    "CARRERA": "Carrera verificable en el entorno acordado; no sustituir por bicicleta ni confundir cinta y exterior.",
+    "POTENCIA": "Necesidad de potencia con demanda y exposición compatibles, sin imponer impacto.",
+    "EXPLOSIVIDAD": "Necesidad explosiva con capacidad y configuración acreditadas; no se deduce de potencia nominal, experiencia ni impacto.",
+    "REACTIVIDAD": "Necesidad reactiva acreditada en la configuración; no deducirla de trabajo aeróbico ni exigir impacto diario."
+  },
+  "matriz": [
+    {
+      "objetivo": "fuerza",
+      "nivel": "inicial",
+      "obligatorias": [
+        "EMPUJE",
+        "TRACCION",
+        "RODILLA",
+        "BISAGRA"
+      ],
+      "complementarias": [
+        "TRONCO",
+        "PIERNA_COMPLEMENTO"
+      ],
+      "contextuales": [
+        "GUIADO",
+        "SUSPENSION",
+        "UNILATERAL"
+      ],
+      "intencion": "Progresar en tareas de fuerza comparables; añadir un complemento por limitación real, no por variedad.",
+      "limite": "Solo configuraciones de demanda técnica controlable según evidencia; preparar gesto, no introducir pliometría, reactividad o alta exigencia por defecto. Si falta una necesidad obligatoria en este nivel, no elevar dificultad para cubrirla.",
+      "alcance": "Especificación pendiente de validación operativa. Una necesidad contextual se exige solo para el alcance prometido y conserva sus propias puertas de elegibilidad.",
+      "comprobacion_estructural": "Acreditar cada necesidad con referencias elegibles; documentar cada aporte si una referencia cubre varias necesidades, sin contar dos veces la misma exposición.",
+      "comprobacion_factibilidad": "Verificar coexistencia de necesidades y controles de planificación en el ciclo con tiempo, calendario, restricciones y recuperación; no imponer el mínimo en cada sesión."
+    },
+    {
+      "objetivo": "fuerza",
+      "nivel": "intermedio",
+      "obligatorias": [
+        "EMPUJE",
+        "TRACCION",
+        "RODILLA",
+        "BISAGRA"
+      ],
+      "complementarias": [
+        "TRONCO",
+        "PIERNA_COMPLEMENTO"
+      ],
+      "contextuales": [
+        "GUIADO",
+        "SUSPENSION",
+        "UNILATERAL"
+      ],
+      "intencion": "Progresar en tareas de fuerza comparables; añadir un complemento por limitación real, no por variedad.",
+      "limite": "Mantener el mínimo del objetivo y ampliar variantes únicamente si se acreditan técnica, medición y recuperación. Sin ascenso automático de impacto o complejidad.",
+      "alcance": "Especificación pendiente de validación operativa. Una necesidad contextual se exige solo para el alcance prometido y conserva sus propias puertas de elegibilidad.",
+      "comprobacion_estructural": "Acreditar cada necesidad con referencias elegibles; documentar cada aporte si una referencia cubre varias necesidades, sin contar dos veces la misma exposición.",
+      "comprobacion_factibilidad": "Verificar coexistencia de necesidades y controles de planificación en el ciclo con tiempo, calendario, restricciones y recuperación; no imponer el mínimo en cada sesión."
+    },
+    {
+      "objetivo": "fuerza",
+      "nivel": "experto",
+      "obligatorias": [
+        "EMPUJE",
+        "TRACCION",
+        "RODILLA",
+        "BISAGRA"
+      ],
+      "complementarias": [
+        "TRONCO",
+        "PIERNA_COMPLEMENTO"
+      ],
+      "contextuales": [
+        "GUIADO",
+        "SUSPENSION",
+        "UNILATERAL"
+      ],
+      "intencion": "Progresar en tareas de fuerza comparables; añadir un complemento por limitación real, no por variedad.",
+      "limite": "Mayor especificidad solo si la necesidad y la competencia observada lo justifican; se mantiene el mismo mínimo, sin volver obligatorio un especialista ni saltarse una restricción.",
+      "alcance": "Especificación pendiente de validación operativa. Una necesidad contextual se exige solo para el alcance prometido y conserva sus propias puertas de elegibilidad.",
+      "comprobacion_estructural": "Acreditar cada necesidad con referencias elegibles; documentar cada aporte si una referencia cubre varias necesidades, sin contar dos veces la misma exposición.",
+      "comprobacion_factibilidad": "Verificar coexistencia de necesidades y controles de planificación en el ciclo con tiempo, calendario, restricciones y recuperación; no imponer el mínimo en cada sesión."
+    },
+    {
+      "objetivo": "hipertrofia",
+      "nivel": "inicial",
+      "obligatorias": [
+        "EMPUJE",
+        "TRACCION",
+        "RODILLA",
+        "POSTERIOR"
+      ],
+      "complementarias": [
+        "HOMBRO_COMPLEMENTO",
+        "BRAZOS_COMPLEMENTO",
+        "PIERNA_COMPLEMENTO",
+        "TRONCO"
+      ],
+      "contextuales": [
+        "BISAGRA",
+        "UNILATERAL",
+        "GUIADO"
+      ],
+      "intencion": "Dar estímulo muscular acorde al objetivo. Un complemento pasa a necesidad efectiva si se promete explícitamente ese énfasis y el núcleo no lo cubre.",
+      "limite": "Solo configuraciones de demanda técnica controlable según evidencia; preparar gesto, no introducir pliometría, reactividad o alta exigencia por defecto. Si falta una necesidad obligatoria en este nivel, no elevar dificultad para cubrirla.",
+      "alcance": "Especificación pendiente de validación operativa. Una necesidad contextual se exige solo para el alcance prometido y conserva sus propias puertas de elegibilidad.",
+      "comprobacion_estructural": "Acreditar cada necesidad con referencias elegibles; documentar cada aporte si una referencia cubre varias necesidades, sin contar dos veces la misma exposición.",
+      "comprobacion_factibilidad": "Verificar coexistencia de necesidades y controles de planificación en el ciclo con tiempo, calendario, restricciones y recuperación; no imponer el mínimo en cada sesión."
+    },
+    {
+      "objetivo": "hipertrofia",
+      "nivel": "intermedio",
+      "obligatorias": [
+        "EMPUJE",
+        "TRACCION",
+        "RODILLA",
+        "POSTERIOR"
+      ],
+      "complementarias": [
+        "HOMBRO_COMPLEMENTO",
+        "BRAZOS_COMPLEMENTO",
+        "PIERNA_COMPLEMENTO",
+        "TRONCO"
+      ],
+      "contextuales": [
+        "BISAGRA",
+        "UNILATERAL",
+        "GUIADO"
+      ],
+      "intencion": "Dar estímulo muscular acorde al objetivo. Un complemento pasa a necesidad efectiva si se promete explícitamente ese énfasis y el núcleo no lo cubre.",
+      "limite": "Mantener el mínimo del objetivo y ampliar variantes únicamente si se acreditan técnica, medición y recuperación. Sin ascenso automático de impacto o complejidad.",
+      "alcance": "Especificación pendiente de validación operativa. Una necesidad contextual se exige solo para el alcance prometido y conserva sus propias puertas de elegibilidad.",
+      "comprobacion_estructural": "Acreditar cada necesidad con referencias elegibles; documentar cada aporte si una referencia cubre varias necesidades, sin contar dos veces la misma exposición.",
+      "comprobacion_factibilidad": "Verificar coexistencia de necesidades y controles de planificación en el ciclo con tiempo, calendario, restricciones y recuperación; no imponer el mínimo en cada sesión."
+    },
+    {
+      "objetivo": "hipertrofia",
+      "nivel": "experto",
+      "obligatorias": [
+        "EMPUJE",
+        "TRACCION",
+        "RODILLA",
+        "POSTERIOR"
+      ],
+      "complementarias": [
+        "HOMBRO_COMPLEMENTO",
+        "BRAZOS_COMPLEMENTO",
+        "PIERNA_COMPLEMENTO",
+        "TRONCO"
+      ],
+      "contextuales": [
+        "BISAGRA",
+        "UNILATERAL",
+        "GUIADO"
+      ],
+      "intencion": "Dar estímulo muscular acorde al objetivo. Un complemento pasa a necesidad efectiva si se promete explícitamente ese énfasis y el núcleo no lo cubre.",
+      "limite": "Mayor especificidad solo si la necesidad y la competencia observada lo justifican; se mantiene el mismo mínimo, sin volver obligatorio un especialista ni saltarse una restricción.",
+      "alcance": "Especificación pendiente de validación operativa. Una necesidad contextual se exige solo para el alcance prometido y conserva sus propias puertas de elegibilidad.",
+      "comprobacion_estructural": "Acreditar cada necesidad con referencias elegibles; documentar cada aporte si una referencia cubre varias necesidades, sin contar dos veces la misma exposición.",
+      "comprobacion_factibilidad": "Verificar coexistencia de necesidades y controles de planificación en el ciclo con tiempo, calendario, restricciones y recuperación; no imponer el mínimo en cada sesión."
+    },
+    {
+      "objetivo": "hibrido",
+      "nivel": "inicial",
+      "obligatorias": [
+        "EMPUJE",
+        "TRACCION",
+        "RODILLA",
+        "BISAGRA",
+        "CARRERA",
+        "POTENCIA",
+        "EXPLOSIVIDAD",
+        "REACTIVIDAD"
+      ],
+      "complementarias": [
+        "TRONCO",
+        "PIERNA_COMPLEMENTO"
+      ],
+      "contextuales": [
+        "CARRERA_EXTERIOR",
+        "UNILATERAL"
+      ],
+      "intencion": "Combinar fuerza, carrera, potencia, explosividad y reactividad a escala del ciclo. Sin impacto diario. Si falta un componente, no presentar una modalidad parcial como híbrido completo.",
+      "limite": "Solo configuraciones de demanda técnica controlable según evidencia; preparar gesto, no introducir pliometría, reactividad o alta exigencia por defecto. Si falta una necesidad obligatoria en este nivel, no elevar dificultad para cubrirla. La reactividad exigida por el objetivo no permite saltarse las puertas de elegibilidad ni obliga a introducir saltos por defecto.",
+      "alcance": "Especificación pendiente de validación operativa. Una necesidad contextual se exige solo para el alcance prometido y conserva sus propias puertas de elegibilidad.",
+      "comprobacion_estructural": "Acreditar cada necesidad con referencias elegibles; documentar cada aporte si una referencia cubre varias necesidades, sin contar dos veces la misma exposición.",
+      "comprobacion_factibilidad": "Verificar coexistencia de necesidades y controles de planificación en el ciclo con tiempo, calendario, restricciones y recuperación; no imponer el mínimo en cada sesión."
+    },
+    {
+      "objetivo": "hibrido",
+      "nivel": "intermedio",
+      "obligatorias": [
+        "EMPUJE",
+        "TRACCION",
+        "RODILLA",
+        "BISAGRA",
+        "CARRERA",
+        "POTENCIA",
+        "EXPLOSIVIDAD",
+        "REACTIVIDAD"
+      ],
+      "complementarias": [
+        "TRONCO",
+        "PIERNA_COMPLEMENTO"
+      ],
+      "contextuales": [
+        "CARRERA_EXTERIOR",
+        "UNILATERAL"
+      ],
+      "intencion": "Combinar fuerza, carrera, potencia, explosividad y reactividad a escala del ciclo. Sin impacto diario. Si falta un componente, no presentar una modalidad parcial como híbrido completo.",
+      "limite": "Mantener el mínimo del objetivo y ampliar variantes únicamente si se acreditan técnica, medición y recuperación. Sin ascenso automático de impacto o complejidad. La reactividad exigida por el objetivo no permite saltarse las puertas de elegibilidad ni obliga a introducir saltos por defecto.",
+      "alcance": "Especificación pendiente de validación operativa. Una necesidad contextual se exige solo para el alcance prometido y conserva sus propias puertas de elegibilidad.",
+      "comprobacion_estructural": "Acreditar cada necesidad con referencias elegibles; documentar cada aporte si una referencia cubre varias necesidades, sin contar dos veces la misma exposición.",
+      "comprobacion_factibilidad": "Verificar coexistencia de necesidades y controles de planificación en el ciclo con tiempo, calendario, restricciones y recuperación; no imponer el mínimo en cada sesión."
+    },
+    {
+      "objetivo": "hibrido",
+      "nivel": "experto",
+      "obligatorias": [
+        "EMPUJE",
+        "TRACCION",
+        "RODILLA",
+        "BISAGRA",
+        "CARRERA",
+        "POTENCIA",
+        "EXPLOSIVIDAD",
+        "REACTIVIDAD"
+      ],
+      "complementarias": [
+        "TRONCO",
+        "PIERNA_COMPLEMENTO"
+      ],
+      "contextuales": [
+        "CARRERA_EXTERIOR",
+        "UNILATERAL"
+      ],
+      "intencion": "Combinar fuerza, carrera, potencia, explosividad y reactividad a escala del ciclo. Sin impacto diario. Si falta un componente, no presentar una modalidad parcial como híbrido completo.",
+      "limite": "Mayor especificidad solo si la necesidad y la competencia observada lo justifican; se mantiene el mismo mínimo, sin volver obligatorio un especialista ni saltarse una restricción. La reactividad exigida por el objetivo no permite saltarse las puertas de elegibilidad ni obliga a introducir saltos por defecto.",
+      "alcance": "Especificación pendiente de validación operativa. Una necesidad contextual se exige solo para el alcance prometido y conserva sus propias puertas de elegibilidad.",
+      "comprobacion_estructural": "Acreditar cada necesidad con referencias elegibles; documentar cada aporte si una referencia cubre varias necesidades, sin contar dos veces la misma exposición.",
+      "comprobacion_factibilidad": "Verificar coexistencia de necesidades y controles de planificación en el ciclo con tiempo, calendario, restricciones y recuperación; no imponer el mínimo en cada sesión."
+    },
+    {
+      "objetivo": "cuerpo_griego",
+      "nivel": "inicial",
+      "obligatorias": [
+        "EMPUJE",
+        "TRACCION",
+        "RODILLA",
+        "POSTERIOR",
+        "TRONCO"
+      ],
+      "complementarias": [
+        "HOMBRO_COMPLEMENTO",
+        "BRAZOS_COMPLEMENTO",
+        "PIERNA_COMPLEMENTO"
+      ],
+      "contextuales": [
+        "BISAGRA",
+        "UNILATERAL",
+        "AEROBICO",
+        "CARRERA_EXTERIOR",
+        "GUIADO"
+      ],
+      "intencion": "Diferenciar distribución de fuerza, hipertrofia, equilibrio muscular y trabajo funcional. Preservar el mínimo de dos estímulos musculares semanales cuando sea viable, énfasis individualizado, complementariedad y progresión.",
+      "limite": "Solo configuraciones de demanda técnica controlable según evidencia; preparar gesto, no introducir pliometría, reactividad o alta exigencia por defecto. Si falta una necesidad obligatoria en este nivel, no elevar dificultad para cubrirla.",
+      "alcance": "Especificación pendiente de validación operativa. Una necesidad contextual se exige solo para el alcance prometido y conserva sus propias puertas de elegibilidad.",
+      "comprobacion_estructural": "Acreditar cada necesidad con referencias elegibles; documentar cada aporte si una referencia cubre varias necesidades, sin contar dos veces la misma exposición.",
+      "comprobacion_factibilidad": "Verificar coexistencia de necesidades y controles de planificación en el ciclo con tiempo, calendario, restricciones y recuperación; no imponer el mínimo en cada sesión.",
+      "comprobaciones_planificacion": [
+        "AUDITORIA_EQUILIBRIO"
+      ]
+    },
+    {
+      "objetivo": "cuerpo_griego",
+      "nivel": "intermedio",
+      "obligatorias": [
+        "EMPUJE",
+        "TRACCION",
+        "RODILLA",
+        "POSTERIOR",
+        "TRONCO"
+      ],
+      "complementarias": [
+        "HOMBRO_COMPLEMENTO",
+        "BRAZOS_COMPLEMENTO",
+        "PIERNA_COMPLEMENTO"
+      ],
+      "contextuales": [
+        "BISAGRA",
+        "UNILATERAL",
+        "AEROBICO",
+        "CARRERA_EXTERIOR",
+        "GUIADO"
+      ],
+      "intencion": "Diferenciar distribución de fuerza, hipertrofia, equilibrio muscular y trabajo funcional. Preservar el mínimo de dos estímulos musculares semanales cuando sea viable, énfasis individualizado, complementariedad y progresión.",
+      "limite": "Mantener el mínimo del objetivo y ampliar variantes únicamente si se acreditan técnica, medición y recuperación. Sin ascenso automático de impacto o complejidad.",
+      "alcance": "Especificación pendiente de validación operativa. Una necesidad contextual se exige solo para el alcance prometido y conserva sus propias puertas de elegibilidad.",
+      "comprobacion_estructural": "Acreditar cada necesidad con referencias elegibles; documentar cada aporte si una referencia cubre varias necesidades, sin contar dos veces la misma exposición.",
+      "comprobacion_factibilidad": "Verificar coexistencia de necesidades y controles de planificación en el ciclo con tiempo, calendario, restricciones y recuperación; no imponer el mínimo en cada sesión.",
+      "comprobaciones_planificacion": [
+        "AUDITORIA_EQUILIBRIO"
+      ]
+    },
+    {
+      "objetivo": "cuerpo_griego",
+      "nivel": "experto",
+      "obligatorias": [
+        "EMPUJE",
+        "TRACCION",
+        "RODILLA",
+        "POSTERIOR",
+        "TRONCO"
+      ],
+      "complementarias": [
+        "HOMBRO_COMPLEMENTO",
+        "BRAZOS_COMPLEMENTO",
+        "PIERNA_COMPLEMENTO"
+      ],
+      "contextuales": [
+        "BISAGRA",
+        "UNILATERAL",
+        "AEROBICO",
+        "CARRERA_EXTERIOR",
+        "GUIADO"
+      ],
+      "intencion": "Diferenciar distribución de fuerza, hipertrofia, equilibrio muscular y trabajo funcional. Preservar el mínimo de dos estímulos musculares semanales cuando sea viable, énfasis individualizado, complementariedad y progresión.",
+      "limite": "Mayor especificidad solo si la necesidad y la competencia observada lo justifican; se mantiene el mismo mínimo, sin volver obligatorio un especialista ni saltarse una restricción.",
+      "alcance": "Especificación pendiente de validación operativa. Una necesidad contextual se exige solo para el alcance prometido y conserva sus propias puertas de elegibilidad.",
+      "comprobacion_estructural": "Acreditar cada necesidad con referencias elegibles; documentar cada aporte si una referencia cubre varias necesidades, sin contar dos veces la misma exposición.",
+      "comprobacion_factibilidad": "Verificar coexistencia de necesidades y controles de planificación en el ciclo con tiempo, calendario, restricciones y recuperación; no imponer el mínimo en cada sesión.",
+      "comprobaciones_planificacion": [
+        "AUDITORIA_EQUILIBRIO"
+      ]
+    }
+  ],
+  "casos_aceptacion": [
+    {
+      "id": "EL-01",
+      "fase": "Primer bloque",
+      "entrada": "Configuración F-A sintética aprobada para el contexto, evidencia vigente y todos los requisitos obligatorios confirmados.",
+      "esperado": "Elegible para la necesidad concreta; no seleccionada ni prescrita por ese solo dictamen.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-02",
+      "fase": "Primer bloque",
+      "entrada": "F-A satisface todas las condiciones pero está incluida en una exclusión preventiva de fixture.",
+      "esperado": "No elegible, motivo PREVENTIVE_EXCLUSION, incluso con aprobación y equipo.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-03",
+      "fase": "Primer bloque",
+      "entrada": "Equipo exigido es polea alta; inventario contextual confirma que solo hay banda y que no existe polea.",
+      "esperado": "No elegible por REQUIRED_INCOMPATIBLE de equipo. Una banda no se trata como polea.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-04",
+      "fase": "Primer bloque",
+      "entrada": "Usuario se declara experto; técnica de la configuración obligatoria sin comprobación admisible.",
+      "esperado": "REQUIRED_UNKNOWN de competencia; no usar nivel o antigüedad como acreditación.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-05",
+      "fase": "Primer bloque",
+      "entrada": "El requisito exige kg por implemento y el nuevo registro no puede capturar esa base. Hay históricos V1 en kg sin base verificada.",
+      "esperado": "REQUIRED_INCOMPATIBLE si se confirma la imposibilidad; REQUIRED_UNKNOWN si no hay evidencia admisible de la capacidad. Los históricos no confirman ni impiden la captura nueva ni se convierten.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-06",
+      "fase": "Primer bloque",
+      "entrada": "Dato obligatorio de ajuste o estabilidad admitido pero caducado o relativo a otro modelo.",
+      "esperado": "REQUIRED_UNKNOWN; revalidar versión y configuración. «Tengo ese tipo de máquina» no sustituye el ajuste.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-07",
+      "fase": "Primer bloque",
+      "entrada": "Equipo confirmado y nivel adecuado; aprobación deportiva solo autorizada para otra configuración de la misma identidad.",
+      "esperado": "VALIDATION_MISSING_OR_OUT_OF_SCOPE. Vocabulario y pertenencia a familia no hacen transferible la aprobación.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-08",
+      "fase": "Primer bloque",
+      "entrada": "Usuario excluye impacto y el perfil aprobado exige impactos.",
+      "esperado": "REQUIRED_INCOMPATIBLE. Ni el objetivo ni la estética eliminan la restricción.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-09",
+      "fase": "Primer bloque",
+      "entrada": "Única información desconocida es preferencia de accesorio marcada opcional por la política; configuración obligatoria ya acreditada.",
+      "esperado": "Puede seguir elegible. No confundir opcional desconocido con obligatorio desconocido.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-10",
+      "fase": "Primer bloque",
+      "entrada": "Captura nueva acreditada e históricos V1 ambiguos.",
+      "esperado": "Elegible si las demás puertas se satisfacen. No comparar históricos incompatibles.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-11",
+      "fase": "Primer bloque",
+      "entrada": "No se aporta evidencia para un requisito obligatorio de la política.",
+      "esperado": "REQUIRED_UNKNOWN con causa MISSING.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-12",
+      "fase": "Primer bloque",
+      "entrada": "Se marca no aplicable sin excepción motivada y contextual de política.",
+      "esperado": "NOT_APPLICABLE_UNJUSTIFIED. Solo se permite excepción con justificación válida para ese contexto y necesidad.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-13",
+      "fase": "Primer bloque",
+      "entrada": "Para la captura nueva solo existe declaración de usuario no admitida por la política.",
+      "esperado": "REQUIRED_UNKNOWN con causa NO_ADMISSIBLE_EVIDENCE.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-14",
+      "fase": "Primer bloque",
+      "entrada": "Dos evidencias admisibles y vigentes se contradicen para un obligatorio.",
+      "esperado": "REQUIRED_UNKNOWN con causa CONTRADICTORY; no resolver por orden de entrada.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-15",
+      "fase": "Primer bloque",
+      "entrada": "Aprobación en alcance pero revocada, incluso con evidencia positiva.",
+      "esperado": "VALIDATION_REVOKED.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-16",
+      "fase": "Primer bloque",
+      "entrada": "Concurren varios fallos independientes; se permutan las entradas.",
+      "esperado": "Mismos motivos y referencias, sin modificar entradas.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "EL-17",
+      "fase": "Primer bloque",
+      "entrada": "No hay instante, no ha comenzado la vigencia o falta caducidad requerida.",
+      "esperado": "La evidencia no acredita el requisito obligatorio.",
+      "estado": "superado_con_fixture_sintetico"
+    },
+    {
+      "id": "CO-01",
+      "fase": "Cobertura",
+      "entrada": "Fuerza con empuje, tracción y rodilla admitidos, pero sin bisagra elegible pese a entradas completas.",
+      "esperado": "Contexto no soportado para ese alcance; listar BISAGRA como faltante. No cubrirla con curl o puente ni emitir plan.",
+      "estado": "especificacion_pendiente_no_ejecutada"
+    },
+    {
+      "id": "CO-02",
+      "fase": "Cobertura",
+      "entrada": "La falta de bisagra se debe a que no se ha podido confirmar equipo disponible y es información solicitables.",
+      "esperado": "Contexto incompleto y petición específica del dato. No presentarlo aún como ausencia definitiva de catálogo.",
+      "estado": "especificacion_pendiente_no_ejecutada"
+    },
+    {
+      "id": "CO-03",
+      "fase": "Cobertura",
+      "entrada": "Cada necesidad tiene opción elegible aislada, pero juntas superan el presupuesto de sesión/ciclo o la recuperación aprobada.",
+      "esperado": "Cobertura estructural acreditada; ciclo no factible para ese contexto y calendario. No entregar plan.",
+      "estado": "especificacion_pendiente_no_ejecutada"
+    },
+    {
+      "id": "CO-04",
+      "fase": "Cobertura",
+      "entrada": "Híbrido exterior pedido, solo cinta y bici confirmadas como opciones aeróbicas.",
+      "esperado": "Falta carrera exterior: no emitir híbrido exterior ni degradar a interior sin elección explícita. Potencia, explosividad y reactividad siguen siendo necesidades del híbrido completo.",
+      "estado": "especificacion_pendiente_no_ejecutada"
+    },
+    {
+      "id": "CO-05",
+      "fase": "Cobertura",
+      "entrada": "Fuerza y carrera en cinta elegibles para un híbrido interior, pero falta al menos un componente de potencia, explosividad o reactividad.",
+      "esperado": "No declarar híbrido completo. Si se cubren todos los componentes, evaluar factibilidad del ciclo; ni exterior ni impacto diario son requisitos del alcance interior.",
+      "estado": "especificacion_pendiente_no_ejecutada"
+    },
+    {
+      "id": "PO-01",
+      "fase": "Política futura",
+      "entrada": "Misma referencia sigue elegible, útil y comparable en el ciclo siguiente.",
+      "esperado": "La repetición no justifica su descarte. Mantener continuidad salvo cambio documentado de objetivo, configuración o recuperación.",
+      "estado": "especificacion_pendiente_no_ejecutada"
+    },
+    {
+      "id": "PO-02",
+      "fase": "Política futura",
+      "entrada": "Persona, equipo y referencias iguales para fuerza, hipertrofia y Cuerpo griego; tracción y brazo ya aportan indirectamente, pero hay un hueco real en control de tronco.",
+      "esperado": "Cuerpo griego distingue distribución de fuerza, hipertrofia, equilibrio (auditoría de planificación, no ejercicio) y trabajo funcional. Planifica al menos dos estímulos musculares semanales cuando sea viable, énfasis individualizado, complementariedad y progresión; no añade brazo por cuota.",
+      "estado": "especificacion_pendiente_no_ejecutada"
+    },
+    {
+      "id": "PO-03",
+      "fase": "Política futura",
+      "entrada": "Nivel experto y todos los requisitos del núcleo válidos, pero falta un especialista no pedido.",
+      "esperado": "No introducir especialización ni exigirla para producir una oferta limitada por su ámbito.",
+      "estado": "especificacion_pendiente_no_ejecutada"
+    },
+    {
+      "id": "RE-01",
+      "fase": "Compatibilidad",
+      "entrada": "Plan histórico sin nivel y usuario sin información V2.",
+      "esperado": "C3.7.2 no cambia plantillas legacy, datos, cierres ni comportamiento y no exige contexto V2. La futura sustitución de V1 es posible con un alcance aprobado y preservando funcionalidades útiles y seguridad auditada.",
+      "estado": "especificacion_pendiente_no_ejecutada"
+    },
+    {
+      "id": "RE-02",
+      "fase": "Compatibilidad",
+      "entrada": "Generación V1 con nivel explícito y variante automática existente; después se consulta su historial weight_kg.",
+      "esperado": "En C3.7.2 se mantienen contrato y selección V1 e histórico sin base inventada; las exclusiones V2 no se inyectan en V1. Contratos y datos deportivos pueden evolucionar si se justifica y aprueba; cualquier operación destructiva necesita verificación y autorización expresas.",
+      "estado": "especificacion_pendiente_no_ejecutada"
+    },
+    {
+      "id": "RE-03",
+      "fase": "Compatibilidad",
+      "entrada": "V2 explícito no soportado para el contexto actual.",
+      "esperado": "Informar motivo y no persistir plan. No cambiar silenciosamente a V1 ni reinterpretar el objetivo.",
+      "estado": "especificacion_pendiente_no_ejecutada"
+    }
+  ],
+  "limitaciones": [
+    "La evaluación exitosa inicial solo puede probarse con fixtures sintéticos: cero aprobaciones V2 reales y falta cierre técnico de once candidaturas.",
+    "Bisagra y unilateralidad cargada pendientes en el núcleo; no sustituir por prensa o puente. Tracción en suspensión, empuje guiado y carrera exterior no están aprobados para escenarios que los exigen.",
+    "La verificación futura debe definir qué condiciones son declarables, cuáles requieren comprobación contextual y cuáles requieren evaluación acreditada, además de verificar la capacidad de captura nueva.",
+    "La capacidad operativa, las fuentes y vigencias de políticas reales y la factibilidad de escenarios siguen pendientes antes de integrar."
+  ],
+  "brechas_pliometria_y_reactividad": [
+    {
+      "necesidad": "Preparación aislada de recepción sin vuelo",
+      "estado": "no cubierta",
+      "referencia": "design-c3.6.1/catalog-v2-prescription-design-c3.6.1.json#/brechas_prioritarias/0"
+    },
+    {
+      "necesidad": "Pliometría inicial con amplitud, superficie y contactos definidos",
+      "estado": "no cubierta",
+      "referencia": "design-c3.6.1/catalog-v2-prescription-design-c3.6.1.json#/brechas_prioritarias/1"
+    },
+    {
+      "necesidad": "Frenada horizontal pautada con zona de parada",
+      "estado": "no cubierta",
+      "referencia": "design-c3.6.1/catalog-v2-prescription-design-c3.6.1.json#/brechas_prioritarias/2"
+    },
+    {
+      "necesidad": "Cambio de dirección o velocidad condicionado por señal externa",
+      "estado": "no cubierta",
+      "referencia": "design-c3.6.1/catalog-v2-prescription-design-c3.6.1.json#/brechas_prioritarias/3"
+    }
+  ],
+  "primer_bloque_programable": {
+    "estado": "implementado_y_validado_localmente",
+    "alcance": "Evaluador puro de elegibilidad contextual con fixtures sintéticos EL-01 a EL-17; solo dictamen y motivos. Sin cobertura, selector, prescripción, progresión, persistencia, UI ni API.",
+    "pruebas": "backend/tests/exercise-eligibility.domain.test.js"
+  },
+  "comprobaciones_planificacion": {
+    "AUDITORIA_EQUILIBRIO": "Evaluar por ciclo pecho, espalda, regiones de hombro, brazos, tronco, piernas y glúteos; distinguir aporte directo/indirecto, justificar omisiones y añadir solo complementos elegibles necesarios. Es criterio de cobertura, no ejercicio ni cuota."
+  }
+}

@@ -1,0 +1,17 @@
+# EVORIX — C3.8.2 · Validación no operativa de la prescripción
+
+Erik ratificó la arquitectura y los principios de [C3.8.1](./diseno-politicas-y-microciclos-c3.8.1.md), no sus rangos numéricos. El [contrato TypeScript](../../backend/src/services/sport-prescription.types.ts) reutiliza las claves de política, necesidad y estímulo de C3.7. El [validador](../../backend/src/services/sport-prescription-validation.domain.ts) comprueba descriptores ya suministrados; no modifica el orquestador, genera sesiones ni elige ejercicios.
+
+| Dimensión | Decisión |
+|---|---|
+| Validez estructural | Revisión de esquema y política coincidentes, procedencia, necesidades y papeles, días y semanas, identificadores de serie, métodos, carga/unidades, rango y escalas. Los avisos de frecuencia, recuperación o papeles semanales ausentes no equivalen a errores de formato, pero tampoco acreditan un plan. |
+| Aprobación deportiva | Estado declarado, con referencia exigida si es aprobado. El módulo no comprueba autenticidad ni vigencia de la fuente. |
+| Autorización y factibilidad | Siempre no autorizado y no acreditado en este bloque. Un documento estructuralmente válido o con presupuesto suficiente no demuestra viabilidad ni recuperación. |
+
+Cuerpo griego exige papeles diferenciados de fuerza, volumen y función, vinculados a intenciones distintas y a necesidades explícitas; si falta un papel en el descriptor semanal se informa. Las series y los rangos se suministran por descriptor, sin prescribir umbrales, cadencias ni un tope de 12 para hipertrofia. Híbrido exige carrera, fuerza, potencia, explosividad y reactividad; esto no acredita las cuatro brechas pendientes. Los perfiles masculino, femenino y personalizado solo guardan énfasis configurable. Los niveles se expresan por disciplina, diferenciando fuerza, carrera y técnica pliométrica cuando se declara.
+
+Las series físicas tienen identificador único en el borrador, incluso entre semanas. Los informes mantienen series directas e indirectas separadas por región; una anotación muscular no crea una serie adicional. Un aporte indirecto solo cuenta para frecuencia si coincide con una regla explícita de necesidad, familia, región y referencia de evidencia de la política. No se asignan coeficientes. Se cuentan días distintos por semana; el mínimo de dos se comprueba donde la regla aplica, y la aplicabilidad pendiente, los aplazamientos explicados y las carencias se notifican.
+
+Cada bloque separa trabajo, recuperación y transiciones. En superserie los componentes comparten rondas de igual longitud: una pausa entre rondas, no una pausa completa por componente. Las transiciones entre componentes se cuentan una vez por paso y ronda; la transición posterior al bloque se cuenta una vez. Pueden participar regiones de un mismo grupo cuando se declara compatibilidad con evidencia; el validador solo acredita la presencia de esa referencia. El total incluye preparación y margen y se contrasta con el máximo suministrado. El RPE real por serie es opcional en el borrador y no se deriva del objetivo.
+
+Running representa modalidad autónoma o combinada, capacidad inicial y horizontes variables, incluidas metas de 5, 10 y 20 km como metros parametrizables. La comparabilidad estructural exige modo, base temporal y referencia de protocolo coincidentes. No se compara directamente cinta y exterior ni tiempo activo y transcurrido. No hay programas, progresión, plazos garantizados, catálogo conectado ni dosis reales activadas.

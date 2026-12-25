@@ -1677,3 +1677,107 @@ COMMIT;
 **Drenaje:** cortar nuevas escrituras de autenticación en todas las entradas y confirmar que las instancias salientes dejaron de admitirlas. Acreditar cero peticiones admitidas pendientes y finalización de sus transacciones mediante señales del servicio o cierre ordenado verificable; repetir el agregado después del drenaje y antes de reabrir. Una petición pudo medir elegibilidad antes de expirar y seguir esperando un bloqueo; cero filas elegibles, un tiempo fijo, el estado Live o una vista parcial de `pg_stat_activity` no prueban drenaje. Si no puede acreditarse, no retirar.
 
 **Impacto previsto:** [servicio de autenticación](../backend/src/services/auth.service.js) (refresh de transición y logout histórico), [autorización](../backend/src/middlewares/auth.middleware.ts) y [guard CSRF](../backend/src/middlewares/csrf.middleware.js) (exigir vínculo en escrituras autenticadas sin romper refresh/logout). Revisar [OpenAPI](../backend/src/docs/openapi.yaml), [transición PostgreSQL](../backend/tests/auth-csrf-transition.postgres.js), [servicio](../backend/tests/auth.service.test.js), [middleware](../backend/tests/auth.middleware.test.js), [rutas](../backend/tests/auth.routes.test.js) y [concurrencia D5](../backend/tests/integration/auth-concurrency.integration.js). Preservar D5 para referencias vinculadas, 409 de identidad y 204 local sin revocación en las referencias inelegibles que corresponda. Sin borrar filas ni quitar columnas. Implementación, consultas y corte requieren autorización.
+
+## Catálogo deportivo V2 · C3.4: cierre de cobertura inicial
+
+C3.4-7 añadió 19 borradores a los 889 existentes: 908/908 (100 %), sin identidades pendientes de perfil. Se preservaron los perfiles previos, las 137 identidades automáticas V1 y las 61 legacy; ninguna identidad es elegible V2 y no se añadieron relaciones. Once fichas tienen familia candidata y ocho quedan sin propuesta. Inventario, perfiles, conflictos por identidad y respaldo del lote anterior se mantienen en el paquete local de revisión externo al repositorio, basado en 073ed46. Quedan pendientes la revisión deportiva, la resolución de discrepancias y la confirmación de las familias sin evidencia suficiente. No hay un siguiente lote incremental ni autorización para una fase posterior.
+
+### C3.5.1: auditoría global de solo lectura
+
+908 identidades verificadas, 137 automáticas V1 preservadas, ninguna activación V2. El inventario externo registra 2.638 incidencias: 36 críticas potenciales, 4 altas, 1.751 medias y 847 bajas. Los originales conservan sus sumas de verificación. La cobertura y el cribado documental no certifican la ejecución ni la elegibilidad. Pendiente de autorización para revisar primero seguridad e identidad.
+
+### C3.5.2: revisión prioritaria de seguridad e identidad
+
+Revisadas 40 incidencias de C3.5.1 sobre 45 identidades: 32 alertas de ejecución (28 confirmadas documentalmente, tres pendientes y una descartada como crítica), cuatro grupos de identidad pendientes y cuatro contradicciones altas confirmadas. Ocho cierres documentales y 32 incidencias abiertas. El registro independiente se conserva en `review-c3.5.2` del paquete local externo con referencias por identidad y huellas SHA-256. Se mantienen los 908 perfiles originales, los 137 automáticos V1 y ninguna activación V2.
+
+Revisión V1 independiente recomendada: press inclinado con mancuerna agarre martillo, por instrucciones compartidas con Palmas Adentro y convención de carga no aclarada; no se acredita un fallo del selector. No iniciar la validación de familias y variantes hasta nueva autorización.
+
+### C3.5.3: cierre operativo de seguridad e identidad
+
+El registro externo `review-c3.5.3` consolida 39 identidades de 34 incidencias prioritarias abiertas o pendientes de evidencia. No hay inadmisibilidades definitivas, cambios de selector ni activaciones V2. Los cuatro grupos de identidad quedan pendientes: siete enlaces comprobados, sin acceso a fotogramas verificables. Las incertidumbres no bloquean trabajo que no dependa de esos ejercicios.
+
+Martillo conserva su selección V1 desde intermediate, aunque el maestro lo describe como beginner; Palmas Adentro no hereda esa selección. Cuatro pruebas existentes y una comprobación focalizada del selector y registro en memoria superadas. Se confirma que el escalar en kg no distingue peso por mancuerna de peso total; queda como mejora independiente, sin reinterpretar históricos. Se preservan las 908 identidades y los 137 automáticos V1. Siguiente fase no iniciada.
+
+### C3.6.1: familias prioritarias y preselección documental
+
+La matriz de 11 necesidades y el registro de 31 referencias candidatas se conservan en el paquete externo `design-c3.6.1`. Se analizaron 114 familias candidatas: 13 de núcleo, 12 complementarias, 31 especializadas y 58 diferidas. Las referencias propuestas se distribuyen en 16 de núcleo, 12 complementarias y tres especializadas; ninguna pertenece a las 39 exclusiones. Cobertura de identidad intacta: 908 perfiles, 137 automáticos V1 y cero activaciones V2.
+
+Permanecen abiertas las brechas de recepción sin vuelo, pliometría inicial de baja amplitud, frenada pautada y respuesta a señal. La futura selección determinista depende de validación individual, contratos de registro y equipo, compatibilidad por contexto y políticas aprobadas de progresión y recuperación. No reinterpretar kilos históricos V1. Siguiente paso propuesto, pendiente de autorización: validar individualmente las referencias del núcleo.
+
+### C3.6.2: validación documental individual del núcleo
+
+Revisadas las 16 referencias exactas de C3.6.1 (13 familias); 11 pueden avanzar condicionadas y cinco siguen pendientes: press de banca en máquina, dominadas, zancada trasera con mancuernas, peso muerto rumano y carrera al aire libre. El registro externo `review-c3.6.2` separa observación documental, inferencia biomecánica, literatura y requisitos por validar. No se asignaron dosis, niveles deportivos definitivos, equivalencias ni conversiones de kg históricos.
+
+Se preservaron 908 perfiles, 137 automáticos V1 y las 39 exclusiones; ninguna activación V2. La cobertura híbrida exige contrastes de carrera exterior, bisagra y trabajo unilateral; persisten las cuatro brechas de recepción sin vuelo, pliometría inicial, frenada pautada y respuesta a señal. Siguiente paso pendiente de autorización: cerrar condiciones técnicas y de registro del núcleo; no se iniciaron complementos ni especialistas.
+
+### C3.6.3: consolidación del núcleo y objetivo Cuerpo griego
+
+Se conservan 11 referencias del núcleo condicionadas y cinco pendientes; se contrastaron cuatro alternativas de catálogo sin aprobar equivalencias y un contraste de interior que no cubre carrera exterior. De 12 complementos examinados, cinco son prioritarios condicionados, seis opcionales por necesidad y uno diferido. El paquete externo `design-c3.6.3` contiene registro trazable y nueve criterios futuros de aceptación para Cuerpo griego, objetivo requerido en la primera implementación operativa del motor común V2.
+
+Las condiciones obligatorias de montaje, competencia, entorno y registro deben verificarse en el contexto. Bisagra, unilateralidad cargada y carrera exterior siguen como huecos cuando el contexto los exige; no cubrirlos con equivalencias no verificadas. Se conservan las cuatro brechas de pliometría/reactividad, las 908 identidades, 137 automáticos V1 y 39 exclusiones; cero activaciones V2. Siguiente paso pendiente de autorización: aprobar cobertura mínima por contexto y requisitos de elegibilidad antes de diseñar la política de selección.
+
+### C3.7.1: contrato de elegibilidad contextual y cobertura mínima V2
+
+El paquete externo `design-c3.7.1` documenta los estados confirmada, desconocida e incompatible; las fuentes admisibles y motivos por requisito; el contexto mínimo; el registro versionado sin reinterpretar V1 y la separación de elegibilidad, cobertura, prioridad, prescripción y progresión. La matriz propuesta cruza cuatro objetivos y tres niveles, con 20 casos de aceptación documentales no ejecutados. Falta de contexto y necesidad obligatoria no soportada son diagnósticos distintos; ninguno autoriza un plan parcial ni un retorno silencioso a V1.
+
+Conservados 908 perfiles, 137 automáticos V1 y 39 exclusiones; cero activaciones V2. La matriz, las fuentes y el alcance operativo necesitan ratificación. El primer bloque propuesto es un evaluador puro y probado con fixtures sintéticos, sin selector, interfaz, API, persistencia ni catálogo operativo. No se ha iniciado la implementación.
+
+### C3.7.2: ratificación condicionada y evaluador puro
+
+**Decisión aprobada.** Según Erik, la alfa desplegada no tiene uso real. V2 puede evolucionar o reemplazar V1; no se exige mantener dos motores ni compatibilidad histórica deportiva absoluta. Son admisibles cambios futuros justificados en contratos, esquemas y modelos deportivos, preservando funcionalidades útiles, autenticación y seguridad auditadas. Reinicializar o eliminar datos exige verificación y autorización expresas. C3.7.2 no autoriza aplicar esos cambios.
+
+**Implementado localmente, sin integrar.** [Evaluador puro](../backend/src/services/exercise-eligibility.domain.ts) por identidad y configuración versionadas, necesidad, contexto y política. Exige aprobación en alcance, respeta exclusiones por identidad y decide con evidencias admisibles y vigentes. Separa declaración, comprobación contextual y competencia acreditada. Motivos y referencias opacas reproducibles; sin HTTP, persistencia, reloj implícito, puntuaciones ni dosis. Una captura nueva explícita no queda vetada por históricos ambiguos; no se comparan bases de carga incompatibles.
+
+**Artefactos y validación.** Los originales externos de C3.7.1 se conservan; verificados el contrato contra la huella registrada en la matriz y las 17 huellas de fuentes. La [ratificación](catalogo-v2/contrato-elegibilidad-c3.7.2.md) y la [matriz](catalogo-v2/matriz-cobertura-y-aceptacion-c3.7.2.json) separan cobertura estructural de factibilidad y auditoría muscular de referencias seleccionables. Híbrido completo conserva fuerza, carrera, potencia, explosividad y reactividad, sin impacto diario. Cuerpo griego sigue requerido para la primera V2 operativa: fuerza, hipertrofia, equilibrio y función, con dos estímulos musculares semanales cuando sea viable, énfasis individualizado, complementariedad y progresión.
+
+**Resultado y continuidad.** 77/77 pruebas focalizadas (17 EL sintéticas, 57 motor V1, 3 métricas), typecheck correcto. No hay lint configurado para backend. Ver [informe de cierre](catalogo-v2/informe-c3.7.2.md). Sin cambios en las 908 identidades, los 137 automáticos V1, las 39 exclusiones ni activaciones V2. CO, PO y RE permanecen pendientes. Siguiente paso recomendado, no iniciado: especificar y autorizar por separado cobertura estructural y factibilidad de ciclo con fixtures, sin conectar el catálogo ni iniciar selección.
+
+### C3.7.3: cobertura estructural y factibilidad del ciclo
+
+Erik aceptó el cierre técnico local de C3.7.2 con 77/77 pruebas y autorizó C3.7.3. Implementados dos componentes puros: cobertura por necesidad a partir de dictámenes de elegibilidad y factibilidad de un único escenario sintético ya suministrado. El primero distingue faltantes de incógnitas; el segundo no deduce viabilidad de la cobertura ni calcula dosis. Se mantienen las necesidades del híbrido completo y la auditoría de equilibrio muscular de Cuerpo griego como comprobación del ciclo, no de ejercicio.
+
+Validación local: 87/87 (10 CO sintéticas, 17 EL, 57 motor V1, 3 métricas), typecheck y diff correctos. Ver [contrato](catalogo-v2/contrato-cobertura-y-factibilidad-c3.7.3.md) e [informe y resultados CO](catalogo-v2/informe-c3.7.3.md). Sin integración, catálogo conectado, cambios de datos ni activaciones V2. PO y RE siguen pendientes. Siguiente paso propuesto, no iniciado: especificar cómo acreditar factibilidad real y conservar la vigencia del contexto entre etapas.
+
+### C3.7.4: prioridad contextual y vigencia
+
+Erik aceptó C3.7.3 (87/87). El [selector puro](../backend/src/services/exercise-selection.domain.ts) ordena una necesidad: exige elegibilidad, usa adecuación acreditada de una política versionada para el objetivo, estímulo, nivel y contexto, favorece continuidad comparable en igualdad y separa el desempate técnico de la preferencia deportiva. No hay puntos, rotación artificial, equivalencia por familia ni especialistas sin la necesidad correspondiente. Mantener Cuerpo griego como objetivo diferenciado de la primera V2 operativa.
+
+La [comprobación de vigencia](../backend/src/services/exercise-selection-freshness.domain.ts) compara ámbito, equipo/configuración, evidencias, exclusiones y versiones de catálogo y política, con horizonte explícito. Un resultado obsoleto no emite un orden reutilizable; se exige reevaluar con la instantánea vigente. El [contrato](catalogo-v2/contrato-prioridad-contextual-c3.7.4.md) delimita trazabilidad, relación con PO y responsabilidades futuras de la fuente de confianza.
+
+**Validación local:** 101/101 (14 PS sintéticas, 10 CO, 17 EL, 57 motor V1, 3 métricas); typecheck y diff correctos. No se certifica un plan, factibilidad real ni una política deportiva operativa. Sin cambios en V1, datos, catálogo, 908 identidades o 39 exclusiones; cero activaciones V2. Siguiente paso recomendado, no iniciado: especificar la fuente de instantáneas y la comprobación de vigencia de extremo a extremo antes de autorizar una integración.
+
+### C3.7.5: orquestación y coherencia de instantáneas
+
+Erik aceptó C3.7.4 (101/101). El [orquestador puro](../backend/src/services/sport-planning-evaluation.domain.ts) rechaza paquetes incompatibles u obsoletos y recalcula elegibilidad, cobertura, factibilidad y ordenación bajo una instantánea y versión de política comunes. Solo habilita revisión prescriptiva futura si hay cobertura suficiente, factibilidad acreditada para el fixture y orden completo en cada necesidad obligatoria activa. Sin plan, dosis, microciclos ni progresión.
+
+El [contrato de orquestación](catalogo-v2/contrato-orquestacion-c3.7.5.md) define qué fuentes deberá resolver el servidor y cómo comparar contexto, equipo, configuraciones, evidencias, exclusiones, catálogo, política y horizonte. La vigencia global se acorta por transiciones de evidencia y deberá comprobarse de nuevo antes del futuro uso. Los sellos no autentican los datos ni proporcionan atomicidad o protección frente a concurrencia real.
+
+**Validación local:** 114/114 (13 OR sintéticas y 101 regresiones), typecheck y diff correctos. Sin conexión al catálogo, cambios de datos, V1 modificado ni activaciones V2. Se preservan las 908 identidades y 39 exclusiones. Siguiente paso recomendado, no iniciado: diseñar y autorizar por separado la fuente de instantáneas del servidor y el mecanismo de consistencia de escritura, manteniendo fuera la prescripción.
+
+### C3.8.1: diseño de políticas deportivas y microciclos
+
+Erik aceptó el cierre técnico local de C3.7 con 114/114 pruebas. El [diseño científico y arquitectónico](catalogo-v2/diseno-politicas-y-microciclos-c3.8.1.md) propone composición común versionada de objetivo, nivel, perfil y contexto para fuerza, hipertrofia, Cuerpo griego e híbrido. Distingue referencias científicas de propuestas de producto y decisiones pendientes. Conserva la frecuencia de dos estímulos musculares semanales cuando sea compatible, sin duplicar aportes directos e indirectos, y trata los perfiles como énfasis editables, no como exclusiones por sexo.
+
+Incluye comparación controlada de políticas de 4×60, una referencia inicial de 3×60 y una envolvente híbrida de 5×90 con presupuestos explícitos; son ejemplos sintéticos, no factibilidad real acreditada. Mantiene abiertas las cuatro brechas de pliometría y reactividad. Running queda preparado como modalidad independiente o combinable, sin programas de 5/10/20 km ni garantías de doce semanas. Se comprobó la aritmética de las nueve filas de presupuesto y `git diff --check`; no se repitieron las pruebas de código del bloque anterior.
+
+**Estado:** propuesta documental pendiente de ratificación, sin modificar dominio, V1, catálogo, 908 identidades ni 39 exclusiones; cero activaciones V2. Primer bloque programable propuesto, no iniciado: contratos versionados y validador puro de políticas y descriptores con fixtures, sin generador ni prescripción. La fuente de instantáneas y la consistencia de la futura escritura siguen pendientes de autorización independiente.
+
+### C3.8.2: contratos y validación de prescripción
+
+Erik ratificó la arquitectura y los principios de C3.8.1; no los rangos definitivos. Implementados [contratos versionados](../backend/src/services/sport-prescription.types.ts) y un [validador puro](../backend/src/services/sport-prescription-validation.domain.ts) que reutilizan las claves de C3.7. Admiten rangos altos, distinguen fuerza, volumen y función en Cuerpo griego, y representan perfiles editables, niveles por disciplina, RPE objetivo/registrado, superseries y Running sin programas.
+
+El [contrato de validación](catalogo-v2/contrato-validacion-prescripcion-c3.8.2.md) separa series físicas de aportes musculares, cuenta frecuencia por días en cada semana y valida presupuesto sin afirmar recuperación ni factibilidad. La aprobación es declarada y no autoriza operación. Validación local: 126/126 (12 PV sintéticas y 114 regresiones), typecheck y diff correctos. Sin conexión al catálogo, cambios de V1 ni activaciones. Se preservan las 908 identidades y 39 exclusiones. Pendiente: ratificar reglas numéricas y fuente de acreditación antes de plantear un bloque autorizado posterior; no iniciar generación ni progresión.
+
+### C3.8.3: diseño cuantitativo de la prescripción
+
+Erik aceptó el cierre técnico local de C3.8.2 con 126/126 pruebas. El [diseño cuantitativo](catalogo-v2/diseno-cuantitativo-prescripcion-c3.8.3.md) propone rangos de entrada y habituales por objetivo, nivel y método y separa anclas de evidencia de decisiones de producto. Cuerpo griego conserva fuerza, volumen, función y equilibrio regional, sin perfilar elegibilidad por sexo. No se han aprobado dosis operativas.
+
+Se contrastaron cuatro borradores de 4×60 con el validador existente de C3.8.2: 16/16 sesiones dentro del presupuesto sintético. Se conserva el faltante de un segundo día directo de brazos en el ejemplo de fuerza, sin elevar el crédito indirecto. Recuperación y factibilidad deportiva no acreditadas. Híbrido mantiene fuerza, carrera, potencia, explosividad y reactividad, con cuatro brechas abiertas. Running mantiene 5/10/20 km y horizonte configurable sin programas.
+
+**Estado:** cambio exclusivamente documental, pendiente de ratificación. Sin modificar el dominio, V1, las 908 identidades ni las 39 exclusiones preventivas; cero activaciones V2. No se repitió la suite del bloque anterior. Paso propuesto, no iniciado: ratificar las reglas y acordar un formato versionado de datos y comprobaciones de fixtures compatible con C3.8.2, sin conectar catálogo ni activar prescripciones.
+
+### C3.8.4: políticas cuantitativas y composición sintética
+
+Erik ratificó las hipótesis de C3.8.3 para fixtures, sin autorización operativa. [Datos versionados](../backend/src/services/sport-quantitative-bands.ts) y [compositor puro](../backend/src/services/sport-microcycle-composition.domain.ts) reutilizan C3.7 y C3.8.2. Ordenan candidatos elegibles y comprueban tuplas propuestas, colocan obligatorias primero y redistribuyen un cupo fijo de series por énfasis. Solo se agrupan superseries con compatibilidad en el contexto/configuración; ni el tiempo ni el intervalo de 48–72 h acreditan recuperación. No se aplica progresión.
+
+**Validación:** 138/138 (12 MC sintéticas y 126 regresiones), typecheck y diff correctos. El [contrato](catalogo-v2/contrato-compositor-sintetico-c3.8.4.md) incluye cinco ejemplos generados, diferencias por objetivo y perfil, y límites del algoritmo voraz. Los resultados son borradores sin autorización ni ruta de persistencia. Sin catálogo conectado, V1 modificado, cambios de datos o activaciones V2; se preservan 908 identidades y 39 exclusiones. Híbrido y Running conservan sus dependencias, sin generación. Paso propuesto, no iniciado: validar casos de agenda y atribuciones/recuperación con evidencia autorizada antes de plantear un bloque operativo.
