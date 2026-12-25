@@ -1890,3 +1890,38 @@ No acreditan seguridad, competencia, prioridad ni elegibilidad.
 Los modelos y ajustes concretos de maquinas siguen pendientes.
 No hay autorizacion operativa ni cambios en V1.
 Sin cambios en API, frontend o base de datos.
+
+## C3.9.5-C3.9.6 — Politicas deportivas documentales
+
+Fecha: 25/12/2026.
+
+Se reutiliza la matriz de necesidades C3.7.2 para fuerza,
+hipertrofia y cuerpo griego en los tres niveles.
+
+Datos de vinculacion separados del dominio puro.
+Las 19 configuraciones se vinculan por identidad exacta,
+sin inferir equivalencias ni prioridades aprobadas.
+
+### Validacion
+
+- 567/567 pruebas ordinarias.
+- OP-01 a OP-11: 11/11.
+- 908 identidades y 22 configuraciones candidatas.
+- 19 configuraciones vinculadas.
+- Nueve combinaciones de objetivo y nivel comprobadas.
+- 29 comprobaciones SHA-256.
+- Typecheck correcto.
+
+### Brechas y limites
+
+Fuerza conserva una necesidad obligatoria de bisagra
+sin configuracion candidata.
+
+Hipertrofia y cuerpo griego tienen propuestas para sus
+minimos documentales, sin acreditar cobertura deportiva
+completa, volumen, recuperacion ni factibilidad real.
+
+La bicicleta no se clasifica como carrera.
+No hay prioridades aprobadas ni activaciones V2.
+Los niveles no conceden competencia tecnica.
+Sin cambios en V1, API, frontend o base de datos.

@@ -450,3 +450,15 @@ C3.4-7 completa la cobertura documental inicial (908/908); no queda otro lote in
 Antes de cerrar cada bloque revisar responsabilidades,
 dependencias, duplicacion de logica, contratos tipados,
 separacion de datos y dominio, y pruebas de regresion.
+
+### C3.9.5-C3.9.6 — Politicas deportivas documentales
+
+- Reutilizacion de la matriz C3.7.2 sin duplicar sus minimos.
+- 19 configuraciones vinculadas a necesidades y objetivos.
+- Nueve combinaciones de fuerza, hipertrofia y cuerpo griego.
+- Separacion de datos, dominio y comprobaciones.
+- 567/567 pruebas ordinarias; OP-01 a OP-11 correctas.
+- Bisagra pendiente para fuerza en los tres niveles.
+- Sin prioridades aprobadas ni activaciones operativas.
+- Siguiente bloque: resolver brechas del nucleo y acreditar
+  prioridades deportivas contextuales.

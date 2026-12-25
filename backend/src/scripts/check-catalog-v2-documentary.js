@@ -1,3 +1,5 @@
+import { buildObjectivePolicyReview } from "../services/sport-objective-policy-review.domain.ts";
+import { objectiveReviewLinks } from "../data/catalog-v2/objective-review-links.ts";
 import { buildDocumentaryConfigurationRegistry } from "../services/catalog-v2-configurations.domain.ts";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -190,5 +192,95 @@ assert.ok(registry.proposals.every(
 
 console.log("\n=== CONFIGURACIONES DOCUMENTALES V2 ===");
 console.table(registry.summary);
+
+
+const matrix = JSON.parse(
+  readBytes(resolve(
+    repo,
+    "docs/catalogo-v2/matriz-cobertura-y-aceptacion-c3.7.2.json"
+  )).toString("utf8")
+);
+
+assert.equal(objectiveReviewLinks.length, 19);
+
+const knownLinks = new Set();
+
+for (const link of objectiveReviewLinks) {
+  assert.ok(registry.proposals.some(
+    (entry) =>
+      entry.configuration.id === link.configurationId
+  ));
+
+  assert.ok(Object.hasOwn(matrix.necesidades, link.needId));
+
+  const key = JSON.stringify([
+    link.configurationId,
+    link.needId
+  ]);
+
+  assert.ok(!knownLinks.has(key));
+  knownLinks.add(key);
+}
+
+const reviews = [];
+const linkedConfigurations = new Set();
+
+for (const objective of [
+  "strength", "hypertrophy", "cuerpo_griego"
+]) {
+  for (const level of [
+    "beginner", "intermediate", "expert"
+  ]) {
+    const review = buildObjectivePolicyReview({
+      objective,
+      level,
+      matrix,
+      registry
+    });
+
+    assert.equal(review.status, "DOCUMENTARY_REVIEW");
+    assert.equal(review.operationallyAuthorized, false);
+
+    assert.deepEqual(
+      review.missingRequiredProposals,
+      objective === "strength" ? ["BISAGRA"] : []
+    );
+
+    for (const need of review.needs) {
+      for (const candidate of need.candidates) {
+        assert.equal(candidate.priority, null);
+        assert.equal(candidate.eligibility, "PENDING_REVIEW");
+
+        linkedConfigurations.add(
+          candidate.configuration.id
+        );
+      }
+    }
+
+    reviews.push({
+      objective,
+      level,
+      required: review.needs.filter(
+        (need) => need.required
+      ).length,
+      missing: review.missingRequiredProposals.join(", ")
+        || "Ninguna documental",
+      authorized: false
+    });
+  }
+}
+
+assert.equal(reviews.length, 9);
+assert.equal(linkedConfigurations.size, 19);
+
+console.log("\n=== POLITICAS DEPORTIVAS V2 ===");
+console.table(reviews);
+
+console.log(
+  "Configuraciones vinculadas:",
+  linkedConfigurations.size
+);
+
+console.log("Autorizaciones operativas: 0");
 
 console.log("\nVALIDACION COMPLETADA");
