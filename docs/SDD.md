@@ -1997,3 +1997,35 @@ frecuencia, recuperacion ni factibilidad deportiva.
 No se contabilizan automaticamente estimulos secundarios.
 Sin autorizacion operativa ni cambios en V1,
 API, frontend o base de datos.
+
+## C3.10.3 — Personalizacion del enfasis regional
+
+Fecha: 25/12/2026.
+
+Se incorpora la resolucion de preferencias musculares
+mediante el contrato de prescripcion existente.
+
+Los perfiles preestablecidos son editables.
+Una lista explicita vacia permite un enfasis neutro.
+Se rechazan regiones desconocidas y duplicadas.
+
+### Arquitectura
+
+- regional-emphasis-definitions.ts: datos preestablecidos.
+- sport-regional-emphasis.domain.ts: resolucion y validacion.
+- sport-regional-emphasis.domain.test.js: pruebas.
+
+### Validacion
+
+- 597/597 pruebas ordinarias.
+- RE-01 a RE-14: 14/14.
+- Typecheck correcto.
+- Catálogo documental conservado.
+
+### Limites
+
+El enfasis no modifica elegibilidad, seguridad,
+necesidades obligatorias ni dosis base.
+Pendiente de integracion en planificaciones reales.
+Sin activaciones V2 ni cambios en V1,
+API, frontend o base de datos.

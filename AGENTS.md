@@ -487,3 +487,14 @@ separacion de datos y dominio, y pruebas de regresion.
 - 583/583 pruebas ordinarias; RG-01 a RG-10 correctas.
 - Sin acreditacion de frecuencia ni cobertura deportiva operativa.
 - Siguiente bloque: enfasis regional personalizable.
+
+### C3.10.3 — Enfasis regional personalizable
+
+- Perfiles masculino, femenino, personalizado y neutro.
+- 14 regiones seleccionables mediante vocabulario existente.
+- Preferencias editables sin restricciones por sexo.
+- Reutilizacion del contrato PrescriptionPolicy.
+- Separacion de configuracion, dominio y pruebas.
+- 597/597 pruebas ordinarias; RE-01 a RE-14 correctas.
+- Sin cambios en elegibilidad, minimos ni autorizacion.
+- Siguiente bloque: prioridades deportivas contextuales.
