@@ -170,18 +170,17 @@ const registry = buildDocumentaryConfigurationRegistry(
 
 assert.deepEqual(registry.summary, {
   identities: 908,
-  proposals: 22,
-  core: 11,
+  proposals: 24,
+  core: 13,
   complementary: 11,
-  blocked: 886,
+  blocked: 884,
   operationallyAuthorized: 0
 });
 
 assert.equal(
   new Set(registry.proposals.map(
     (entry) => entry.configuration.id
-  )).size,
-  22
+  )).size, 24
 );
 
 assert.ok(registry.proposals.every(
@@ -201,7 +200,7 @@ const matrix = JSON.parse(
   )).toString("utf8")
 );
 
-assert.equal(objectiveReviewLinks.length, 19);
+assert.equal(objectiveReviewLinks.length, 21);
 
 const knownLinks = new Set();
 
@@ -243,7 +242,7 @@ for (const objective of [
 
     assert.deepEqual(
       review.missingRequiredProposals,
-      objective === "strength" ? ["BISAGRA"] : []
+      []
     );
 
     for (const need of review.needs) {
@@ -271,7 +270,7 @@ for (const objective of [
 }
 
 assert.equal(reviews.length, 9);
-assert.equal(linkedConfigurations.size, 19);
+assert.equal(linkedConfigurations.size, 21);
 
 console.log("\n=== POLITICAS DEPORTIVAS V2 ===");
 console.table(reviews);

@@ -1925,3 +1925,43 @@ La bicicleta no se clasifica como carrera.
 No hay prioridades aprobadas ni activaciones V2.
 Los niveles no conceden competencia tecnica.
 Sin cambios en V1, API, frontend o base de datos.
+
+## C3.10.1 — Configuraciones documentales de bisagra
+
+Fecha: 25/12/2026.
+
+Se incorporan dos configuraciones de identidad exacta:
+
+- C3.10.1-RDL-BB-01: peso muerto rumano con barra.
+- C3.10.1-RDL-DB-01: peso muerto rumano con mancuernas.
+
+Las adendas conservan condiciones de revision, fuentes,
+version de configuracion y base de registro propuesta.
+
+La ficha historica de barra conserva su diagnostico pendiente.
+La nueva configuracion delimitada es una candidatura,
+no una certificacion tecnica ni una autorizacion.
+
+Se mantiene el bloqueo de exclusiones preventivas.
+No se acreditan equivalencias ni conversiones de carga.
+
+### Requisito de producto
+
+Permitir elegir variantes compatibles con preferencias
+personales, una vez acreditada su elegibilidad y sustitucion.
+Conservar el ejercicio original y permitir revertir cambios
+sin trasladar automaticamente cargas entre implementos.
+
+### Validacion
+
+- 573/573 pruebas ordinarias.
+- 24 configuraciones candidatas y 21 vinculadas.
+- Nueve combinaciones sin carencias minimas documentales.
+- 29 comprobaciones SHA-256.
+- Typecheck y git diff --check correctos.
+
+### Limites
+
+Sin cobertura deportiva completa acreditada.
+Sin prioridades aprobadas ni autorizacion operativa.
+Sin cambios en V1, API, frontend o base de datos.

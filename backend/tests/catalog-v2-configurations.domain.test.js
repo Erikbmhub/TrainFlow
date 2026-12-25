@@ -8,7 +8,7 @@ import {
 
 const press = "d586b5aa-c2f4-4cb5-8038-d10b03c3b763";
 const goblet = "bd6fc10e-7e7a-4ad3-883e-b462c17a4622";
-const hinge = "15f4d417-d0fc-4e5d-b274-2f83a89f1c68";
+const pendingCore = "ff896ffe-c2c5-4037-82d1-fe8524d31d0a";
 const lateral = "95d63886-d777-414e-b6fd-89a09f251b91";
 const mobility = "ec45c21c-8c30-47b4-aec3-0ed2a1809199";
 
@@ -46,8 +46,8 @@ test("CF-03: conserva la exclusion preventiva", () => {
   assert.equal(result.reason, "PREVENTIVE_EXCLUSION");
 });
 
-test("CF-04: no habilita la bisagra pendiente", () => {
-  const result = proposeDocumentaryConfiguration(entry(hinge, "CORE_PENDING"));
+test("CF-04: no habilita una referencia pendiente sin adenda", () => {
+  const result = proposeDocumentaryConfiguration(entry(pendingCore, "CORE_PENDING"));
 
   assert.equal(result.status, "BLOCKED");
   assert.equal(result.reason, "CORE_REVIEW_PENDING");
@@ -94,7 +94,7 @@ test("CF-09: el registro es determinista y conserva las entradas", () => {
     entry(press),
     entry(goblet),
     entry(lateral, "COMPLEMENTARY_REVIEW"),
-    entry(hinge, "CORE_PENDING"),
+    entry(pendingCore, "CORE_PENDING"),
   ];
 
   const original = structuredClone(entries);
@@ -130,4 +130,51 @@ test("CF-10: rechaza duplicados y clasificaciones incorrectas", () => {
 
   assert.equal(result.status, "BLOCKED");
   assert.equal(result.reason, "DOCUMENTARY_STATUS_MISMATCH");
+});
+
+
+test("CF-11: rumano con barra conserva su configuracion y carga total", () => {
+  const result = proposeDocumentaryConfiguration(
+    entry("15f4d417-d0fc-4e5d-b274-2f83a89f1c68", "CORE_PENDING")
+  );
+
+  assert.equal(result.status, "REVIEW_ONLY");
+
+  assert.equal(
+    result.configuration.id,
+    "barbell-romanian-deadlift-bilateral"
+  );
+
+  assert.equal(result.configuration.version, "c3.10.1-draft-1");
+  assert.equal(result.reviewAddendum.reference, "C3.10.1-RDL-BB-01");
+  assert.equal(result.reviewAddendum.recordingBasis, "external_total");
+  assert.equal(result.priority, null);
+  assert.equal(result.operationallyAuthorized, false);
+});
+
+test("CF-12: rumano con mancuernas conserva su registro por implemento", () => {
+  const result = proposeDocumentaryConfiguration(
+    entry("27ce438e-60db-4128-8f39-f85025cab1b7", "DOCUMENTARY_ONLY")
+  );
+
+  assert.equal(result.status, "REVIEW_ONLY");
+
+  assert.equal(
+    result.configuration.id,
+    "dumbbell-romanian-deadlift-bilateral"
+  );
+
+  assert.equal(result.reviewAddendum.recordingBasis, "per_implement");
+  assert.equal(result.operationallyAuthorized, false);
+});
+
+test("CF-13: las adendas no anulan exclusiones preventivas", () => {
+  for (const id of ["15f4d417-d0fc-4e5d-b274-2f83a89f1c68", "27ce438e-60db-4128-8f39-f85025cab1b7"]) {
+    const result = proposeDocumentaryConfiguration(
+      entry(id, "PREVENTIVELY_EXCLUDED")
+    );
+
+    assert.equal(result.status, "BLOCKED");
+    assert.equal(result.reason, "PREVENTIVE_EXCLUSION");
+  }
 });

@@ -5,6 +5,14 @@ type ConfigurationDefinition = Readonly<{
   configurationId: string;
   role: ConfigurationRole;
   equipment: readonly string[];
+  configurationVersion?: string;
+  reviewAddendum?: Readonly<{
+    reference: string;
+    previousStatus: "DOCUMENTARY_ONLY" | "CORE_PENDING";
+    sourceRefs: readonly string[];
+    conditions: readonly string[];
+    recordingBasis: "per_implement" | "external_total";
+  }>;
 }>;
 
 export const documentaryConfigurationDefinitions: readonly ConfigurationDefinition[] = [
@@ -143,4 +151,60 @@ export const documentaryConfigurationDefinitions: readonly ConfigurationDefiniti
     role: "COMPLEMENT",
     equipment: ["stationary_bike"],
   },
+
+  {
+    externalId: "15f4d417-d0fc-4e5d-b274-2f83a89f1c68",
+    configurationId: "barbell-romanian-deadlift-bilateral",
+    configurationVersion: "c3.10.1-draft-1",
+    role: "CORE",
+    equipment: ["barbell"],
+    reviewAddendum: {
+      reference: "C3.10.1-RDL-BB-01",
+      previousStatus: "CORE_PENDING",
+      sourceRefs: [
+        "catalog-v2-profiles-draft.json#/profiles/63",
+        "backend/src/data/catalog/exercises.json#/92",
+        "review-c3.6.2/catalog-v2-core-reference-review-c3.6.2.json",
+        "https://dxpprod.nsca.com/education/articles/kinetic-select/romanian-deadlift-rdl/"
+      ],
+      conditions: [
+        "Configuracion bilateral de barra sin deficit.",
+        "Recogida y devolucion de barra diferenciadas del tramo repetido.",
+        "No contar el acceso inicial como repeticion de trabajo.",
+        "Recorrido individual reproducible y control tecnico acreditado.",
+        "No exigir contacto con el suelo ni profundidad universal.",
+        "Registrar repeticiones bilaterales y kg totales de barra y discos.",
+        "No reinterpretar historicos V1 ni transferir carga desde mancuernas."
+      ],
+      recordingBasis: "external_total"
+    }
+  },
+  {
+    externalId: "27ce438e-60db-4128-8f39-f85025cab1b7",
+    configurationId: "dumbbell-romanian-deadlift-bilateral",
+    configurationVersion: "c3.10.1-draft-1",
+    role: "CORE",
+    equipment: ["dumbbell"],
+    reviewAddendum: {
+      reference: "C3.10.1-RDL-DB-01",
+      previousStatus: "DOCUMENTARY_ONLY",
+      sourceRefs: [
+        "catalog-v2-profiles-draft.json#/profiles/35",
+        "backend/src/data/catalog/exercises.json#/160",
+        "design-c3.6.3/catalog-v2-core-consolidation-c3.6.3.json",
+        "https://www.nasm.org/resource-center/exercise-library/dumbbell-romanian-deadlift",
+        "https://www.acefitness.org/continuing-education/certified/may-2025/8865/the-ace-do-it-better-series-the-romanian-deadlift/"
+      ],
+      conditions: [
+        "Configuracion bilateral con dos mancuernas de igual carga.",
+        "Entorno, recogida y devolucion de implementos comprobables.",
+        "Recorrido individual reproducible y control tecnico acreditado.",
+        "No exigir contacto con el suelo ni profundidad universal.",
+        "Registrar repeticiones bilaterales y kg por mancuerna.",
+        "No reinterpretar historicos V1 ni transferir carga desde barra."
+      ],
+      recordingBasis: "per_implement"
+    }
+  },
+
 ];

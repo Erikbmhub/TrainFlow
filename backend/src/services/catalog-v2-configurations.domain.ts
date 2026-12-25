@@ -23,20 +23,26 @@ export function proposeDocumentaryConfiguration(entry: DocumentaryEntry) {
     return blocked("PREVENTIVE_EXCLUSION");
   }
 
-  if (entry.status === "CORE_PENDING") {
-    return blocked("CORE_REVIEW_PENDING");
-  }
-
   const definition = documentaryConfigurationDefinitions.find(
     (item) => entry.key === `kinetic:${item.externalId}`,
   );
+
+  if (
+    entry.status === "CORE_PENDING" &&
+    definition?.reviewAddendum?.previousStatus !== "CORE_PENDING"
+  ) {
+    return blocked("CORE_REVIEW_PENDING");
+  }
 
   if (!definition) {
     return blocked("NO_CONFIGURATION_DEFINED");
   }
 
   const expectedStatus =
-    definition.role === "CORE" ? "CORE_CONDITIONED" : "COMPLEMENTARY_REVIEW";
+    definition.reviewAddendum?.previousStatus ??
+    (definition.role === "CORE"
+      ? "CORE_CONDITIONED"
+      : "COMPLEMENTARY_REVIEW");
 
   if (entry.status !== expectedStatus) {
     return blocked("DOCUMENTARY_STATUS_MISMATCH");
@@ -47,9 +53,17 @@ export function proposeDocumentaryConfiguration(entry: DocumentaryEntry) {
     identityId: entry.key,
     configuration: {
       id: definition.configurationId,
-      version: "c3.9.3-draft-1",
+      version:
+      definition.configurationVersion ?? "c3.9.3-draft-1",
     },
     role: definition.role,
+    ...(definition.reviewAddendum ? {
+      reviewAddendum: {
+        ...definition.reviewAddendum,
+        sourceRefs: [...definition.reviewAddendum.sourceRefs],
+        conditions: [...definition.reviewAddendum.conditions]
+      }
+    } : {}),
     equipment: [...definition.equipment],
     requiredVerification: [
       "catalog_review",

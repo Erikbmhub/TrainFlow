@@ -115,7 +115,8 @@ export function buildObjectivePolicyReview(input: ReviewInput) {
     if (
       !definition ||
       proposal.identityId !== `kinetic:${definition.externalId}` ||
-      proposal.configuration.version !== "c3.9.3-draft-1" ||
+      proposal.configuration.version !==
+      (definition.configurationVersion ?? "c3.9.3-draft-1") ||
       proposal.operationallyAuthorized !== false ||
       proposal.priority !== null
     ) {

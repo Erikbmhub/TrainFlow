@@ -462,3 +462,17 @@ separacion de datos y dominio, y pruebas de regresion.
 - Sin prioridades aprobadas ni activaciones operativas.
 - Siguiente bloque: resolver brechas del nucleo y acreditar
   prioridades deportivas contextuales.
+
+### C3.10.1 — Ampliacion documental de bisagra
+
+- Peso muerto rumano con barra y mancuernas como candidaturas
+  independientes, con adendas documentales versionadas.
+- Registro propuesto: barra total y kg por mancuerna.
+- 24 configuraciones candidatas: 13 de nucleo y 11 complementarias.
+- 21 configuraciones vinculadas a objetivos.
+- Nueve combinaciones sin brechas minimas documentales.
+- 573/573 pruebas ordinarias; CF-11 a CF-13 y OP-12 a OP-14.
+- 29 comprobaciones SHA-256 correctas.
+- Las preferencias personales no constituyen prioridades universales.
+- Sin activaciones operativas ni reinterpretacion de historicos V1.
+- Siguiente bloque: cobertura regional y prioridades contextuales.

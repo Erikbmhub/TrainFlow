@@ -7,7 +7,7 @@ import { buildDocumentaryConfigurationRegistry } from "../src/services/catalog-v
 
 import { documentaryConfigurationDefinitions } from "../src/data/catalog-v2/configuration-definitions.ts";
 
-function fixture(objective = "strength") {
+function fixture(objective = "strength", includeAddendum = false, excluded = []) {
   const ids = [
     "EMPUJE",
     "TRACCION",
@@ -47,10 +47,18 @@ function fixture(objective = "strength") {
     ],
   };
 
-  const entries = documentaryConfigurationDefinitions.map((definition) => ({
+  const entries = documentaryConfigurationDefinitions
+    .filter((definition) =>
+      includeAddendum || !definition.reviewAddendum
+    )
+    .map((definition) => ({
     key: `kinetic:${definition.externalId}`,
-    status:
-      definition.role === "CORE" ? "CORE_CONDITIONED" : "COMPLEMENTARY_REVIEW",
+    status: excluded.includes(definition.externalId)
+      ? "PREVENTIVELY_EXCLUDED"
+      : (definition.reviewAddendum?.previousStatus ??
+        (definition.role === "CORE"
+          ? "CORE_CONDITIONED"
+          : "COMPLEMENTARY_REVIEW")),
     sportsValidated: false,
     v2Eligible: false,
   }));
@@ -189,4 +197,70 @@ test("OP-11: no confunde bicicleta con carrera ni inventa cobertura aerobica", (
   assert.ok(
     result.missingRequiredProposals.includes("AEROBICO")
   );
+});
+
+
+test("OP-12: fuerza dispone de dos propuestas distintas de bisagra", () => {
+  const result = buildObjectivePolicyReview(
+    fixture("strength", true)
+  );
+
+  const candidates = need(result, "BISAGRA").candidates;
+
+  assert.deepEqual(
+    candidates.map(
+      (candidate) => candidate.configuration.id
+    ).sort(),
+    [
+      "barbell-romanian-deadlift-bilateral",
+      "dumbbell-romanian-deadlift-bilateral"
+    ].sort()
+  );
+
+  assert.deepEqual(result.missingRequiredProposals, []);
+
+  assert.ok(candidates.every(
+    (candidate) => candidate.priority === null
+  ));
+
+  assert.equal(result.operationallyAuthorized, false);
+});
+
+test("OP-13: ambas variantes conservan fuerza y volumen en cuerpo griego", () => {
+  const input = fixture("cuerpo_griego", true);
+
+  input.requestedContextualNeeds = ["BISAGRA"];
+
+  const result = buildObjectivePolicyReview(input);
+  const hinge = need(result, "BISAGRA");
+
+  assert.equal(hinge.required, true);
+  assert.equal(hinge.candidates.length, 2);
+
+  for (const candidate of hinge.candidates) {
+    assert.deepEqual(candidate.proposedRoles, ["strength", "volume"]);
+
+    assert.equal(
+      candidate.eligibility,
+      "PENDING_REVIEW"
+    );
+  }
+});
+
+test("OP-14: excluir la barra conserva solo la candidatura de mancuernas", () => {
+  const result = buildObjectivePolicyReview(
+    fixture("strength", true, ["15f4d417-d0fc-4e5d-b274-2f83a89f1c68"])
+  );
+
+  const candidates = need(result, "BISAGRA").candidates;
+
+  assert.equal(candidates.length, 1);
+
+  assert.equal(
+    candidates[0].configuration.id,
+    "dumbbell-romanian-deadlift-bilateral"
+  );
+
+  assert.equal(candidates[0].priority, null);
+  assert.equal(result.operationallyAuthorized, false);
 });

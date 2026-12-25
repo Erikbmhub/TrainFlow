@@ -135,4 +135,16 @@ export const objectiveReviewLinks: readonly ReviewLink[] = [
     needId: "TRONCO",
     roles: functional,
   },
+
+  {
+    configurationId: "barbell-romanian-deadlift-bilateral",
+    needId: "BISAGRA",
+    roles: anchors
+  },
+  {
+    configurationId: "dumbbell-romanian-deadlift-bilateral",
+    needId: "BISAGRA",
+    roles: anchors
+  },
+
 ];
