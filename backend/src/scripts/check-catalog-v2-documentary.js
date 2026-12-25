@@ -1,3 +1,4 @@
+import { buildDocumentaryConfigurationRegistry } from "../services/catalog-v2-configurations.domain.ts";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
@@ -160,4 +161,34 @@ console.log(
 console.log("\nActivaciones V2: 0");
 console.log("Autorizacion operativa: false");
 console.log("Fuentes modificadas: no");
+
+const registry = buildDocumentaryConfigurationRegistry(
+  result.entries
+);
+
+assert.deepEqual(registry.summary, {
+  identities: 908,
+  proposals: 22,
+  core: 11,
+  complementary: 11,
+  blocked: 886,
+  operationallyAuthorized: 0
+});
+
+assert.equal(
+  new Set(registry.proposals.map(
+    (entry) => entry.configuration.id
+  )).size,
+  22
+);
+
+assert.ok(registry.proposals.every(
+  (entry) =>
+    entry.operationallyAuthorized === false &&
+    entry.priority === null
+));
+
+console.log("\n=== CONFIGURACIONES DOCUMENTALES V2 ===");
+console.table(registry.summary);
+
 console.log("\nVALIDACION COMPLETADA");

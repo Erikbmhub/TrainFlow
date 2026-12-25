@@ -1858,3 +1858,35 @@ no prescribe y no persiste entrenamientos.
 Se conservan los 137 automaticos V1.
 
 No se ejecutaron nuevas pruebas de PostgreSQL real ni E2E.
+
+## C3.9.3-C3.9.4 — Configuraciones deportivas documentales
+
+Fecha: 25/12/2026.
+
+Se definen 22 configuraciones candidatas de identidad exacta,
+separando los datos de las reglas del dominio.
+
+### Responsabilidades
+
+- configuration-definitions.ts: datos de configuracion.
+- catalog-v2-configurations.domain.ts: reglas y propuestas.
+- check-catalog-v2-documentary.js: comprobacion real.
+- catalog-v2-configurations.domain.test.js: pruebas.
+
+### Validacion
+
+- 908 identidades comprobadas.
+- 22 configuraciones candidatas: 11 de nucleo y 11 complementarias.
+- 886 identidades sin propuesta de configuracion en este bloque.
+- 556/556 pruebas ordinarias.
+- 10/10 pruebas CF.
+- 29 comprobaciones SHA-256 correctas.
+- Typecheck correcto.
+
+### Limites
+
+Las configuraciones son propuestas documentales.
+No acreditan seguridad, competencia, prioridad ni elegibilidad.
+Los modelos y ajustes concretos de maquinas siguen pendientes.
+No hay autorizacion operativa ni cambios en V1.
+Sin cambios en API, frontend o base de datos.

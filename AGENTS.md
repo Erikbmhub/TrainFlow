@@ -434,3 +434,19 @@ C3.4-7 completa la cobertura documental inicial (908/908); no queda otro lote in
 - Typecheck correcto. Cero activaciones V2.
 - Siguiente bloque: configuraciones y politicas contextuales
   del nucleo inicial de prescripcion.
+
+### C3.9.3-C3.9.4 — Configuraciones documentales V2
+
+- 22 configuraciones candidatas verificadas contra 908 identidades.
+- 11 configuraciones de nucleo y 11 complementarias.
+- Datos separados de la logica del dominio.
+- 556/556 pruebas ordinarias y 10/10 de configuraciones.
+- 29 comprobaciones SHA-256 conservadas.
+- Cero autorizaciones operativas y prioridades aprobadas.
+- Siguiente bloque: politicas deportivas contextuales.
+
+### Revision arquitectonica obligatoria
+
+Antes de cerrar cada bloque revisar responsabilidades,
+dependencias, duplicacion de logica, contratos tipados,
+separacion de datos y dominio, y pruebas de regresion.
