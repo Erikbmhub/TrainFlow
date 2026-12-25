@@ -1821,3 +1821,40 @@ contra PostgreSQL real ni pruebas E2E.
 
 Sin cambios en V1, autenticación, API, frontend o base de datos.
 Sin activaciones operativas V2.
+
+## C3.9.1-C3.9.2 — Integracion documental del catalogo V2
+
+Fecha: 25/12/2026.
+
+Se incorpora un adaptador puro para cruzar inventario,
+perfiles, exclusiones, referencias y revisiones deportivas.
+
+### Distribucion comprobada
+
+- 838 identidades exclusivamente documentales.
+- 39 exclusiones preventivas.
+- 11 referencias de nucleo condicionadas.
+- 5 referencias de nucleo pendientes.
+- 12 referencias complementarias.
+- 3 referencias especializadas preseleccionadas.
+
+Total: 908 identidades.
+
+### Validacion
+
+- 546/546 pruebas ordinarias del backend.
+- DC-01 a DC-10: 10/10.
+- 29 comprobaciones SHA-256 de fuentes.
+- Typecheck correcto.
+- Sin cambios en los archivos originales del catalogo.
+
+### Limites
+
+El adaptador no acredita competencia tecnica, seguridad,
+adecuacion deportiva ni autorizacion operativa.
+
+No genera dictamenes positivos de elegibilidad,
+no prescribe y no persiste entrenamientos.
+Se conservan los 137 automaticos V1.
+
+No se ejecutaron nuevas pruebas de PostgreSQL real ni E2E.

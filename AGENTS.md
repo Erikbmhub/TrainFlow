@@ -421,3 +421,16 @@ C3.4-7 completa la cobertura documental inicial (908/908); no queda otro lote in
 - Typecheck y git diff --check correctos.
 - Sin autorización operativa, persistencia ni activaciones V2.
 - Siguiente bloque: integración controlada del catálogo y políticas deportivas.
+
+### C3.9.1-C3.9.2 — Adaptador documental V2
+
+- Adaptador puro y comprobador reproducible del catalogo real.
+- 908 identidades y 908 perfiles comprobados.
+- 137 automaticos V1 y 39 exclusiones preventivas conservados.
+- 31 referencias preseleccionadas: 16 de nucleo,
+  12 complementarias y 3 especializadas.
+- 29 comprobaciones SHA-256 correctas.
+- 546/546 pruebas ordinarias y 10/10 del adaptador.
+- Typecheck correcto. Cero activaciones V2.
+- Siguiente bloque: configuraciones y politicas contextuales
+  del nucleo inicial de prescripcion.
