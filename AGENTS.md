@@ -498,3 +498,15 @@ separacion de datos y dominio, y pruebas de regresion.
 - 597/597 pruebas ordinarias; RE-01 a RE-14 correctas.
 - Sin cambios en elegibilidad, minimos ni autorizacion.
 - Siguiente bloque: prioridades deportivas contextuales.
+
+### C3.10.4-C3.11.3 — Primer laboratorio de planificacion V2
+
+- Integracion experimental del selector, orquestador y compositor.
+- Identidades reales del catalogo y evidencias exclusivamente ficticias.
+- Cinco escenarios: fuerza, hipertrofia y tres perfiles de cuerpo griego.
+- Cobertura experimental de 13 regiones en hipertrofia y cuerpo griego.
+- Ventanas regionales separadas y enfasis diferenciado.
+- Comprobacion de las 39 exclusiones preventivas reales.
+- 612/612 pruebas ordinarias; CP-01 a CP-15 correctas.
+- Cero activaciones operativas.
+- Siguiente bloque: generalizar politicas de composicion y agenda.

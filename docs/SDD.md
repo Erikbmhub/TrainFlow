@@ -2029,3 +2029,44 @@ necesidades obligatorias ni dosis base.
 Pendiente de integracion en planificaciones reales.
 Sin activaciones V2 ni cambios en V1,
 API, frontend o base de datos.
+
+## C3.10.4-C3.11.3 — Laboratorio de microciclos V2
+
+Fecha: 25/12/2026.
+
+Se incorpora un laboratorio aislado en backend/tests,
+que utiliza las identidades reales del catalogo y reutiliza
+los componentes existentes del motor deportivo.
+
+### Resultados experimentales
+
+- Fuerza: 44 series fisicas semanales.
+- Hipertrofia: 56 series fisicas semanales.
+- Cuerpo griego masculino: 67 series.
+- Cuerpo griego femenino: 67 series.
+- Cuerpo griego neutro: 63 series.
+
+Los escenarios de hipertrofia y cuerpo griego presentan
+dos exposiciones en las 13 regiones principales.
+Los perfiles redistribuyen el enfasis sin eliminar la base.
+
+### Validacion
+
+- 612/612 pruebas ordinarias.
+- CP-01 a CP-15: 15/15.
+- Typecheck correcto.
+- 908 identidades y 137 automaticos V1 conservados.
+- 39 exclusiones preventivas respetadas en el informe.
+- 29 comprobaciones SHA-256 correctas.
+
+### Limites
+
+Las prioridades, dosis y evidencias son experimentales.
+Las ventanas regionales se suministran mediante fixtures;
+no acreditan recuperacion ni optimizacion general de agenda.
+
+Pendientes de validacion deportiva los aportes indirectos,
+volumen por nivel, prioridades y progresion.
+
+Sin autorizacion operativa, persistencia de planes,
+cambios en V1, API, frontend o base de datos.
