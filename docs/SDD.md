@@ -1781,3 +1781,43 @@ Se contrastaron cuatro borradores de 4×60 con el validador existente de C3.8.2:
 Erik ratificó las hipótesis de C3.8.3 para fixtures, sin autorización operativa. [Datos versionados](../backend/src/services/sport-quantitative-bands.ts) y [compositor puro](../backend/src/services/sport-microcycle-composition.domain.ts) reutilizan C3.7 y C3.8.2. Ordenan candidatos elegibles y comprueban tuplas propuestas, colocan obligatorias primero y redistribuyen un cupo fijo de series por énfasis. Solo se agrupan superseries con compatibilidad en el contexto/configuración; ni el tiempo ni el intervalo de 48–72 h acreditan recuperación. No se aplica progresión.
 
 **Validación:** 138/138 (12 MC sintéticas y 126 regresiones), typecheck y diff correctos. El [contrato](catalogo-v2/contrato-compositor-sintetico-c3.8.4.md) incluye cinco ejemplos generados, diferencias por objetivo y perfil, y límites del algoritmo voraz. Los resultados son borradores sin autorización ni ruta de persistencia. Sin catálogo conectado, V1 modificado, cambios de datos o activaciones V2; se preservan 908 identidades y 39 exclusiones. Híbrido y Running conservan sus dependencias, sin generación. Paso propuesto, no iniciado: validar casos de agenda y atribuciones/recuperación con evidencia autorizada antes de plantear un bloque operativo.
+
+## C3.8.5 — Backtracking acotado del compositor de microciclos
+
+Fecha: 25/12/2026.
+
+### Implementación
+
+Se sustituye la colocación voraz de exposiciones obligatorias
+por una búsqueda determinista con retroceso y un máximo de
+10000 intentos.
+
+La búsqueda conserva elegibilidad, prioridad contextual,
+disponibilidad, continuidad, restricciones y presupuesto temporal.
+
+Los ejercicios complementarios se colocan posteriormente,
+sin desplazar las exposiciones obligatorias.
+
+### Diagnósticos
+
+- REQUIRED_PLACEMENT_SEARCH_EXHAUSTED: alternativas agotadas.
+- REQUIRED_SEARCH_LIMIT_REACHED: límite de búsqueda alcanzado.
+
+Ninguno de estos resultados autoriza un borrador incompleto.
+
+### Validación
+
+- MC-01 a MC-20: 20/20.
+- Suite ordinaria del backend: 536/536.
+- Typecheck: correcto.
+- git diff --check: correcto.
+
+### Limitaciones
+
+Composición exclusivamente sintética.
+La búsqueda no garantiza optimalidad global ni factibilidad
+deportiva real. No se han ejecutado pruebas específicas nuevas
+contra PostgreSQL real ni pruebas E2E.
+
+Sin cambios en V1, autenticación, API, frontend o base de datos.
+Sin activaciones operativas V2.

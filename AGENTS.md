@@ -410,3 +410,14 @@ C3.4-7 completa la cobertura documental inicial (908/908); no queda otro lote in
 **C3.8.3 · Propuesta cuantitativa pendiente de ratificación.** Erik aceptó C3.8.2 (126/126). La [matriz y los cuatro microciclos sintéticos](docs/catalogo-v2/diseno-cuantitativo-prescripcion-c3.8.3.md) diferencian papeles, intensidad y volumen, con especial atención a Cuerpo griego. Tiempo y forma comprobados en 16 sesiones con el validador existente; recuperación y factibilidad deportiva no acreditadas. Preservar el déficit observado y las cuatro brechas híbridas, sin aplicar las dosis ni iniciar implementación antes de ratificación. Ver [continuidad](docs/SDD.md#c383-diseño-cuantitativo-de-la-prescripción).
 
 **C3.8.4 · Validación sintética exclusiva.** Erik ratificó las hipótesis de C3.8.3 para fixtures, no su uso deportivo. Compositor puro sobre C3.7 y C3.8.2, con reserva de necesidades obligatorias y cupo complementario fijo. 138/138 pruebas focalizadas. No confundir recuperación con tiempo, ni tuplas de fixture con dosis operativas. No conectar catálogo, habilitar persistencia o iniciar progresión. Ver [continuidad](docs/SDD.md#c384-políticas-cuantitativas-y-composición-sintética).
+
+### C3.8.5 — Backtracking del compositor sintético
+
+- Implementado backtracking determinista para exposiciones obligatorias.
+- Límite de búsqueda de 10000 intentos.
+- Diferencia entre agotamiento de alternativas y límite de búsqueda.
+- Los complementos conservan la asignación voraz posterior.
+- Validación: 20/20 pruebas del compositor y 536/536 de la suite ordinaria.
+- Typecheck y git diff --check correctos.
+- Sin autorización operativa, persistencia ni activaciones V2.
+- Siguiente bloque: integración controlada del catálogo y políticas deportivas.
