@@ -24,6 +24,11 @@ type InventoryOccurrence = Readonly<{
   allowedWindowIds?: readonly string[];
 }>;
 
+export type TrainingJourney = Readonly<{
+  id: `A${number}`;
+  occurrenceIds: readonly string[];
+}>;
+
 export type SyntheticWeeklyAssignmentInput = Readonly<{
   policy: ResolvedSportPolicy;
   registry: DocumentaryConfigurationRegistry;
@@ -37,6 +42,7 @@ export type SyntheticWeeklyAssignmentInput = Readonly<{
   }>;
   availability: Readonly<{ status: "UNKNOWN" }>
     | Readonly<{ status: "CONFIRMED"; windows: readonly Window[] }>;
+  journeys?: readonly TrainingJourney[];
   recovery: SyntheticRecovery | null;
   optimization?: SyntheticWeeklyOptimization;
   maxAttempts: number;
@@ -106,7 +112,7 @@ function overlap(a: Window, b: Window): boolean {
 type Finding = Readonly<{ code: string; ref?: string; actual?: number; expected?: number }>;
 
 export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmentInput) {
-  const { context, inventory, availability, recovery, optimization } = input;
+  const { context, inventory, availability, journeys, recovery, optimization } = input;
   const basePolicy = input.policy.prescription;
   const suppliedCriteria = Array.isArray(basePolicy.completion?.criteria) ? basePolicy.completion.criteria : [];
   const sessionCriterion = suppliedCriteria.find((item) => item?.kind === "sessions" && item.importance === "required");
@@ -120,7 +126,7 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
   };
   let attempts = 0;
   const searchMetrics = {
-    sameDayWindow: 0, sessionCount: 0, overlap: 0, recoveryVeto: 0, timeBudget: 0,
+    sameDayWindow: 0, sessionCount: 0, journeyPlacement: 0, overlap: 0, recoveryVeto: 0, timeBudget: 0,
     partialValidations: 0, terminalValidations: 0, feasibleWitnesses: 0,
   };
   const result = () => ({
@@ -148,6 +154,15 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
   }
   const requiredSessions = sessionCriterion.count;
   const maxSessionSeconds = timeCriterion.maxSeconds;
+  const journeyOrder = journeys?.flatMap(({ occurrenceIds }) => occurrenceIds) ?? [];
+  if (journeys && (journeys.length !== requiredSessions
+    || journeys.some(({ id, occurrenceIds }, index) => id !== `A${index + 1}` || !occurrenceIds.length)
+    || journeyOrder.length !== occurrenceIds.size || new Set(journeyOrder).size !== journeyOrder.length
+    || journeyOrder.some((id) => !occurrenceIds.has(id)))) {
+    return reject("INVALID_INPUT", { code: "INVALID_JOURNEY_SEQUENCE" });
+  }
+  const journeyByOccurrence = new Map(journeys?.flatMap(({ occurrenceIds }, index) =>
+    occurrenceIds.map((id) => [id, index] as const)));
   if (inventory.occurrences.some(({ id, needId, additionalNeedIds, combinationRef, contributions }) =>
     !id.trim() || !combinationRef.trim() || !Object.hasOwn(basePolicy.needs, needId)
       || (additionalNeedIds ?? []).some((id) => !Object.hasOwn(basePolicy.needs, id))
@@ -266,7 +281,10 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
       code: "INSUFFICIENT_REACHABLE_DAYS", actual: reachableDays.size, expected: requiredSessions,
     });
   }
-  items.sort((a, b) => a.allowed.length - b.allowed.length || byKey(a.id, b.id));
+  const positionByOccurrence = new Map(journeyOrder.map((id, index) => [id, index]));
+  items.sort((a, b) => journeys
+    ? positionByOccurrence.get(a.id)! - positionByOccurrence.get(b.id)!
+    : a.allowed.length - b.allowed.length || byKey(a.id, b.id));
   const canonicalOffers = new Map(items.map(({ id, canonicalOffer }) => [id, canonicalOffer]));
   const ignoredRecovery = new Set(optimization && recovery
     ? unknownPreferredRecovery(recovery, new Map(items.map(({ id, allowed }) => [id, allowed]))) : []);
@@ -322,12 +340,23 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
     }
     const allocation = [...placements.entries()].sort(([a], [b]) => byKey(a, b))
       .map(([occurrenceId, window]) => ({ occurrenceId, windowId: window.id, day: window.day }));
-    const witness = { draft, validation, recovery: recoveryReport, allocation };
+    const journeySchedule = sessions.map(({ day }, index) => {
+      const journey: TrainingJourney = {
+        id: `A${index + 1}`,
+        occurrenceIds: [...placements].filter(([, window]) => window.day === day).map(([id]) => id),
+      };
+      return { journey, day, windowId: occupied.get(day)!.window.id };
+    });
+    const witness = {
+      draft, validation, recovery: recoveryReport, allocation,
+      journeys: journeySchedule.map(({ journey }) => journey),
+      journeySchedule: journeySchedule.map(({ journey, day, windowId }) => ({ journeyId: journey.id, day, windowId })),
+    };
     searchMetrics.feasibleWitnesses++;
     if (!optimization) return { ...witness, score: undefined };
     // Placement insertion order is the materialized block order.
-    const key = JSON.stringify(sessions.map(({ day }) => [occupied.get(day)?.window.id,
-      [...placements].filter(([, window]) => window.day === day).map(([id]) => [id, canonicalOffers.get(id)])]));
+    const key = JSON.stringify(journeySchedule.map(({ journey, windowId }) =>
+      [windowId, journey.occurrenceIds.map((id) => [id, canonicalOffers.get(id)])]));
     const emphasis = emphasisCriteria.map(({ region, ids }) =>
       ({ region, criteria: criteria.filter(({ id }) => ids.includes(id)) }));
     const score = scoreSyntheticWeek({
@@ -343,9 +372,17 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
     length: items.length,
     *optionsAt(depth) {
       const { id, block, allowed } = items[depth];
+      // On reallocation items are traversed in the fixed journey/block order.
+      const priorItem = items[depth - 1];
+      const priorWindow = journeys && priorItem ? placements.get(priorItem.id) : undefined;
+      const continuesJourney = priorItem && journeyByOccurrence.get(priorItem.id) === journeyByOccurrence.get(id);
       const candidates = [...allowed].sort((a, b) => Number(occupied.has(a.day)) - Number(occupied.has(b.day))
         || a.day - b.day || byKey(a.id, b.id));
       for (const window of candidates) {
+        if (priorWindow && (continuesJourney ? window.id !== priorWindow.id : window.day <= priorWindow.day)) {
+          searchMetrics.journeyPlacement++;
+          continue;
+        }
         const previous = occupied.get(window.day);
         if (previous && previous.window.id !== window.id) {
           searchMetrics.sameDayWindow++;

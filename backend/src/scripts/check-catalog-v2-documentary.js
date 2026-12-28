@@ -9,11 +9,15 @@ import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 
 import { buildDocumentaryCatalog } from "../services/catalog-v2-documentary.domain.ts";
+import { resolveSportPolicy } from "../services/sport-policy-resolution.domain.ts";
+import { prepareSportCandidates } from "../services/sport-candidate-preparation.domain.ts";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
 
-const root = process.argv[2]
-  ? resolve(process.argv[2])
+const args = process.argv.slice(2);
+const sourcePath = args.find((argument) => argument !== "--d1");
+const root = sourcePath
+  ? resolve(sourcePath)
   : resolve(repo, "../Evorix-catalogo-v2-revision");
 
 const cache = new Map();
@@ -294,5 +298,67 @@ console.log(
 );
 
 console.log("Autorizaciones operativas: 0");
+
+if (args.includes("--d1")) {
+  const policy = resolveSportPolicy({
+    objective: "cuerpo_griego", level: "intermediate", phase: "habitual",
+    profile: { kind: "neutral" }, sessions: 4, minutes: 60,
+  }, matrix);
+  assert.equal(policy.status, "POLICY_RESOLVED");
+
+  const inventoryRevision = createHash("sha256").update(readBytes(resolve(root, "catalog-v2-inventory.json"))).digest("hex");
+  const exclusionsRevision = createHash("sha256").update(JSON.stringify(input.exclusions)).digest("hex");
+  const configurationsRevision = createHash("sha256").update(JSON.stringify(registry.proposals)).digest("hex");
+  // Snapshot of the local audit, NOT of a gym or athlete. The hash identifies
+  // the source checked, not an approved revision of a sporting identity.
+  const snapshot = {
+    snapshotRef: `d1-documentary:${inventoryRevision}`,
+    scope: { contextRef: "d1-local-audit", objectiveId: policy.prescription.objective, levelId: policy.documentaryNeeds.level },
+    policy: policy.prescription.key,
+    catalogRevision: inventoryRevision, exclusionsRevision, configurationsRevision,
+    equipmentRevision: "not-supplied", evidenceRevision: "not-supplied",
+  };
+  const at = Date.now();
+  const prepared = prepareSportCandidates(policy, registry, {
+    validity: { snapshot, evaluatedAt: at, validUntil: at + 1 },
+    current: snapshot, at,
+    facts: {
+      snapshotRef: snapshot.snapshotRef, scope: "SYNTHETIC_ONLY",
+      identityVersions: {}, excludedIdentityIds: [], evidence: [],
+    },
+  });
+  if (prepared.status === "CANDIDATES_NOT_PREPARED") {
+    throw new Error(`D.1: preparacion incoherente: ${JSON.stringify(prepared.diagnostics)}`);
+  }
+  const byIdentity = new Map(result.entries.map((entry) => [entry.key, entry]));
+  const shortlist = [
+    "bench-press-barbell-flat", "seated-row-low-cable", "lat-pulldown-wide-grip", "seated-dumbbell-press",
+    "leg-press-machine", "hip-thrust-barbell-bench", "seated-leg-curl", "standing-calf-raise",
+    "low-cable-biceps-curl", "cable-triceps-pushdown", "cable-pallof-press",
+  ];
+  const regional = auditRegionalCandidates(prepared.review);
+  console.log("\n=== D.1: PREPARACION LOCAL NO OPERATIVA ===");
+  console.table(shortlist.map((configurationId) => {
+    const proposal = registry.proposals.find(({ configuration }) => configuration.id === configurationId);
+    assert.ok(proposal, `Sin configuracion documental D.1: ${configurationId}`);
+    const entry = byIdentity.get(proposal.identityId);
+    assert.ok(entry, `Sin identidad de catalogo D.1: ${proposal.identityId}`);
+    return {
+      exercise: entry.name, identity: entry.key, configuration: configurationId,
+      version: proposal.configuration.version, status: entry.status, equipmentRequired: proposal.equipment.join(", "),
+      documentaryRegions: regional.regions.filter(({ candidates }) =>
+        candidates.some((candidate) => candidate.configurationId === configurationId)).map(({ region }) => region).join(", "),
+    };
+  }));
+  console.log("Preparador V2:", prepared.status);
+  console.log("Necesidades obligatorias sin oferta:", prepared.diagnostics
+    .filter(({ code }) => code === "REQUIRED_EXPERIMENTAL_OFFER_MISSING").map(({ needId }) => needId).join(", "));
+  console.log("Ofertas verificadas:", prepared.options.reduce((total, { relations }) =>
+    total + relations.reduce((count, { offers }) => count + offers.length, 0), 0));
+  console.log("Diagnosticos V2:", [...new Set(prepared.diagnostics.map(({ code }) => code))].sort().join(", "));
+  console.log("Cobertura y frecuencia deportivas acreditadas:", regional.sportingCoverageAccredited,
+    regional.frequencyAccredited);
+  console.log("Asignacion no iniciada: sin inventario acreditado, agenda/equipo por franja ni recuperacion verificable.");
+}
 
 console.log("\nVALIDACION COMPLETADA");

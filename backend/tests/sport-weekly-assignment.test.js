@@ -3,8 +3,29 @@ import test from "node:test";
 
 import { compareSyntheticAssignmentScores, composeSyntheticWeeklyAssignment } from "../src/services/sport-weekly-assignment.domain.ts";
 import { weeklyInventoryFixture } from "./fixtures/sport-weekly-inventory.fixture.js";
+import { cuerpoGriegoD3 } from "./fixtures/cuerpo-griego-d3.fixture.js";
 
 const solve = composeSyntheticWeeklyAssignment;
+
+test("D3: catálogo documental, cuatro ventanas, mínimos, complementariedad y recuperación sintética", () => {
+  const input = cuerpoGriegoD3();
+  const result = solve(input);
+  assert.equal(result.status, "FEASIBLE");
+  assert.equal(result.optimality, "PROVEN_OPTIMAL");
+  assert.deepEqual(result.journeys.map(({ id }) => id), ["A1", "A2", "A3", "A4"]);
+  checkBoundary(result);
+  const { completeness, weeks } = result.validation;
+  const required = completeness.weeks[0].criteria.filter(({ importance }) => importance === "required");
+  assert.equal(required.filter(({ id, actual }) => id.startsWith("group:") && actual === 2).length, 10);
+  assert.equal(required.filter(({ id }) => id.startsWith("need:")).length, 5);
+  assert.ok(required.every(({ status }) => status === "SATISFIED"));
+  assert.deepEqual(weeks[0].budgets.map(({ day, total }) => [day, total]), [[1, 2550], [2, 1800], [4, 2430], [6, 1800]]);
+  assert.deepEqual(weeks[0].workByMethod, { resistance: 40, technical: 4, running: 0 });
+  assert.equal(new Set(weeks[0].occurrences.flatMap(({ setIds }) => setIds)).size, 44);
+  assert.equal(result.score.details.complementaryDeficits.length, 0);
+  assert.equal(result.recovery.length, 13);
+  assert.ok(result.recovery.every(({ status }) => status === "MET"));
+});
 const findItem = (input, id) => input.inventory.occurrences.find((item) => item.id === id);
 const fixedThree = ["d1", "d2", "d1", "d2", "d1", "d3", "d2", "d3", "d1", "d3"];
 
@@ -19,6 +40,52 @@ function checkBoundary(result) {
   assert.equal(result.persistableAsPlan, false);
   if (result.status !== "FEASIBLE") assert.equal(result.draft, undefined);
 }
+
+test("D4: desplazar ventanas conserva identidades, agrupación y orden de las jornadas", () => {
+  const first = solve(smallProblem());
+  assert.equal(first.status, "FEASIBLE");
+  const moved = smallProblem();
+  moved.journeys = first.journeys;
+  moved.availability.windows = moved.availability.windows.slice(0, 3).map((window) => ({
+    ...window, id: `moved-${window.id}`, day: window.day + 1, startsAtSeconds: window.startsAtSeconds + 86400,
+  }));
+  for (const item of moved.inventory.occurrences) item.allowedWindowIds = item.allowedWindowIds.map((id) => `moved-${id}`);
+  const result = solve(moved);
+  assert.equal(result.status, "FEASIBLE");
+  assert.deepEqual(result.journeys, first.journeys);
+  assert.deepEqual(result.journeySchedule.map(({ day }) => day), [2, 3, 4]);
+  assert.deepEqual(result.draft.weeks[0].sessions.map(({ blocks }) => blocks),
+    first.draft.weeks[0].sessions.map(({ blocks }) => blocks));
+  assert.equal(result.validation.completeness.status, "COMPLETE");
+  moved.recovery.previous = { status: "CONFIRMED", startsAtSeconds: 160000, endsAtSeconds: 172750 };
+  moved.recovery.rules = [{
+    id: "edge", evidenceRef: "fixture:edge", first: { kind: "previous" },
+    second: { kind: "occurrence", id: "U1" }, minGapSeconds: 120,
+  }];
+  const rejected = solve(moved);
+  assert.equal(rejected.status, "PROVEN_INFEASIBLE");
+  assert.ok(rejected.diagnostics.some(({ code }) => code === "RECOVERY_VETO"));
+  checkBoundary(rejected);
+});
+
+test("D4: jornadas diferentes no acreditan días distintos ni admiten intercambiar identidades", () => {
+  const input = smallProblem();
+  input.journeys = solve(input).journeys;
+  // Horas diferentes el mismo día no constituyen una segunda exposición diaria.
+  input.availability.windows[1].day = 1;
+  const sameDay = solve(input);
+  assert.equal(sameDay.status, "PROVEN_INFEASIBLE");
+  assert.ok(sameDay.diagnostics.some(({ code }) => code === "INSUFFICIENT_REACHABLE_DAYS"));
+  input.availability.windows[1].day = 2;
+  for (const item of input.inventory.occurrences) {
+    item.allowedWindowIds = item.allowedWindowIds.map((id) => id === "d1" ? "d2" : id === "d2" ? "d1" : id);
+  }
+  const reversed = solve(input);
+  assert.equal(reversed.status, "PROVEN_INFEASIBLE");
+  assert.ok(reversed.searchMetrics.journeyPlacement > 0);
+  input.journeys = [input.journeys[1], input.journeys[0], input.journeys[2]];
+  assert.equal(solve(input).diagnostics[0].code, "INVALID_JOURNEY_SEQUENCE");
+});
 
 test("C2-01: mismo inventario y dosis en 3–6 sesiones exactas con ambos techos", () => {
   let reference;

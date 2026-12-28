@@ -596,3 +596,33 @@ separacion de datos y dominio, y pruebas de regresion.
   validaciones sin confundir presupuesto con prueba de optimalidad.
 - La demostración con candidatos reales sigue pendiente de acreditar
   las ofertas y el contexto. Ver [C.4 en el SDD](docs/SDD.md#c4--consolidación-y-medición-del-compositor-v2).
+
+### D.1 — Identidades reales, demostración aún sin testigo acreditado
+
+- C.4 aprobado y consolidado en `45d7853`. D.1 verificó 11 referencias
+  documentales; cero ofertas acreditadas para el caso solicitado.
+- No sustituir evidencia contextual por perfiles del catálogo ni por
+  fixtures de dosis, aportes, equipo o recuperación. La asignación
+  queda pendiente del expediente indicado en [el SDD](docs/SDD.md#d1--demostración-local-con-identidades-reales-preparación-bloqueada).
+
+### D.2 — Expedientes acotados
+
+- Consultar los [expedientes D.2](docs/catalogo-v2/expedientes-d2.md).
+  La procedencia documental está trazada para las 11 referencias;
+  la acreditación contextual sigue pendiente. No ejecutar asignación
+  ni confundir una proyección nominal con cobertura demostrada.
+
+### D.3 — Demostración controlada con catálogo real
+
+- El fixture D.3 permite asignar un escenario cerrado con las
+  referencias documentales de D.2 y supuestos sintéticos explícitos.
+  Su factibilidad no resuelve la acreditación contextual pendiente ni
+  autoriza prescripción, persistencia o activación. Ver el SDD.
+
+### D.4 — Jornadas A1–A6
+
+- Identificar las jornadas por su secuencia A1–An, no por el día de la
+  semana, para cualquier objetivo, nivel, perfil o modalidad. Al mover
+  la agenda conservar los IDs y reevaluar disponibilidad y recuperación.
+- La frecuencia muscular se acredita en días locales distintos, no
+  por contar IDs diferentes. Ver [D.4 en el SDD](docs/SDD.md#d4--secuencia-de-jornadas-independiente-de-la-agenda).

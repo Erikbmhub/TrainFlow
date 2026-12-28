@@ -2376,3 +2376,130 @@ Pendiente de integración.
    para la demostración, sin venderlo como óptimo. Si falta evidencia
    o no hay testigo, mostrar diagnóstico, no rellenar huecos. Sin API,
    persistencia, prescripción a usuarios ni activación.
+
+## D.1 — Demostración local con identidades reales: preparación bloqueada
+
+Erik aprobó C.4 (663/663), consolidado en `45d7853`. D.1 resolvió la
+política exacta: cuerpo griego, intermedio habitual, neutro, cuatro
+sesiones de hasta 3600 s. Reproducir la revisión con
+`node backend/src/scripts/check-catalog-v2-documentary.js --d1`.
+El comando usa el inventario real local y el preparador V2, no los
+fixtures. Verifica las fuentes documentales y lista la identidad,
+configuración versionada, estado, equipo requerido y proyección regional
+de cada candidato. El hash del inventario identifica la fuente revisada,
+no una versión deportiva aprobada.
+
+**Evidencia verificada:** 11 candidatos documentales en
+`c3.9.3-draft-1` (6 condicionados y 5 complementarios en revisión).
+Las propuestas de la preselección cubren nominalmente pecho (press
+de banca), espalda alta (remo), dorsales (jalón), hombros (press
+sentado), cuádriceps (prensa), glúteos (hip thrust), isquios (curl
+femoral), gemelos (elevación de talones), bíceps (curl), tríceps
+(pushdown) y tronco funcional (Pallof). Son proyecciones documentales,
+no aportes acreditados ni una distribución semanal.
+
+**Resultado ejecutado:** `CANDIDATES_DIAGNOSTIC_ONLY`, cero ofertas
+verificadas. Sin oferta en empuje/fuerza, tracción/fuerza,
+rodilla/volumen, posterior/volumen ni tronco/función. El preparador
+se detiene ante `IDENTITY_VERSION_UNKNOWN`: la identidad de catálogo
+y la revisión documental de la configuración existen, pero no se
+suministró la versión contextual de identidad.
+
+Para reanudar, aportar un expediente local cerrado y verificable que
+vincule esas versiones con aprobación y vigencia, competencia y
+requisitos de registro, adecuación, dosis indivisibles por necesidad
+y aportes acreditados (directos, indirectos o funcionales). Incluir
+cuatro ventanas con intervalos y equipo comprobado por franja y reglas
+y hechos aplicables de recuperación intra y entre microciclos. El
+contrato actual de entrada es sintético y no autentica referencias:
+ningún dato de fixture ni una etiqueta de nivel sustituye esa revisión.
+
+No se ejecutó la asignación con un inventario vacío ni se infirió
+inviabilidad; no existe un entrenamiento obtenido ni se acreditaron
+mínimos musculares, complementariedad, dosis o duración real. Sin
+activación ni persistencia, sin V1, API, frontend o base de datos.
+Validación local: 663/663 pruebas, typecheck correcto, 29 verificaciones
+documentales y 0 activaciones V2.
+
+## D.2 — Expedientes acotados de acreditación
+
+El [expediente D.2](catalogo-v2/expedientes-d2.md) conserva identidad
+documental, configuración, fuentes y condiciones de las 11 referencias
+de D.1. Hay referencias nominales para los diez grupos y las cinco
+necesidades, no acreditación deportiva. Falta el expediente contextual
+de elegibilidad, competencia, dosis, aportes, agenda, equipo y recuperación
+que permita elevarlas a ofertas. No se ejecutó asignación semanal ni se
+habilitaron candidatos.
+
+Comprobación D.2: huella del inventario y cruce dirigido de las 11
+claves con perfiles, configuraciones, proyecciones y política resuelta
+(10 grupos y 5 necesidades nominales). Sin repetir la auditoría de
+las 908 fichas. Sin cambios de código en D.2.
+
+## D.3 — Demostración controlada con catálogo real
+
+Ejecutar `node backend/tests/fixtures/cuerpo-griego-d3.fixture.js`.
+El [fixture](../backend/tests/fixtures/cuerpo-griego-d3.fixture.js) usa
+las once referencias verificadas en D.2 y no reabre la auditoría del
+catálogo. Identidades, variantes y proyecciones provienen del registro
+documental. Las proyecciones se convierten en créditos de prueba
+solo para su región explícita; no se atribuyen créditos secundarios.
+Competencia, aprobación, versión contextual de identidad, adecuación,
+equipo disponible, bases y valores de carga, tiempos y agenda son
+hechos sintéticos, no acreditaciones. Las dosis se declaran como
+tuplas completas, cribadas por las bandas del motor C3.8.3/C3.12.2;
+no se calculan kilos con porcentajes ni se atribuye validez clínica
+o deportiva a los valores.
+
+Escenario cerrado: cuerpo griego, intermedio habitual, neutro; cuatro
+ventanas de 60 min a las 18:00 de una semana local ficticia. Se simula
+equipo disponible en todas, dos franjas de torso y dos de tren inferior,
+y los bloques de fuerza disponibles el primer día. Las 22 ocurrencias
+son indivisibles. Se comprueba separación sintética de 48 h entre
+repeticiones de cada configuración y dos reglas direccionales con
+esfuerzos ficticios anterior y siguiente. No es una regla universal
+ni una evaluación de fatiga acumulada.
+
+El asignador V2 reutiliza su preparador y validador sin excepciones.
+Resultado: `FEASIBLE` y `PROVEN_OPTIMAL` dentro del escenario cerrado
+(3582 intentos), 40 series de resistencia y 4 unidades técnicas únicas.
+Días 1, 2, 4 y 6: 42:30, 30:00, 40:30 y 30:00, incluidas preparación,
+pausas, transiciones y reserva. Cumple las cinco necesidades, dos
+días por cada uno de los diez grupos y las 13 reglas de recuperación.
+Cumple dos parejas preferentes (fuerza–función y volumen–función);
+quedan preferentes fuerza de rodilla y posterior y complemento de
+hombro, sin añadir dosis. El comando imprime el detalle de los bloques.
+
+Sin persistencia, activación global, cambios de contrato o uso
+operativo. La acreditación contextual real de D.2 continúa pendiente.
+Validación local: 664/664 pruebas ordinarias y typecheck correcto.
+
+## D.4 — Secuencia de jornadas independiente de la agenda
+
+Erik acepta D.3 como demostración no operativa y ratifica que toda
+secuencia de 3–6 entrenamientos se identifica como A1–A3 hasta A1–A6,
+independientemente del objetivo, nivel, perfil o modalidad.
+
+El asignador V2 devuelve `journeys` (ID y ocurrencias ordenadas) por
+separado de `journeySchedule` (vínculo a día local y ventana).
+En la primera composición numera las jornadas por orden de ejecución.
+Al devolver la misma secuencia como entrada, busca en la nueva agenda
+sin renumerar, reordenar, dividir ni fusionar jornadas. El llamante
+aporta las ventanas compatibles actualizadas y el contexto de recuperación
+del nuevo calendario. Los IDs son locales a la secuencia; una futura
+sustitución podrá conservarlos dentro del plan, sin convertirlos en
+identificadores globales de persistencia.
+
+`day` sigue representando el día local en el borrador validable,
+no la identidad de la jornada. Se conserva para contabilizar exposiciones
+en días distintos, respetar disponibilidad y ordenar sesiones. Recuperación
+usa intervalos acreditados del escenario, no diferencias entre índices A.
+No se amplía el alcance de modalidades ni se cambia el laboratorio
+histórico, V1, API, frontend o persistencia.
+
+La demostración D.3 muestra A1–A4 con 42:30, 30:00, 40:30 y 30:00,
+sin cambiar su asignación ni su óptimo sintético. Se verifican
+desplazamiento con IDs y bloques intactos, recuperación incompatible,
+dos ventanas del mismo día y rechazo de inversión de la secuencia.
+Validación local: 666/666 pruebas ordinarias, 26/26 focalizadas y
+typecheck correcto.
