@@ -1,31 +1,30 @@
-import { selectionCandidateKey } from "./exercise-selection.domain.ts";
+// Historical C3.8–C3.12.1 characterization; not an alternative V2 entry point.
+import { compositionExercise, draftFor, straightCompositionBlock, type CompositionSession } from "../../src/services/sport-weekly-assignment.domain.ts";
+import { selectionCandidateKey } from "../../src/services/exercise-selection.domain.ts";
 import {
   evaluateSportPlanning,
   type SportPlanningSnapshot,
-} from "./sport-planning-evaluation.domain.ts";
+} from "../../src/services/sport-planning-evaluation.domain.ts";
 import {
   quantitativeHypotheses,
   resolveQuantitativeBands,
   type QuantitativeMethod,
   type QuantitativePhase,
-} from "./sport-quantitative-bands.ts";
-import { inRange, validExperimentalDose, whole, type ExperimentalDose } from "./sport-experimental-dose.domain.ts";
-import { searchComposition } from "./sport-composition-search.domain.ts";
+} from "../../src/services/sport-quantitative-bands.ts";
+import { inRange, validExperimentalDose, whole, type ExperimentalDose } from "../../src/services/sport-experimental-dose.domain.ts";
+import { searchComposition } from "../../src/services/sport-composition-search.domain.ts";
 import {
   validatePrescriptionPolicy,
   validateSportPrescription,
-} from "./sport-prescription-validation.domain.ts";
+} from "../../src/services/sport-prescription-validation.domain.ts";
 import type {
   PrescriptionBlock,
-  PrescriptionDraft,
   PrescriptionExercise,
   PrescriptionPolicy,
-  NeedReference,
   TracedPrescriptionExercise,
-} from "./sport-prescription.types.ts";
+} from "../../src/services/sport-prescription.types.ts";
 
 type Key = Parameters<typeof selectionCandidateKey>[0];
-export type CompositionSession = Extract<PrescriptionDraft, { schemaVersion: 2 }>["weeks"][number]["sessions"][number];
 type Session = CompositionSession;
 type Window = Omit<Session, "blocks">;
 type NeedRule = Readonly<{
@@ -161,44 +160,6 @@ function materialize(
     }
   }
   return { ...window, blocks };
-}
-
-export function straightCompositionBlock(exercise: TracedPrescriptionExercise, dose: ExperimentalDose) {
-  return {
-    method: "straight" as const, exercise, betweenRoundsSeconds: dose.pauseSeconds,
-    transitionAfterSeconds: dose.transitionSeconds,
-  };
-}
-
-export function compositionExercise(
-  occurrenceId: string, offer: ExperimentalDose & Pick<Offer, "candidate" | "familyId" | "contributions">,
-  primary: NeedReference, alsoSatisfies: readonly NeedReference[] = [],
-): TracedPrescriptionExercise {
-  return {
-    ...structuredClone(offer.dose), ...primary,
-    familyId: offer.familyId,
-    occurrence: {
-      id: occurrenceId,
-      candidate: { identity: { ...offer.candidate.identity }, configuration: { ...offer.candidate.configuration } },
-      combinationRef: offer.combinationRef,
-      alsoSatisfies: alsoSatisfies.map((reference) => ({ ...reference })),
-    },
-    contributions: offer.contributions.map((entry) => ({ ...entry })),
-    sets: Array.from({ length: offer.sets }, (_, index) => ({
-      id: JSON.stringify([occurrenceId, index + 1]), workSeconds: offer.workSeconds,
-    })),
-  };
-}
-
-export function draftFor(
-  policy: PrescriptionPolicy,
-  sessions: readonly Session[],
-): PrescriptionDraft {
-  return {
-    schemaVersion: policy.schemaVersion,
-    policy: { ...policy.key },
-    weeks: [{ week: 1, sessions }],
-  };
 }
 
 export function composeSyntheticMicrocycle(input: SyntheticCompositionInput) {

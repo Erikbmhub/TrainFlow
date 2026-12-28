@@ -439,3 +439,36 @@ test("C3-09: una rama con recuperación obligatoria desconocida no invalida un t
   assert.ok(result.rejectedAlternatives.some(({ code }) => code === "RECOVERY_UNKNOWN"));
   checkBoundary(result);
 });
+
+test("C4-01: las podas combinadas conservan el óptimo y no confunden vetos, tiempo o frecuencia", () => {
+  const input = interchangeableUpperDays(["anterior-deltoid"]);
+  const early = input.availability.windows[0];
+  const late = { ...early, id: "d1-late", startsAtSeconds: early.startsAtSeconds + 8 * 3600, preparationSeconds: 700 };
+  const short = { ...late, id: "d1-short", maxSeconds: 400 };
+  input.availability.windows.push(late, short);
+  for (const item of input.inventory.occurrences.filter(({ allowedWindowIds }) => allowedWindowIds.includes("d1"))) {
+    item.allowedWindowIds.push(late.id, short.id);
+  }
+  input.recovery.previous = { status: "CONFIRMED", startsAtSeconds: early.startsAtSeconds - 1000, endsAtSeconds: early.startsAtSeconds - 60 };
+  input.recovery.rules = [{
+    id: "hard-edge", evidenceRef: "fixture:edge", first: { kind: "previous" }, second: anchor("U1"), minGapSeconds: 120,
+  }, {
+    id: "soft-intra", evidenceRef: "fixture:intra", first: anchor("U1"), second: anchor("T2"),
+    minGapSeconds: 0, importance: "preferred",
+  }];
+  const result = solve(input);
+  assert.equal(result.optimality, "PROVEN_OPTIMAL");
+  assert.equal(assignedDay(result, "U1"), 1);
+  assert.equal(result.allocation.find(({ occurrenceId }) => occurrenceId === "U1").windowId, late.id);
+  assert.equal(result.score.priorities[1], 0);
+  assert.deepEqual(result.score.priorities[3], [1]); // El énfasis preferiría U1 en d2.
+  assert.equal(result.searchMetrics.feasibleWitnesses, 3); // U1 tarde, o U2 temprano/tarde.
+  assert.ok(result.searchMetrics.recoveryVeto > 0);
+  assert.ok(result.searchMetrics.timeBudget > 0);
+  assert.ok(result.searchMetrics.sameDayWindow > 0);
+  assert.ok(result.rejectedAlternatives.some(({ code, ref }) => code === "RECOVERY_VETO" && ref === "hard-edge"));
+  assert.ok(result.rejectedAlternatives.some(({ code, ref }) => code === "TIME_BUDGET_EXCEEDED_OR_INVALID" && ref === short.id));
+  assert.equal(result.validation.completeness.status, "COMPLETE");
+  assert.deepEqual(result.validation.weeks[0].workByMethod, { resistance: 16, technical: 4, running: 0 });
+  checkBoundary(result);
+});

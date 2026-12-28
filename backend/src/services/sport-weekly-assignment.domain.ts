@@ -2,10 +2,9 @@ import { selectionCandidateKey } from "./exercise-selection.domain.ts";
 import { prepareSportCandidates, type CandidatePreparationContext } from "./sport-candidate-preparation.domain.ts";
 import { searchComposition } from "./sport-composition-search.domain.ts";
 import type { ExperimentalDose } from "./sport-experimental-dose.domain.ts";
-import { compositionExercise, draftFor, straightCompositionBlock, type CompositionSession } from "./sport-microcycle-composition.domain.ts";
 import type { DocumentaryConfigurationRegistry } from "./sport-objective-policy-review.domain.ts";
 import type { ResolvedSportPolicy } from "./sport-policy-resolution.domain.ts";
-import type { CompletionCriterion, MuscleContribution } from "./sport-prescription.types.ts";
+import type { CompletionCriterion, MuscleContribution, NeedReference, PrescriptionDraft, PrescriptionPolicy, TracedPrescriptionExercise } from "./sport-prescription.types.ts";
 import { validatePrescriptionPolicy, validateSportPrescription } from "./sport-prescription-validation.domain.ts";
 import { checkSyntheticRecovery, unknownPreferredRecovery, validSyntheticRecovery, type ReservedWindow, type SyntheticRecovery } from "./sport-weekly-recovery.domain.ts";
 import { byKey, compareSyntheticAssignmentScores, scoreSyntheticWeek, validWeeklyOptimization, type SyntheticWeeklyOptimization } from "./sport-weekly-score.domain.ts";
@@ -13,6 +12,7 @@ import { byKey, compareSyntheticAssignmentScores, scoreSyntheticWeek, validWeekl
 export { compareSyntheticAssignmentScores, type SyntheticAssignmentScore } from "./sport-weekly-score.domain.ts";
 
 type Candidate = Parameters<typeof selectionCandidateKey>[0];
+export type CompositionSession = Extract<PrescriptionDraft, { schemaVersion: 2 }>["weeks"][number]["sessions"][number];
 type Window = Omit<CompositionSession, "blocks"> & ReservedWindow & Readonly<{ id: string }>;
 type InventoryOccurrence = Readonly<{
   id: string;
@@ -51,6 +51,44 @@ const groups = {
   hamstrings: ["hamstrings"], glutes: ["glutes"], calves: ["calves"],
 } as const;
 
+export function straightCompositionBlock(exercise: TracedPrescriptionExercise, dose: ExperimentalDose) {
+  return {
+    method: "straight" as const, exercise, betweenRoundsSeconds: dose.pauseSeconds,
+    transitionAfterSeconds: dose.transitionSeconds,
+  };
+}
+
+export function compositionExercise(
+  occurrenceId: string, offer: ExperimentalDose & Readonly<{ candidate: Candidate; familyId: string; contributions: readonly MuscleContribution[] }>,
+  primary: NeedReference, alsoSatisfies: readonly NeedReference[] = [],
+): TracedPrescriptionExercise {
+  return {
+    ...structuredClone(offer.dose), ...primary,
+    familyId: offer.familyId,
+    occurrence: {
+      id: occurrenceId,
+      candidate: { identity: { ...offer.candidate.identity }, configuration: { ...offer.candidate.configuration } },
+      combinationRef: offer.combinationRef,
+      alsoSatisfies: alsoSatisfies.map((reference) => ({ ...reference })),
+    },
+    contributions: offer.contributions.map((entry) => ({ ...entry })),
+    sets: Array.from({ length: offer.sets }, (_, index) => ({
+      id: JSON.stringify([occurrenceId, index + 1]), workSeconds: offer.workSeconds,
+    })),
+  };
+}
+
+export function draftFor(
+  policy: PrescriptionPolicy,
+  sessions: readonly CompositionSession[],
+): PrescriptionDraft {
+  return {
+    schemaVersion: policy.schemaVersion,
+    policy: { ...policy.key },
+    weeks: [{ week: 1, sessions }],
+  };
+}
+
 function doseKey(offer: ExperimentalDose): string {
   const { dose } = offer;
   const effort = dose.method === "technical" ? [dose.method, dose.discipline]
@@ -81,8 +119,13 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
     if (!previous || (finding.actual !== undefined && finding.actual > (previous.actual ?? -1))) findings.set(key, finding);
   };
   let attempts = 0;
+  const searchMetrics = {
+    sameDayWindow: 0, sessionCount: 0, overlap: 0, recoveryVeto: 0, timeBudget: 0,
+    partialValidations: 0, terminalValidations: 0, feasibleWitnesses: 0,
+  };
   const result = () => ({
-    ...boundary, attempts, diagnostics: [...findings.entries()].sort(([a], [b]) => byKey(a, b)).map(([, item]) => item),
+    ...boundary, attempts, searchMetrics,
+    diagnostics: [...findings.entries()].sort(([a], [b]) => byKey(a, b)).map(([, item]) => item),
   });
   const reject = <Status extends "INVALID_INPUT" | "PROVEN_INFEASIBLE" | "INSUFFICIENT_CONTEXT" | "SEARCH_INCONCLUSIVE">(
     status: Status, finding?: Finding,
@@ -241,11 +284,16 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
 
   const occupied = new Map<number, { window: Window; session: CompositionSession }>();
   const placements = new Map<string, Window>();
+  const requiredRecoveryByOccurrence = new Map(items.map(({ id }) => [id, recovery?.rules.filter(
+    ({ first, second, importance }) => importance !== "preferred"
+      && ((first.kind === "occurrence" && first.id === id) || (second.kind === "occurrence" && second.id === id)),
+  ) ?? []]));
   let limitReached = false;
   let unknownWitness = false;
   let invalidWitness = false;
   const orderedSessions = () => [...occupied.values()].map(({ session }) => session).sort((a, b) => a.day - b.day);
   function validateWitness() {
+    searchMetrics.terminalValidations++;
     const sessions = orderedSessions();
     const draft = draftFor(policy, sessions);
     const validation = validateSportPrescription(policy, draft);
@@ -275,6 +323,7 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
     const allocation = [...placements.entries()].sort(([a], [b]) => byKey(a, b))
       .map(([occurrenceId, window]) => ({ occurrenceId, windowId: window.id, day: window.day }));
     const witness = { draft, validation, recovery: recoveryReport, allocation };
+    searchMetrics.feasibleWitnesses++;
     if (!optimization) return { ...witness, score: undefined };
     // Placement insertion order is the materialized block order.
     const key = JSON.stringify(sessions.map(({ day }) => [occupied.get(day)?.window.id,
@@ -298,25 +347,47 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
         || a.day - b.day || byKey(a.id, b.id));
       for (const window of candidates) {
         const previous = occupied.get(window.day);
-        if (previous && previous.window.id !== window.id) continue;
+        if (previous && previous.window.id !== window.id) {
+          searchMetrics.sameDayWindow++;
+          continue;
+        }
         const count = occupied.size + Number(!previous);
-        if (count > requiredSessions || count + items.length - depth - 1 < requiredSessions) continue;
+        if (count > requiredSessions || count + items.length - depth - 1 < requiredSessions) {
+          searchMetrics.sessionCount++;
+          continue;
+        }
         if (attempts === input.maxAttempts) { limitReached = true; return; }
         attempts++;
         if (!previous && [...occupied.values()].some((entry) => overlap(window, entry.window))) {
+          searchMetrics.overlap++;
           note({ code: "OVERLAPPING_RESERVED_WINDOWS", ref: window.id });
           continue;
         }
         const session: CompositionSession = { day: window.day, maxSeconds: window.maxSeconds,
           preparationSeconds: window.preparationSeconds, reserveSeconds: window.reserveSeconds,
           blocks: [...previous?.session.blocks ?? [], block] };
+        searchMetrics.partialValidations++;
         const partial = validateSportPrescription(policy, draftFor(policy, [session]));
         if (!partial.structurallyValid) {
+          if (partial.issues.some(({ code }) => code === "TIME_BUDGET_EXCEEDED_OR_INVALID")) searchMetrics.timeBudget++;
           for (const issue of partial.issues) {
             if (issue.code !== "TIME_BUDGET_EXCEEDED_OR_INVALID") invalidWitness = true;
             note({ code: issue.code, ref: issue.code === "TIME_BUDGET_EXCEEDED_OR_INVALID" ? window.id : id });
           }
           continue;
+        }
+        const rules = requiredRecoveryByOccurrence.get(id);
+        if (recovery && rules?.length) {
+          // Both interval anchors, once known, stay fixed in every descendant.
+          // Missing anchors and preferences never justify pruning.
+          const proposed = new Map(placements).set(id, window);
+          const vetoes = checkSyntheticRecovery({ ...recovery, rules }, proposed)
+            .filter(({ status }) => status === "VETO");
+          if (vetoes.length) {
+            searchMetrics.recoveryVeto++;
+            for (const veto of vetoes) note({ code: "RECOVERY_VETO", ref: veto.id });
+            continue;
+          }
         }
         yield { id, window, session, previous };
       }

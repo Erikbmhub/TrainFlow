@@ -25,7 +25,7 @@ import {
 
 import {
   composeSyntheticMicrocycle,
-} from "../../src/services/sport-microcycle-composition.domain.ts";
+} from "./sport-microcycle-laboratory.fixture.ts";
 
 const versionOf = (definition) =>
   definition.configurationVersion ?? "c3.9.3-draft-1";

@@ -1778,7 +1778,7 @@ Se contrastaron cuatro borradores de 4×60 con el validador existente de C3.8.2:
 
 ### C3.8.4: políticas cuantitativas y composición sintética
 
-Erik ratificó las hipótesis de C3.8.3 para fixtures, sin autorización operativa. [Datos versionados](../backend/src/services/sport-quantitative-bands.ts) y [compositor puro](../backend/src/services/sport-microcycle-composition.domain.ts) reutilizan C3.7 y C3.8.2. Ordenan candidatos elegibles y comprueban tuplas propuestas, colocan obligatorias primero y redistribuyen un cupo fijo de series por énfasis. Solo se agrupan superseries con compatibilidad en el contexto/configuración; ni el tiempo ni el intervalo de 48–72 h acreditan recuperación. No se aplica progresión.
+Erik ratificó las hipótesis de C3.8.3 para fixtures, sin autorización operativa. [Datos versionados](../backend/src/services/sport-quantitative-bands.ts) y [compositor histórico de laboratorio](../backend/tests/fixtures/sport-microcycle-laboratory.fixture.ts) reutilizan C3.7 y C3.8.2. Ordenan candidatos elegibles y comprueban tuplas propuestas, colocan obligatorias primero y redistribuyen un cupo fijo de series por énfasis. Solo se agrupan superseries con compatibilidad en el contexto/configuración; ni el tiempo ni el intervalo de 48–72 h acreditan recuperación. No se aplica progresión.
 
 **Validación:** 138/138 (12 MC sintéticas y 126 regresiones), typecheck y diff correctos. El [contrato](catalogo-v2/contrato-compositor-sintetico-c3.8.4.md) incluye cinco ejemplos generados, diferencias por objetivo y perfil, y límites del algoritmo voraz. Los resultados son borradores sin autorización ni ruta de persistencia. Sin catálogo conectado, V1 modificado, cambios de datos o activaciones V2; se preservan 908 identidades y 39 exclusiones. Híbrido y Running conservan sus dependencias, sin generación. Paso propuesto, no iniciado: validar casos de agenda y atribuciones/recuperación con evidencia autorizada antes de plantear un bloque operativo.
 
@@ -2237,7 +2237,7 @@ optimización deportiva ni persistencia.
 
 ## C.3 — Optimización deportiva sintética V2
 
-Implementada localmente sobre `55449ed`. La opción explícita
+Consolidada en `c75e2bf` y aprobada por Erik (662/662). La opción explícita
 `optimization` del [asignador semanal](../backend/src/services/sport-weekly-assignment.domain.ts)
 mantiene el inventario cerrado y el orden de bloques de C.2. Sin esta
 opción se conserva el modo de primer testigo. Se reutilizan el recorrido,
@@ -2290,5 +2290,89 @@ typecheck correcto y comprobador documental con 0 activaciones V2.
 Se preservan mínimos, dosis, series únicas y 3–6 sesiones exactas con
 ambos techos. Sin pruebas contra PostgreSQL ni cambios en README,
 OpenAPI o diagramas: no cambia ningún contrato operativo. Sin cambios
-en V1, API, frontend, datos, persistencia o modalidades. Pendiente de
-revisión e integración; no se ha publicado.
+en V1, API, frontend, datos, persistencia o modalidades.
+
+## C.4 — Consolidación y medición del compositor V2
+
+Implementada localmente sobre `c75e2bf`. El
+[asignador semanal](../backend/src/services/sport-weekly-assignment.domain.ts)
+es el único compositor en `backend/src`. La antigua selección por
+exposiciones, complementos voraces y superseries acreditadas queda en el
+[fixture histórico](../backend/tests/fixtures/sport-microcycle-laboratory.fixture.ts):
+no tenía consumidores fuera de las pruebas salvo los constructores
+compartidos. El laboratorio conserva sus salidas y usa la misma
+materialización base, recorrido, cribado de dosis y validador; no se
+trasladan sus heurísticas ni las superseries al asignador semanal.
+
+**Poda:** se descarta una colocación cuando una regla obligatoria que
+involucra esa ocurrencia ya tiene ambos intervalos determinados y dicta
+un veto. Los descendientes no pueden mover esas anclas. El cálculo es
+el de recuperación existente; se mantiene la comprobación al final.
+El estado desconocido y las preferencias no podan. Se conserva el
+presupuesto de intentos y se informan rechazos por ventana incompatible
+del mismo día, número de sesiones, solapamiento, recuperación y tiempo,
+además de validaciones parciales, terminales y testigos. Los descartes
+de ventana y cardinalidad preceden al cómputo de intentos.
+
+### Medición local
+
+Reproducir con `node backend/tests/fixtures/report-weekly-search.js`.
+Diez ocurrencias; agenda restringida con dos ventanas admisibles por
+ocurrencia y agenda amplia con doce ventanas (seis días por dos franjas).
+Misma dosis, criterios, reglas y presupuesto de 10 000 intentos antes y
+después. Milisegundos: mediana de cinco ejecuciones tras calentamiento;
+referencia local, no umbral ni garantía de latencia.
+
+| Sesiones | Restringida: intentos antes → después | Restringida: validaciones terminales antes → después | Mediana restringida (ms) | Mediana amplia (ms) |
+|---:|---:|---:|---:|---:|
+| 3 | 1172 → 594 | 542 → 200 | 88 → 129 | 850 → 687 |
+| 4 | 1572 → 779 | 733 → 272 | 121 → 92 | 725 → 816 |
+| 5 | 1634 → 800 | 692 → 260 | 139 → 73 | 723 → 809 |
+| 6 | 1182 → 576 | 254 → 96 | 99 → 49 | 701 → 832 |
+
+La agenda restringida agota el espacio, conserva 110/107/138/48
+testigos y reduce intentos un 49–51 %. La amplia agota el presupuesto
+en los cuatro casos: antes no encontró testigo; ahora conserva uno
+validado en cada caso, sin demostrar optimalidad. Los tiempos no mejoran
+uniformemente. El tamaño depende más de ventanas por ocurrencia y
+restricciones que del número de sesiones aislado; en el peor caso el
+espacio sigue siendo combinatorio. No se introduce otro solver.
+
+**Validación:** 663/663 pruebas ordinarias, incluida la regresión
+conjunta de óptimo, recuperación obligatoria y preferente, tiempo,
+frecuencia y diagnósticos. Typecheck correcto; 29 comprobaciones
+documentales y 0 activaciones V2. Sin cambios en V1, API, frontend,
+datos ni modalidades; no se ejecutó integración con PostgreSQL.
+Pendiente de integración.
+
+### Bloqueos y recorrido mínimo propuesto
+
+1. **Fijar un caso de revisión:** cuerpo griego, intermedio habitual,
+   perfil neutro, cuatro sesiones de hasta 60 min, en un gimnasio
+   conocido. Agenda con horas y equipo verificados por ventana;
+   hoy el preparador conoce equipo del contexto y el asignador recibe
+   IDs de ventanas compatibles, no verifica por sí mismo el equipo
+   de cada franja.
+2. **Acreditar un conjunto cerrado** de identidades y configuraciones
+   reales, con revisión y vigencia, competencia, vetos, adecuación,
+   familia y métodos por necesidad. Partir de configuraciones
+   documentales de empuje, tracción, rodilla, posterior y tronco, y
+   revisar cobertura explícita de los diez grupos. No heredar créditos
+   del fixture: por ejemplo, no dar por hecho gemelos con prensa ni
+   isquios con hip thrust; revisar el crédito o una alternativa
+   documental como elevación de gemelos o curl femoral.
+3. **Acreditar inventario y reglas:** tuplas indivisibles revisadas
+   para el mismo contexto (incluidas pausas, transiciones y tiempo),
+   aportes directos/indirectos/funcionales y coexistencia de relaciones,
+   además de hechos de recuperación anterior y siguiente y reglas
+   aplicables. Catálogo documental e identidades reales no acreditan
+   esos datos. Los contratos actuales solo admiten entrada sintética
+   y no autentican referencias por sí solos. Definir explícitamente
+   cómo se verifica su procedencia antes de aceptar datos reales.
+4. **Demostrar en revisión local y no operativa:** preparar candidatos,
+   congelar el inventario validado y ejecutar el asignador con agenda
+   cerrada. Mostrar cuatro sesiones, trazas de dosis y restricciones,
+   cobertura y resultado de búsqueda. Un testigo completo basta
+   para la demostración, sin venderlo como óptimo. Si falta evidencia
+   o no hay testigo, mostrar diagnóstico, no rellenar huecos. Sin API,
+   persistencia, prescripción a usuarios ni activación.

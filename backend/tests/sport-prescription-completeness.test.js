@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { composeSyntheticMicrocycle } from "../src/services/sport-microcycle-composition.domain.ts";
+import { composeSyntheticMicrocycle } from "./fixtures/sport-microcycle-laboratory.fixture.ts";
 import { validateSportPrescription } from "../src/services/sport-prescription-validation.domain.ts";
 import { buildCatalogPreviewFixture, previewCatalogMicrocycle } from "./fixtures/catalog-v2-preview.fixture.js";
 

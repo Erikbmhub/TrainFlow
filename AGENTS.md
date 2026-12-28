@@ -585,4 +585,14 @@ separacion de datos y dominio, y pruebas de regresion.
   reglas sintéticas de recuperación a recomendaciones operativas.
 - 662/662 pruebas ordinarias y typecheck correcto. Ver el
   [contrato y estado en el SDD](docs/SDD.md#c3--optimización-deportiva-sintética-v2).
-  Pendiente de revisión e integración, sin activación operativa.
+  C.3 consolidado en `c75e2bf` y aprobado, sin activación operativa.
+
+### C.4 — Compositor único del dominio V2
+
+- La entrada de composición V2 es el asignador semanal. Conservar
+  el compositor anterior como fixture histórico, sin recuperar sus
+  heurísticas como ruta alternativa ni cambiar V1.
+- Podar solo vetos de recuperación ya confirmados; medir intentos y
+  validaciones sin confundir presupuesto con prueba de optimalidad.
+- La demostración con candidatos reales sigue pendiente de acreditar
+  las ofertas y el contexto. Ver [C.4 en el SDD](docs/SDD.md#c4--consolidación-y-medición-del-compositor-v2).

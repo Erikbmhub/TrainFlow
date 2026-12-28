@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { composeSyntheticMicrocycle } from "../src/services/sport-microcycle-composition.domain.ts";
+import { composeSyntheticMicrocycle } from "./fixtures/sport-microcycle-laboratory.fixture.ts";
 import { quantitativeHypotheses } from "../src/services/sport-quantitative-bands.ts";
 
 const pool = [
