@@ -2202,7 +2202,7 @@ activación operativa en C.1.1.
 
 ## C.2 — Primera asignación semanal sintética V2
 
-Implementada localmente sobre `b8c731f`, pendiente de revisión. La
+Implementada sobre `b8c731f` y consolidada en `55449ed`. La
 política resuelta C3.12.2 se conserva; el borrador C.2 añade el criterio
 obligatorio `group_frequency` con versión `c2-synthetic-groups-v1`:
 dos días por cada uno de los diez grupos iniciales. Los haces
@@ -2233,4 +2233,62 @@ de grupos.
 
 Sin integración ni cambios en V1, API, frontend, autenticación,
 seguridad o datos. La primera búsqueda no añade recuperación operativa,
-optimización deportiva ni persistencia. C.3 no iniciado.
+optimización deportiva ni persistencia.
+
+## C.3 — Optimización deportiva sintética V2
+
+Implementada localmente sobre `55449ed`. La opción explícita
+`optimization` del [asignador semanal](../backend/src/services/sport-weekly-assignment.domain.ts)
+mantiene el inventario cerrado y el orden de bloques de C.2. Sin esta
+opción se conserva el modo de primer testigo. Se reutilizan el recorrido,
+la preparación contextual, la materialización y el validador; no se
+exploran inventarios distintos ni permutaciones internas de los bloques.
+
+### Contrato sintético
+
+La [puntuación](../backend/src/services/sport-weekly-score.domain.ts)
+`c3-synthetic-lexicographic-v1` exige una referencia de fuente y minimiza,
+en este orden, solo sobre testigos validados:
+
+1. Relaciones prioritarias obligatorias calificadas como adecuadas pero
+   no preferidas por el selector contextual (recuento).
+2. Separaciones preferentes acreditadas e incumplidas (recuento de reglas
+   conocidas en todo el espacio comparable), sin rebajar vetos.
+3. Necesidades preferentes no cubiertas y pares complementarios
+   incumplidos (recuento). Los pares declaran ocurrencias de papeles
+   distintos, colocación conjunta o separada y referencia de evidencia.
+4. Déficits de días en criterios regionales preferentes, comparados en
+   el orden explícito del perfil; no se añade trabajo ni se mezclan canales.
+5. Desviaciones de día preferente declaradas para una ocurrencia y
+   necesidad con la misma referencia de continuidad comparable confirmada
+   por el selector (recuento).
+6. Segundos de preparación y transiciones del validador, sin contar
+   trabajo, descanso ni reserva como coste logístico.
+
+Desempata la clave canónica de ventanas, ofertas versionadas, dosis y
+orden de bloques. La salida contiene versión, fuente, vector y desglose.
+La adecuación o una necesidad preferente pueden ser constantes al
+redistribuir un inventario fijo. El alcance es el problema sintético
+suministrado, no una valoración de fatiga o calidad deportiva real.
+
+La [recuperación sintética](../backend/src/services/sport-weekly-recovery.domain.ts)
+usa los mismos intervalos reservados y restricciones direccionales C.2
+para sesiones y bordes anterior/siguiente. Cada regla requiere evidencia
+y un umbral explícito; por defecto es obligatoria. Las preferentes no
+bloquean factibilidad. Una regla preferente con un dato horario o de borde
+desconocido se excluye para todos los candidatos y se informa, sin ventaja
+por falta de datos. Una ausencia de carga confirmada no es incertidumbre.
+
+`FEASIBLE` entrega un testigo validado. `PROVEN_OPTIMAL` exige agotamiento
+del espacio y contexto conocido; `SEARCH_LIMITED` conserva el mejor
+testigo validado hasta el corte; `CONTEXT_LIMITED` indica que se agotó la
+búsqueda pero quedan hechos relevantes sin acreditar. Sin testigo se
+conservan los diagnósticos C.2 y no se devuelve un borrador parcial.
+
+Validación local: 22/22 focalizadas, 662/662 ordinarias (9 nuevas),
+typecheck correcto y comprobador documental con 0 activaciones V2.
+Se preservan mínimos, dosis, series únicas y 3–6 sesiones exactas con
+ambos techos. Sin pruebas contra PostgreSQL ni cambios en README,
+OpenAPI o diagramas: no cambia ningún contrato operativo. Sin cambios
+en V1, API, frontend, datos, persistencia o modalidades. Pendiente de
+revisión e integración; no se ha publicado.

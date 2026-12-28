@@ -8,8 +8,8 @@ const solve = composeSyntheticWeeklyAssignment;
 const findItem = (input, id) => input.inventory.occurrences.find((item) => item.id === id);
 const fixedThree = ["d1", "d2", "d1", "d2", "d1", "d3", "d2", "d3", "d1", "d3"];
 
-function smallProblem() {
-  const input = weeklyInventoryFixture({ sessions: 3, minutes: 60 });
+function smallProblem(overrides) {
+  const input = weeklyInventoryFixture({ sessions: 3, minutes: 60, ...overrides });
   input.inventory.occurrences.forEach((item, index) => { item.allowedWindowIds = [fixedThree[index]]; });
   return input;
 }
@@ -239,4 +239,203 @@ test("C2-13: la mezcla de estímulos y el volumen regional no sustituyen un día
   assert.equal(deficit.status, "PROVEN_INFEASIBLE");
   assert.ok(deficit.diagnostics.some(({ code, ref }) => code === "REQUIRED_CRITERION_UNMET" && ref === "group:chest"));
   assert.ok(!deficit.diagnostics.some(({ ref }) => ref?.startsWith("need:")));
+});
+
+function optimization() {
+  return { version: "c3-synthetic-lexicographic-v1", sourceRef: "fixture:c3", complementarities: [], continuity: [] };
+}
+
+function interchangeableUpperDays(emphasis = []) {
+  const input = smallProblem({ profile: { kind: "custom", emphasis } });
+  input.optimization = optimization();
+  for (const id of ["U1", "U2"]) findItem(input, id).allowedWindowIds = ["d1", "d2"];
+  findItem(input, "T1").contributions.push(...["anterior-deltoid", "lateral-deltoid"].map((region) =>
+    ({ region, kind: "direct", evidenceRef: "fixture:c3:deltoids" })));
+  return input;
+}
+
+const assignedDay = (result, id) => result.allocation.find(({ occurrenceId }) => occurrenceId === id).day;
+const anchor = (id) => ({ kind: "occurrence", id });
+
+test("C3-01: se optimiza el énfasis en su orden explícito; complementariedad tiene precedencia", () => {
+  const emphasis = ["anterior-deltoid", "lateral-deltoid"];
+  const input = interchangeableUpperDays(emphasis);
+  const result = solve(input);
+  assert.equal(result.optimality, "PROVEN_OPTIMAL");
+  assert.equal(result.searchComplete, true);
+  assert.equal(assignedDay(result, "U1"), 2);
+  assert.deepEqual(result.score.priorities[3], [0, 1]);
+  assert.equal(assignedDay(solve(interchangeableUpperDays([...emphasis].reverse())), "U1"), 1);
+  input.optimization.complementarities.push({
+    id: "pair", evidenceRef: "fixture:complement", first: "U1", second: "F1", placement: "same_session",
+  });
+  const complementary = solve(input);
+  assert.equal(assignedDay(complementary, "U1"), 1);
+  assert.deepEqual(complementary.score.priorities.slice(2, 4), [complementary.score.details.unmetNeeds.length, [1, 0]]);
+  assert.equal(complementary.score.details.complementaryDeficits.length, 0);
+  checkBoundary(complementary);
+});
+
+test("C3-02: interferencia conocida entre sesiones gana a complementariedad; un veto no se puntúa", () => {
+  const input = interchangeableUpperDays();
+  input.optimization.complementarities.push({
+    id: "pair", evidenceRef: "fixture:complement", first: "U1", second: "F1", placement: "same_session",
+  });
+  const rule = {
+    id: "intra", evidenceRef: "fixture:gap", first: anchor("U1"), second: anchor("T1"),
+    minGapSeconds: 100, importance: "preferred",
+  };
+  input.recovery.rules = [rule];
+  assert.equal(assignedDay(solve(input), "U1"), 2);
+  rule.importance = "required";
+  input.recovery.rules.push({ ...rule, id: "second-veto", second: anchor("T2") });
+  const rejected = solve(input);
+  assert.equal(rejected.status, "PROVEN_INFEASIBLE");
+  assert.ok(rejected.diagnostics.some(({ code }) => code === "RECOVERY_VETO"));
+  checkBoundary(rejected);
+});
+
+test("C3-03: siguiente microciclo, interferencia preferente y datos ausentes comparados en común", () => {
+  const input = interchangeableUpperDays();
+  const start = input.availability.windows[1].startsAtSeconds;
+  input.recovery.next = { status: "CONFIRMED", startsAtSeconds: start + 3700, endsAtSeconds: start + 7200 };
+  input.recovery.rules = [{
+    id: "next", evidenceRef: "fixture:next", first: { kind: "next" }, second: anchor("U1"),
+    minGapSeconds: 120, importance: "preferred",
+  }];
+  const known = solve(input);
+  assert.equal(assignedDay(known, "U1"), 1);
+  assert.equal(known.optimality, "PROVEN_OPTIMAL");
+  delete input.availability.windows[0].startsAtSeconds;
+  const unknown = solve(input);
+  assert.equal(unknown.optimality, "CONTEXT_LIMITED");
+  assert.deepEqual(unknown.preferenceUncertainty.recoveryRuleIds, ["next"]);
+  assert.equal(unknown.score.priorities[1], 0);
+  // La ventana sin hora no gana por falta de evidencia: gana el énfasis de la otra.
+  input.policy.prescription.profile.emphasis.push("anterior-deltoid");
+  const emphasized = solve(input);
+  assert.equal(assignedDay(emphasized, "U1"), 2);
+  assert.equal(emphasized.recovery[0].status, "INTERFERENCE");
+  assert.equal(emphasized.score.priorities[1], 0);
+  input.recovery.rules[0].importance = "required";
+  assert.equal(solve(input).status, "INSUFFICIENT_CONTEXT");
+  input.recovery.next = { status: "ABSENT" };
+  assert.equal(solve(input).optimality, "PROVEN_OPTIMAL");
+});
+
+test("C3-04: continuidad acreditada y logística real de preparación y transiciones", () => {
+  const input = interchangeableUpperDays();
+  const item = findItem(input, "U1");
+  input.optimization.continuity.push({ occurrenceId: "U1", needId: item.needId, evidenceRef: "fixture:continuity", preferredDay: 2 });
+  const unknown = solve(input);
+  assert.equal(unknown.optimality, "CONTEXT_LIMITED");
+  assert.equal(unknown.preferenceUncertainty.continuity.length, 1);
+  input.context.facts.continuityByNeed = {
+    [item.needId]: { ...item.candidate, comparability: "CONFIRMED", evidenceRef: "fixture:continuity" },
+  };
+  const confirmed = solve(input);
+  assert.equal(confirmed.optimality, "PROVEN_OPTIMAL");
+  assert.equal(assignedDay(confirmed, "U1"), 2);
+  assert.equal(confirmed.score.priorities[4], 0);
+  const priority = input.context.facts.evidence.find(({ scope }) => scope.needId === item.needId).priority;
+  assert.ok(confirmed.score.details.adequacyDeficits.some(({ occurrenceId }) => occurrenceId === item.id));
+  priority.adequacy = "PREFERRED";
+  assert.equal(solve(input).score.priorities[0], confirmed.score.priorities[0] - 1);
+
+  const fixed = smallProblem();
+  fixed.optimization = optimization();
+  fixed.availability.windows.push({ ...fixed.availability.windows[2], id: "cheap", preparationSeconds: 100, reserveSeconds: 1000 });
+  for (const id of ["L2", "P2", "F2"]) findItem(fixed, id).allowedWindowIds.push("cheap");
+  const cheap = solve(fixed);
+  assert.equal(cheap.allocation.find(({ occurrenceId }) => occurrenceId === "F2").windowId, "cheap");
+  assert.equal(cheap.score.priorities[5], 1300 + 40 * 10);
+  assert.equal(cheap.validation.weeks[0].workByMethod.resistance, 16);
+});
+
+test("C3-05: presupuesto antes y después del primer testigo, y agotamiento justo en el límite", () => {
+  const input = interchangeableUpperDays(["anterior-deltoid"]);
+  const { optimization: _, ...firstOnly } = input;
+  const first = solve(firstOnly);
+  const optimal = solve(input);
+  const before = solve({ ...input, maxAttempts: first.attempts - 1 });
+  assert.equal(before.status, "SEARCH_INCONCLUSIVE");
+  checkBoundary(before);
+  const limited = solve({ ...input, maxAttempts: first.attempts });
+  assert.equal(limited.status, "FEASIBLE");
+  assert.equal(limited.optimality, "SEARCH_LIMITED");
+  assert.equal(limited.searchComplete, false);
+  assert.deepEqual(limited.allocation, first.allocation);
+  assert.ok(compareSyntheticAssignmentScores(optimal.score, limited.score) < 0);
+  assert.deepEqual(solve({ ...input, maxAttempts: optimal.attempts }), optimal);
+});
+
+test("C3-06: desempate canónico y determinismo al permutar inventario, agenda y reglas", () => {
+  const input = smallProblem();
+  input.optimization = optimization();
+  input.availability.windows.push({ ...input.availability.windows[2], id: "other-slot" });
+  for (const id of ["L2", "P2", "F2"]) findItem(input, id).allowedWindowIds.push("other-slot");
+  input.recovery.rules = ["b", "a"].map((id) => ({
+    id, evidenceRef: "fixture:tie", first: anchor("U1"), second: anchor("U2"), minGapSeconds: 0, importance: "preferred",
+  }));
+  const baseline = solve(input);
+  assert.equal(baseline.optimality, "PROVEN_OPTIMAL");
+  assert.equal(baseline.allocation.find(({ occurrenceId }) => occurrenceId === "F2").windowId, "d3");
+  const before = structuredClone(input);
+  assert.deepEqual(solve(input), baseline);
+  assert.deepEqual(input, before);
+  input.availability.windows.reverse();
+  input.inventory.occurrences.reverse();
+  input.inventory.occurrences.forEach((item) => item.allowedWindowIds.reverse());
+  input.recovery.rules.reverse();
+  input.context.facts.evidence.reverse();
+  assert.deepEqual(solve(input), baseline);
+});
+
+test("C3-07: optimizar no altera dosis, contabilidad ni frecuencia exacta de 3–6", () => {
+  for (const minutes of [60, 90]) {
+    for (const sessions of [3, 4, 5, 6]) {
+      const input = weeklyInventoryFixture({ sessions, minutes });
+      const base = solve(input);
+      assert.equal(base.status, "FEASIBLE");
+      for (const { occurrenceId, windowId } of base.allocation) findItem(input, occurrenceId).allowedWindowIds = [windowId];
+      input.optimization = optimization();
+      const optimized = solve(input);
+      assert.equal(optimized.optimality, "PROVEN_OPTIMAL");
+      assert.deepEqual(optimized.draft, base.draft);
+      assert.deepEqual(optimized.validation, base.validation);
+      checkBoundary(optimized);
+    }
+  }
+});
+
+test("C3-08: reglas sin evidencia, papeles no complementarios o versión desconocida no son admisibles", () => {
+  const input = smallProblem();
+  input.optimization = optimization();
+  input.optimization.complementarities.push({
+    id: "pair", evidenceRef: "fixture:pair", first: "F1", second: "F2", placement: "same_session",
+  });
+  assert.equal(solve(input).status, "INVALID_INPUT");
+  input.optimization.complementarities[0].second = "U1";
+  input.optimization.complementarities[0].evidenceRef = "";
+  assert.equal(solve(input).status, "INVALID_INPUT");
+  input.optimization.complementarities = [];
+  input.optimization.version = "future";
+  assert.equal(solve(input).status, "INVALID_INPUT");
+});
+
+test("C3-09: una rama con recuperación obligatoria desconocida no invalida un testigo conocido", () => {
+  const input = interchangeableUpperDays();
+  delete input.availability.windows[0].startsAtSeconds;
+  input.recovery.rules = [{
+    id: "previous", evidenceRef: "fixture:previous", first: { kind: "previous" }, second: anchor("U1"),
+    minGapSeconds: 120,
+  }];
+  input.recovery.previous = { status: "CONFIRMED", startsAtSeconds: 100, endsAtSeconds: 200 };
+  const result = solve(input);
+  assert.equal(result.status, "FEASIBLE");
+  assert.equal(result.optimality, "CONTEXT_LIMITED");
+  assert.equal(result.searchComplete, true);
+  assert.equal(assignedDay(result, "U1"), 2);
+  assert.ok(result.rejectedAlternatives.some(({ code }) => code === "RECOVERY_UNKNOWN"));
+  checkBoundary(result);
 });

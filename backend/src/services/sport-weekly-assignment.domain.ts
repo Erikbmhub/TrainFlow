@@ -7,7 +7,10 @@ import type { DocumentaryConfigurationRegistry } from "./sport-objective-policy-
 import type { ResolvedSportPolicy } from "./sport-policy-resolution.domain.ts";
 import type { CompletionCriterion, MuscleContribution } from "./sport-prescription.types.ts";
 import { validatePrescriptionPolicy, validateSportPrescription } from "./sport-prescription-validation.domain.ts";
-import { checkSyntheticRecovery, validSyntheticRecovery, type ReservedWindow, type SyntheticRecovery } from "./sport-weekly-recovery.domain.ts";
+import { checkSyntheticRecovery, unknownPreferredRecovery, validSyntheticRecovery, type ReservedWindow, type SyntheticRecovery } from "./sport-weekly-recovery.domain.ts";
+import { byKey, compareSyntheticAssignmentScores, scoreSyntheticWeek, validWeeklyOptimization, type SyntheticWeeklyOptimization } from "./sport-weekly-score.domain.ts";
+
+export { compareSyntheticAssignmentScores, type SyntheticAssignmentScore } from "./sport-weekly-score.domain.ts";
 
 type Candidate = Parameters<typeof selectionCandidateKey>[0];
 type Window = Omit<CompositionSession, "blocks"> & ReservedWindow & Readonly<{ id: string }>;
@@ -35,6 +38,7 @@ export type SyntheticWeeklyAssignmentInput = Readonly<{
   availability: Readonly<{ status: "UNKNOWN" }>
     | Readonly<{ status: "CONFIRMED"; windows: readonly Window[] }>;
   recovery: SyntheticRecovery | null;
+  optimization?: SyntheticWeeklyOptimization;
   maxAttempts: number;
 }>;
 
@@ -46,23 +50,6 @@ const groups = {
   elbowFlexors: ["biceps"], elbowExtensors: ["triceps"], quadriceps: ["quadriceps"],
   hamstrings: ["hamstrings"], glutes: ["glutes"], calves: ["calves"],
 } as const;
-
-const byKey = (a: string, b: string) => a < b ? -1 : Number(a > b);
-
-// Las únicas puntuaciones admitidas aquí son las suministradas por una
-// prueba sintética. C.3 decide cómo derivarlas del contexto deportivo.
-export type SyntheticAssignmentScore = Readonly<{
-  priorities: readonly [adequacy: number, interference: number, complementarity: number,
-    emphasis: number, continuity: number, logistics: number];
-  key: string;
-}>;
-
-export function compareSyntheticAssignmentScores(a: SyntheticAssignmentScore, b: SyntheticAssignmentScore): number {
-  for (const [index, priority] of a.priorities.entries()) {
-    if (priority !== b.priorities[index]) return priority - b.priorities[index];
-  }
-  return byKey(a.key, b.key);
-}
 
 function doseKey(offer: ExperimentalDose): string {
   const { dose } = offer;
@@ -81,7 +68,7 @@ function overlap(a: Window, b: Window): boolean {
 type Finding = Readonly<{ code: string; ref?: string; actual?: number; expected?: number }>;
 
 export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmentInput) {
-  const { context, inventory, availability, recovery } = input;
+  const { context, inventory, availability, recovery, optimization } = input;
   const basePolicy = input.policy.prescription;
   const suppliedCriteria = Array.isArray(basePolicy.completion?.criteria) ? basePolicy.completion.criteria : [];
   const sessionCriterion = suppliedCriteria.find((item) => item?.kind === "sessions" && item.importance === "required");
@@ -124,6 +111,12 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
       || new Set([needId, ...additionalNeedIds ?? []]).size !== 1 + (additionalNeedIds?.length ?? 0)
       || contributions.some(({ evidenceRef }) => !evidenceRef.trim()))) {
     return reject("INVALID_INPUT", { code: "INVALID_INVENTORY_OCCURRENCE" });
+  }
+  const needIdsByOccurrence = new Map(inventory.occurrences.map(({ id, needId, additionalNeedIds }) =>
+    [id, [needId, ...additionalNeedIds ?? []]]));
+  if ((!optimization && recovery?.rules.some(({ importance }) => importance === "preferred"))
+    || (optimization && !validWeeklyOptimization(optimization, needIdsByOccurrence, basePolicy.needs))) {
+    return reject("INVALID_INPUT", { code: "INVALID_WEEKLY_OPTIMIZATION" });
   }
   if (availability.status === "CONFIRMED" && (
     new Set(availability.windows.map(({ id }) => id)).size !== availability.windows.length
@@ -175,7 +168,11 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
   const sortedInventory = [...inventory.occurrences].sort((a, b) => byKey(a.id, b.id));
   const vetoed = sortedInventory.find(({ candidate }) => excluded.has(candidate.identity.id));
   if (vetoed) return reject("PROVEN_INFEASIBLE", { code: "FIXED_OCCURRENCE_EXCLUDED", ref: vetoed.id });
-  const items: { id: string; block: ReturnType<typeof straightCompositionBlock>; allowed: Window[] }[] = [];
+  const items: { id: string; block: ReturnType<typeof straightCompositionBlock>; allowed: Window[]; canonicalOffer: string }[] = [];
+  const adequacyDeficits: Parameters<typeof scoreSyntheticWeek>[0]["adequacyDeficits"][number][] = [];
+  const confirmedContinuity = new Map<string, string>();
+  const priorityNeeds = new Set(basePolicy.completion.criteria.flatMap((criterion) =>
+    criterion.kind === "need" && criterion.importance === "required" ? [criterion.needId] : []));
   const offerTrace = [];
   for (const item of sortedInventory) {
     const candidateKey = selectionCandidateKey(item.candidate);
@@ -193,6 +190,14 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
     }
     if (offers.some((entry) => entry && doseKey(entry) !== doseKey(offer)))
       return reject("INVALID_INPUT", { code: "SHARED_DOSE_MISMATCH", ref: item.id });
+    for (const relation of option.relations.filter(({ needId }) => needIds.includes(needId))) {
+      if (priorityNeeds.has(relation.needId) && relation.adequacy !== "PREFERRED") {
+        adequacyDeficits.push({ occurrenceId: item.id, needId: relation.needId, evidenceRef: relation.priorityEvidenceRef });
+      }
+      if (relation.continuityEvidenceRef) {
+        confirmedContinuity.set(JSON.stringify([item.id, relation.needId]), relation.continuityEvidenceRef);
+      }
+    }
     const references = needIds.map((needId) => ({ needId, stimulusId: policy.needs[needId].stimulusId }));
     const [primary, ...additional] = references;
     const contributions = [...item.contributions].sort((a, b) => byKey(a.region, b.region)
@@ -210,7 +215,7 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
         .map(({ needId, stimulusId, priorityEvidenceRef, eligibilityEvidenceRefs }) =>
           ({ needId, stimulusId, priorityEvidenceRef, eligibilityEvidenceRefs }))),
     });
-    items.push({ id: item.id, block, allowed });
+    items.push({ id: item.id, block, allowed, canonicalOffer: JSON.stringify([candidateKey, item.combinationRef, doseKey(offer)]) });
   }
   const reachableDays = new Set(items.flatMap(({ allowed }) => allowed.map(({ day }) => day)));
   if (reachableDays.size < requiredSessions) {
@@ -219,6 +224,20 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
     });
   }
   items.sort((a, b) => a.allowed.length - b.allowed.length || byKey(a.id, b.id));
+  const canonicalOffers = new Map(items.map(({ id, canonicalOffer }) => [id, canonicalOffer]));
+  const ignoredRecovery = new Set(optimization && recovery
+    ? unknownPreferredRecovery(recovery, new Map(items.map(({ id, allowed }) => [id, allowed]))) : []);
+  const continuity = [...optimization?.continuity ?? []].sort((a, b) =>
+    byKey(a.occurrenceId, b.occurrenceId) || byKey(a.needId, b.needId));
+  const comparable = continuity.filter(({ occurrenceId, needId, evidenceRef }) =>
+    confirmedContinuity.get(JSON.stringify([occurrenceId, needId])) === evidenceRef);
+  const unknownContinuity = continuity.filter((rule) => !comparable.includes(rule));
+  const emphasisCriteria = basePolicy.profile.emphasis.map((region) => ({
+    region, ids: basePolicy.completion.criteria.flatMap((criterion) =>
+      criterion.kind === "frequency" && criterion.importance === "preferred" && criterion.region === region ? [criterion.id] : []),
+  }));
+  const preferredNeedIds = new Set(basePolicy.completion.criteria.flatMap((criterion) =>
+    criterion.kind === "need" && criterion.importance === "preferred" ? [criterion.id] : []));
 
   const occupied = new Map<number, { window: Window; session: CompositionSession }>();
   const placements = new Map<string, Window>();
@@ -226,6 +245,51 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
   let unknownWitness = false;
   let invalidWitness = false;
   const orderedSessions = () => [...occupied.values()].map(({ session }) => session).sort((a, b) => a.day - b.day);
+  function validateWitness() {
+    const sessions = orderedSessions();
+    const draft = draftFor(policy, sessions);
+    const validation = validateSportPrescription(policy, draft);
+    if (!validation.structurallyValid || validation.completeness.status === "NOT_EVALUATED") {
+      invalidWitness = true;
+      note({ code: "WEEK_VALIDATION_FAILED" });
+      return;
+    }
+    const criteria = validation.completeness.weeks[0].criteria;
+    const unmet = criteria.filter(({ importance, status }) => importance === "required" && status !== "SATISFIED");
+    for (const item of unmet) note({
+      code: item.status === "UNMET" ? "REQUIRED_CRITERION_UNMET" : "REQUIRED_CRITERION_UNKNOWN",
+      ref: item.id, actual: item.actual ?? undefined, expected: item.expected,
+    });
+    if (unmet.some(({ status }) => status === "UNMET")) return;
+    const recoveryReport = recovery ? checkSyntheticRecovery(recovery, placements) : undefined;
+    for (const finding of recoveryReport ?? []) {
+      if (finding.status === "VETO") note({ code: "RECOVERY_VETO", ref: finding.id });
+      if (finding.status === "UNKNOWN") note({ code: "RECOVERY_UNKNOWN", ref: finding.id });
+    }
+    if (recoveryReport?.some(({ status }) => status === "VETO")) return;
+    if (unmet.length || !recoveryReport || recoveryReport.some(({ status }) => status === "UNKNOWN")) {
+      unknownWitness = true;
+      if (!recoveryReport) note({ code: "RECOVERY_UNKNOWN" });
+      return;
+    }
+    const allocation = [...placements.entries()].sort(([a], [b]) => byKey(a, b))
+      .map(([occurrenceId, window]) => ({ occurrenceId, windowId: window.id, day: window.day }));
+    const witness = { draft, validation, recovery: recoveryReport, allocation };
+    if (!optimization) return { ...witness, score: undefined };
+    // Placement insertion order is the materialized block order.
+    const key = JSON.stringify(sessions.map(({ day }) => [occupied.get(day)?.window.id,
+      [...placements].filter(([, window]) => window.day === day).map(([id]) => [id, canonicalOffers.get(id)])]));
+    const emphasis = emphasisCriteria.map(({ region, ids }) =>
+      ({ region, criteria: criteria.filter(({ id }) => ids.includes(id)) }));
+    const score = scoreSyntheticWeek({
+      optimization, key, adequacyDeficits, recovery: recoveryReport, unknownRecovery: ignoredRecovery,
+      days: new Map(allocation.map(({ occurrenceId, day }) => [occurrenceId, day])),
+      continuity: comparable, preferredNeeds: criteria.filter(({ id }) => preferredNeedIds.has(id)),
+      emphasis, budgets: validation.weeks[0].budgets,
+    });
+    return { ...witness, score };
+  }
+  let best: ReturnType<typeof validateWitness>;
   const search = searchComposition({
     length: items.length,
     *optionsAt(depth) {
@@ -267,52 +331,41 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
       };
     },
     accept() {
-      const draft = draftFor(policy, orderedSessions());
-      const validation = validateSportPrescription(policy, draft);
-      if (!validation.structurallyValid || validation.completeness.status === "NOT_EVALUATED") {
-        invalidWitness = true;
-        note({ code: "WEEK_VALIDATION_FAILED" });
-        return;
-      }
-      const unmet = validation.completeness.weeks[0].criteria.filter(({ importance, status }) =>
-        importance === "required" && status !== "SATISFIED");
-      for (const item of unmet) note({
-        code: item.status === "UNMET" ? "REQUIRED_CRITERION_UNMET" : "REQUIRED_CRITERION_UNKNOWN",
-        ref: item.id, actual: item.actual ?? undefined, expected: item.expected,
-      });
-      if (unmet.some(({ status }) => status === "UNMET")) return;
-      const recoveryReport = recovery ? checkSyntheticRecovery(recovery, placements) : undefined;
-      for (const finding of recoveryReport ?? []) {
-        if (finding.status === "VETO") note({ code: "RECOVERY_VETO", ref: finding.id });
-        if (finding.status === "UNKNOWN") note({ code: "RECOVERY_UNKNOWN", ref: finding.id });
-      }
-      if (recoveryReport?.some(({ status }) => status === "VETO")) return;
-      if (unmet.length || !recoveryReport || recoveryReport.some(({ status }) => status === "UNKNOWN")) {
-        unknownWitness = true;
-        if (!recoveryReport) note({ code: "RECOVERY_UNKNOWN" });
-        return;
-      }
-      return {
-        draft, validation, recovery: recoveryReport,
-        allocation: [...placements.entries()].sort(([a], [b]) => byKey(a, b))
-          .map(([occurrenceId, window]) => ({ occurrenceId, windowId: window.id, day: window.day })),
-      };
+      const witness = validateWitness();
+      if (!optimization) return witness;
+      if (witness?.score && (!best?.score || compareSyntheticAssignmentScores(witness.score, best.score) < 0))
+        best = witness;
+      return undefined;
     },
     limitReached: () => limitReached,
   });
   if (invalidWitness) return reject("INVALID_INPUT", { code: "INVENTORY_OR_MODEL_INVALID" });
-  if (search.status === "LIMIT") return reject("SEARCH_INCONCLUSIVE", { code: "ATTEMPT_LIMIT_REACHED" });
-  if (search.status === "EXHAUSTED") return unknownWitness
+  const witness = search.status === "FOUND" ? search.witness : best;
+  if (!witness && search.status === "LIMIT") return reject("SEARCH_INCONCLUSIVE", { code: "ATTEMPT_LIMIT_REACHED" });
+  if (!witness) return unknownWitness
     ? reject("INSUFFICIENT_CONTEXT")
     : reject("PROVEN_INFEASIBLE", { code: "CLOSED_INVENTORY_EXHAUSTED" });
 
   const { diagnostics: rejectedAlternatives, ...summary } = result();
+  const preferenceUncertainty = witness.score && {
+    recoveryRuleIds: [...ignoredRecovery],
+    continuity: unknownContinuity,
+    regionsWithoutCriterion: emphasisCriteria.filter(({ ids }) => !ids.length).map(({ region }) => region),
+    regionalCriteria: witness.score.details.regionalDeficits.flatMap(({ criteria }) =>
+      criteria.filter(({ actual }) => actual === null).map(({ id }) => id)),
+  };
+  const incompleteContext = unknownWitness || (preferenceUncertainty
+    && Object.values(preferenceUncertainty).some((entries) => entries.length));
+  const optimality = !optimization ? "NOT_EVALUATED" as const : search.status === "LIMIT" ? "SEARCH_LIMITED" as const
+    : incompleteContext ? "CONTEXT_LIMITED" as const : "PROVEN_OPTIMAL" as const;
+  const { score, ...validatedAssignment } = witness;
   return {
-    ...summary, status: "FEASIBLE" as const, optimality: "NOT_EVALUATED" as const,
+    ...summary, status: "FEASIBLE" as const, optimality,
+    ...(optimization && { score, searchComplete: search.status === "EXHAUSTED", preferenceUncertainty }),
     rejectedAlternatives, diagnostics: [] as readonly Finding[],
     trace: { inventoryVersion: inventory.version, inventorySourceRef: inventory.sourceRef, snapshotRef: inventory.snapshotRef,
       policy: { ...policy.key }, completionVersion: policy.completion.version, recoveryVersion: recovery?.version,
       recoverySourceRef: recovery?.sourceRef, validUntil: prepared.planning.validity.validUntil, offers: offerTrace },
-    ...search.witness,
+    ...validatedAssignment,
   };
 }

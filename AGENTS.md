@@ -573,4 +573,16 @@ separacion de datos y dominio, y pruebas de regresion.
 - Recuperación sintética explícita, incluido el borde entre semanas.
   No inferir descanso de datos ausentes ni inviabilidad de un límite.
 - Validado: 76/76 focalizadas, 653/653 ordinarias y typecheck correcto.
-  Optimización deportiva y C.3 pendientes de autorización.
+  C.2 consolidado en `55449ed`.
+
+### C.3 — Optimización deportiva sintética V2
+
+- Implementada localmente: puntuación lexicográfica versionada solo
+  después de acreditar mínimos y vetos. Mantener el inventario fijo,
+  la contabilidad única y las 3–6 sesiones exactas.
+- Distinguir testigo factible, óptimo del espacio sintético y límites
+  de búsqueda o contexto. No favorecer incertidumbre ni extrapolar
+  reglas sintéticas de recuperación a recomendaciones operativas.
+- 662/662 pruebas ordinarias y typecheck correcto. Ver el
+  [contrato y estado en el SDD](docs/SDD.md#c3--optimización-deportiva-sintética-v2).
+  Pendiente de revisión e integración, sin activación operativa.

@@ -197,6 +197,7 @@ export function prepareSportCandidates(
       needId: string; stimulusId: string; documentaryNeedId: string; family?: SyntheticCandidateEvidence["family"];
       methods: readonly QuantitativeMethod[];
       adequacy: "SUITABLE" | "PREFERRED";
+      continuityEvidenceRef?: string;
       priorityEvidenceRef: string; eligibilityEvidenceRefs: readonly string[]; doses: readonly ScopedDose[];
     }>;
   }>();
@@ -220,6 +221,7 @@ export function prepareSportCandidates(
         needId, stimulusId: item.slot.stimulusId, documentaryNeedId: item.slot.needId,
         methods: item.slot.methods.map(({ method }) => method),
         adequacy: ranked.adequacy,
+        continuityEvidenceRef: ranked.continuityEvidenceRef,
         family,
         priorityEvidenceRef: ranked.priorityEvidenceRef, eligibilityEvidenceRefs: assessment.evidenceRefs, doses,
       });
