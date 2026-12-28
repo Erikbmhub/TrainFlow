@@ -81,14 +81,15 @@ for (const [label, options] of scenarios) {
   });
 
   console.log("Estado:", result.status);
+  assert.equal(result.operationallyAuthorized, false);
+  assert.equal(result.persistableAsPlan, false);
 
   if (result.status !== "SYNTHETIC_DRAFT") {
     console.dir(result, { depth: 5 });
-    continue;
+    throw new Error(`No se reprodujo el escenario de referencia: ${label}`);
   }
 
-  assert.equal(result.operationallyAuthorized, false);
-  assert.equal(result.persistableAsPlan, false);
+  assert.equal(result.validation.completeness.status, "COMPLETE");
 
   for (const entry of result.allocation) {
     const [identityId] = JSON.parse(entry.candidateKey);
@@ -117,9 +118,7 @@ for (const [label, options] of scenarios) {
 
       for (const exercise of exercises) {
         const allocation = result.allocation.find(
-          (entry) =>
-            entry.day === session.day &&
-            entry.needId === exercise.needId
+          (entry) => entry.occurrenceId === exercise.occurrence.id
         );
 
         assert.ok(allocation);
@@ -147,6 +146,7 @@ for (const [label, options] of scenarios) {
 
   console.log("\n=== PRESUPUESTO TEMPORAL ===");
   console.table(result.validation.weeks[0].budgets);
+  console.log("Unidades de trabajo por método:", result.validation.weeks[0].workByMethod);
 
   console.log("\n=== VOLUMEN REGIONAL ===");
   console.table(result.validation.weeks[0].volume);
@@ -157,7 +157,9 @@ for (const [label, options] of scenarios) {
       region: entry.region,
       dias: entry.exposureDays.join(", "),
       frecuencia: entry.exposureDays.length,
-      series: entry.directSets,
+      seriesDirectas: entry.directSets,
+      diasFuncionales: entry.functionalDays.join(", "),
+      seriesFuncionales: entry.functionalSets,
     }))
   );
 
@@ -166,7 +168,10 @@ for (const [label, options] of scenarios) {
     missingEmphasis: result.missingEmphasis,
     complementarySets: result.complementarySets,
     sportingFeasibility: result.validation.sportingFeasibility,
-    notices: result.notices,
+    completeness: result.validation.completeness.status,
+    criteria: result.validation.completeness.weeks[0].criteria
+      .filter(({ status }) => status !== "SATISFIED"),
+    notices: { compositor: result.notices, validador: result.validation.notices },
     persistableAsPlan: result.persistableAsPlan,
     operationallyAuthorized: result.operationallyAuthorized,
   }, { depth: 5 });

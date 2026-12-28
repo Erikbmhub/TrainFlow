@@ -153,7 +153,7 @@ export function buildCatalogPreviewFixture({
 
   const policyKey = {
     id: `fixture:catalog-v2:${objective}`,
-    version: "c3.11.1-preview",
+    version: "c3.12.1-preview",
   };
 
   const snapshot = {
@@ -182,6 +182,7 @@ export function buildCatalogPreviewFixture({
   const candidatesByNeed = {};
   const offers = [];
   const rules = [];
+  const requiredFrequency = new Map();
 
   const frequencyRegions = Object.fromEntries(
     [...regionalAuditIds, "hip-abductors"].map(
@@ -348,6 +349,9 @@ export function buildCatalogPreviewFixture({
 
       if (mandatory) {
         frequencyRegions[region] = "applicable";
+        const channel = role === "functional" ? "functional" : "muscular";
+        const id = `frequency:${region}:${channel}`;
+        requiredFrequency.set(id, { id, kind: "frequency", importance: "required", region, channel, minDays: 2 });
       }
 
       for (const candidate of group.candidates) {
@@ -442,7 +446,7 @@ export function buildCatalogPreviewFixture({
           needId,
           candidate: member,
           familyId: `fixture:${definition.configurationId}`,
-          contributions: [{ region, kind: "direct" }],
+          contributions: [{ region, kind: role === "functional" ? "functional" : "direct" }],
           combinationRef: `fixture:combination:${needId}`,
           availableDays,
           dose: combination.dose,
@@ -486,7 +490,7 @@ export function buildCatalogPreviewFixture({
       rules,
       complementarySetBudget,
       prescription: {
-        schemaVersion: 1,
+        schemaVersion: 2,
         key: policyKey,
         objective,
         profile: resolved.profile,
@@ -494,6 +498,21 @@ export function buildCatalogPreviewFixture({
           resistance: "intermediate",
         },
         needs: prescriptionNeeds,
+        completion: {
+          version: "c3.12.1-preview-minima",
+          scope: "SYNTHETIC_ONLY",
+          criteria: [
+            { id: "session-count", kind: "sessions", importance: "required", count: calendarDays.length },
+            { id: "session-time", kind: "session_time", importance: "required", maxSeconds: minutes * 60 },
+            ...Object.entries(needs).filter(([, need]) => need.kind === "required").map(([needId]) => ({
+              id: `need:${needId}`, kind: "need", importance: "required", needId,
+            })),
+            ...requiredFrequency.values(),
+            ...resolved.profile.emphasis.map((region) => ({
+              id: `preference:${region}`, kind: "frequency", importance: "preferred", region, channel: "muscular", minDays: 2,
+            })),
+          ],
+        },
         frequency: {
           regions: frequencyRegions,
           recovery: {

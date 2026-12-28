@@ -26,8 +26,23 @@ export type RunningMeasurement = Readonly<{
   durationSeconds: number;
 }>;
 
+export type CompletionCriterion = Readonly<{
+  id: string;
+  importance: "required" | "preferred";
+}> & (
+  | Readonly<{ kind: "need"; needId: string }>
+  | Readonly<{ kind: "frequency"; region: string; channel: "muscular" | "functional"; minDays: number }>
+  | Readonly<{ kind: "sessions"; count: number }>
+  | Readonly<{ kind: "session_time"; maxSeconds: number }>
+);
+
+export type CompletionPolicy = Readonly<{
+  version: string;
+  scope: "SYNTHETIC_ONLY";
+  criteria: readonly CompletionCriterion[];
+}>;
+
 export type PrescriptionPolicy = Readonly<{
-  schemaVersion: 1;
   key: EligibilityResult["policy"];
   objective: Objective;
   profile: Readonly<{
@@ -47,23 +62,37 @@ export type PrescriptionPolicy = Readonly<{
     approval: { status: "draft" | "revoked" } | { status: "approved"; decisionRef: string };
   }>;
   running?: RunningObjective;
-}>;
+}> & (
+  | Readonly<{ schemaVersion: 1 }>
+  | Readonly<{ schemaVersion: 2; completion: CompletionPolicy }>
+);
 
 export type MuscleContribution = Readonly<{
   region: string;
-  kind: "direct" | "indirect";
+  kind: "direct" | "indirect" | "functional";
   evidenceRef?: string;
 }>;
 
-type PhysicalSet = Readonly<{
+export type PhysicalSet = Readonly<{
   id: string;
   workSeconds: number;
   recordedRpe?: number;
 }>;
 
-type ExerciseBase = Readonly<{
+export type NeedReference = Readonly<{
   needId: SelectionScope["needId"];
   stimulusId: SelectionScope["stimulusId"];
+}>;
+
+export type PrescriptionOccurrence = Readonly<{
+  id: string;
+  candidate: Pick<EligibilityResult, "identity" | "configuration">;
+  combinationRef: string;
+  alsoSatisfies: readonly NeedReference[];
+}>;
+
+type ExerciseBase = NeedReference & Readonly<{
+  occurrence?: PrescriptionOccurrence;
   familyId: string;
   contributions: readonly MuscleContribution[];
   sets: readonly PhysicalSet[];
@@ -79,6 +108,7 @@ export type PrescriptionExercise = ExerciseBase & (
   }>
   | Readonly<{
     method: "running";
+    distanceMeters?: number;
     repetitions?: never;
     load?: never;
     targetRpe?: Readonly<{ scale: "aerobic_rpe"; value: number }>;
@@ -92,21 +122,24 @@ export type PrescriptionExercise = ExerciseBase & (
   }>
 );
 
-export type PrescriptionBlock = Readonly<{
+export type TracedPrescriptionExercise = PrescriptionExercise & Readonly<{
+  occurrence: PrescriptionOccurrence;
+}>;
+
+export type PrescriptionBlock<Exercise extends PrescriptionExercise = PrescriptionExercise> = Readonly<{
   betweenRoundsSeconds: number;
   transitionAfterSeconds: number;
 }> & (
-  | Readonly<{ method: "straight"; exercise: PrescriptionExercise }>
+  | Readonly<{ method: "straight"; exercise: Exercise }>
   | Readonly<{
     method: "superset";
-    components: readonly [PrescriptionExercise, PrescriptionExercise, ...PrescriptionExercise[]];
+    components: readonly [Exercise, Exercise, ...Exercise[]];
     betweenComponentsSeconds: number;
     compatibilityEvidenceRef: string;
   }>
 );
 
-export type PrescriptionDraft = Readonly<{
-  schemaVersion: 1;
+type DraftBody<Exercise extends PrescriptionExercise> = Readonly<{
   policy: EligibilityResult["policy"];
   weeks: readonly Readonly<{
     week: number;
@@ -115,7 +148,11 @@ export type PrescriptionDraft = Readonly<{
       preparationSeconds: number;
       reserveSeconds: number;
       maxSeconds: number;
-      blocks: readonly PrescriptionBlock[];
+      blocks: readonly PrescriptionBlock<Exercise>[];
     }>[];
   }>[];
 }>;
+
+export type PrescriptionDraft =
+  | (Readonly<{ schemaVersion: 1 }> & DraftBody<PrescriptionExercise>)
+  | (Readonly<{ schemaVersion: 2 }> & DraftBody<TracedPrescriptionExercise>);

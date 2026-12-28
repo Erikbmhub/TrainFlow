@@ -17,10 +17,11 @@ import type {
   PrescriptionDraft,
   PrescriptionExercise,
   PrescriptionPolicy,
+  TracedPrescriptionExercise,
 } from "./sport-prescription.types.ts";
 
 type Key = Parameters<typeof selectionCandidateKey>[0];
-type Session = PrescriptionDraft["weeks"][number]["sessions"][number];
+type Session = Extract<PrescriptionDraft, { schemaVersion: 2 }>["weeks"][number]["sessions"][number];
 type Window = Omit<Session, "blocks">;
 type NeedRule = Readonly<{
   needId: string;
@@ -81,7 +82,7 @@ export type SyntheticCompositionInput = Readonly<{
   }>;
 }>;
 
-type Placement = Readonly<{ offer: Offer; exercise: PrescriptionExercise }>;
+type Placement = Readonly<{ offer: Offer; exercise: TracedPrescriptionExercise }>;
 type Issue = Readonly<{ code: string; needId?: string; candidateKey?: string }>;
 const boundary = {
   kind: "SYNTHETIC_ONLY",
@@ -158,7 +159,7 @@ function pairBlock(
   first: Placement,
   second: Placement,
   input: SyntheticCompositionInput,
-): PrescriptionBlock | undefined {
+): PrescriptionBlock<TracedPrescriptionExercise> | undefined {
   const matching = input.fixture.pairs.filter(
     (pair) =>
       pair.contextRef === input.planning.validity.snapshot.scope.contextRef &&
@@ -205,7 +206,7 @@ function materialize(
   placements: readonly Placement[],
   input: SyntheticCompositionInput,
 ): Session {
-  const blocks: PrescriptionBlock[] = [];
+  const blocks: PrescriptionBlock<TracedPrescriptionExercise>[] = [];
   for (let index = 0; index < placements.length; index++) {
     const first = placements[index];
     const second = placements[index + 1];
@@ -230,7 +231,7 @@ function draftFor(
   sessions: readonly Session[],
 ): PrescriptionDraft {
   return {
-    schemaVersion: 1,
+    schemaVersion: policy.schemaVersion,
     policy: { ...policy.key },
     weeks: [{ week: 1, sessions }],
   };
@@ -339,6 +340,13 @@ export function composeSyntheticMicrocycle(input: SyntheticCompositionInput) {
   ) {
     issues.push({ code: "UNRECOGNIZED_PRESCRIPTION_NEED" });
   }
+  if (policy.schemaVersion === 2) {
+    const requiredCriteria = new Set(policy.completion.criteria.flatMap((criterion) =>
+      criterion.kind === "need" && criterion.importance === "required" ? [criterion.needId] : []));
+    for (const needId of requiredIds) {
+      if (!requiredCriteria.has(needId)) issues.push({ code: "MISSING_REQUIRED_COMPLETION_CRITERION", needId });
+    }
+  }
   if (issues.length) return reject("INVALID_EXPERIMENT");
   if (
     !requiredIds.size ||
@@ -443,16 +451,23 @@ export function composeSyntheticMicrocycle(input: SyntheticCompositionInput) {
           searchAttempts++;
         }
 
-        const exercise: PrescriptionExercise = {
+        const occurrenceId = JSON.stringify([1, window.day, needId]);
+        const exercise: TracedPrescriptionExercise = {
           ...offer.dose,
           needId,
           stimulusId: policy.needs[needId].stimulusId,
           familyId: offer.familyId,
+          occurrence: {
+            id: occurrenceId,
+            candidate: { identity: { ...offer.candidate.identity }, configuration: { ...offer.candidate.configuration } },
+            combinationRef: offer.combinationRef,
+            alsoSatisfies: [],
+          },
           contributions: offer.contributions.map((entry) => ({
             ...entry,
           })),
           sets: Array.from({ length: offer.sets }, (_, index) => ({
-            id: JSON.stringify([window.day, needId, index + 1]),
+            id: JSON.stringify([occurrenceId, index + 1]),
             workSeconds: offer.workSeconds,
           })),
         };
@@ -615,10 +630,14 @@ export function composeSyntheticMicrocycle(input: SyntheticCompositionInput) {
   const validation = validateSportPrescription(policy, draft);
   if (!validation.structurallyValid)
     return { ...reject("UNCOMPOSABLE"), validation };
+  if (policy.schemaVersion === 2 && validation.completeness.status !== "COMPLETE") {
+    return { ...boundary, status: "INCOMPLETE_DRAFT" as const, validation, notices };
+  }
   const allocation = calendar.flatMap(({ day }) =>
-    (placed.get(day) ?? []).map(({ offer }) => ({
+    (placed.get(day) ?? []).map(({ offer, exercise }) => ({
       day,
       needId: offer.needId,
+      occurrenceId: exercise.occurrence.id,
       candidateKey: selectionCandidateKey(offer.candidate),
       combinationRef: offer.combinationRef,
     })),

@@ -509,4 +509,21 @@ separacion de datos y dominio, y pruebas de regresion.
 - Comprobacion de las 39 exclusiones preventivas reales.
 - 612/612 pruebas ordinarias; CP-01 a CP-15 correctas.
 - Cero activaciones operativas.
-- Siguiente bloque: generalizar politicas de composicion y agenda.
+- El énfasis del laboratorio añade cuatro series en los perfiles
+  masculino y femenino respecto al neutro; no es redistribución pura.
+
+### C3.12.1 — Contratos, contabilidad y completitud
+
+- Bloque A implementado localmente, pendiente de revisión.
+- Separar identidad versionada, familia, ocurrencia y trabajo físico.
+  Una ocurrencia puede cubrir varias necesidades; no sumar perspectivas
+  musculares como si fueran series físicas.
+- Diferenciar exposición muscular y funcional. Un secundario no
+  se convierte en volumen directo y solo acredita frecuencia con
+  una regla contextual explícita.
+- Completitud independiente de validez y autorización. Usar criterios
+  versionados de la política; los actuales son exclusivamente sintéticos.
+  Un mínimo incumplido no produce un borrador consumible ni demuestra
+  inviabilidad global.
+- Conservar el carácter no operativo y las fronteras de V1.
+  Siguiente paso pendiente de autorización: bloque B. Ver el SDD.

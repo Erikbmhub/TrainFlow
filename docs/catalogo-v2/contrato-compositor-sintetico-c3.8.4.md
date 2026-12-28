@@ -33,3 +33,26 @@ Intermedio, misma agenda Lu–Ma–Ju–Sá y tope de 3600 s por sesión. Nombre
 Los tres énfasis usan cuatro series complementarias y no aumentan el volumen semanal de 28. No son réplicas de los cuatro microciclos documentales de C3.8.3 ni ejemplos de cobertura global de todas las regiones. Las variantes de prueba muestran salidas diferentes cuando cambian disponibilidad, exclusión, calendario o referencia comparable. Tiempo suficiente no acredita recuperación ni factibilidad deportiva.
 
 Híbrido conserva fuerza, carrera, potencia, explosividad y reactividad y sus cuatro brechas abiertas. Running mantiene 5/10/20 km y horizonte configurable en C3.8.2. Ambos se rechazan explícitamente en este compositor inicial; no se sustituyen por fuerza o hipertrofia y no se generan programas.
+
+## Evolución C3.12.1 — completitud del laboratorio
+
+El compositor mantiene la búsqueda con retroceso acotado de C3.8.5,
+sin nueva asignación semanal ni traslado de ventanas regionales al
+dominio. Sigue materializando una necesidad por colocación. El
+contrato admite trabajo compartido entre necesidades en el validador;
+la selección conjunta de esos casos no se implementa en este bloque.
+
+En esquema 2 cada necesidad obligatoria del orquestador debe aparecer
+como criterio obligatorio. El compositor une asignación, borrador e
+informe por ID de ocurrencia y exige completitud al validar la semana
+final. `INCOMPLETE_DRAFT` devuelve diagnóstico y avisos, no el borrador
+ni su asignación consumible. No afirma que no exista otra solución.
+El límite de búsqueda conserva su diagnóstico específico previo.
+
+El informe de catálogo C3.10.4–C3.11.3 muestra los avisos de ambas
+capas y las preferencias pendientes. Mantiene 44/56/67/67/63 series
+físicas y los tiempos de referencia. Los perfiles masculino y
+femenino de cuerpo griego añaden cuatro series frente al neutro con
+el mismo consumo del cupo complementario. La redistribución pura de
+los ejemplos sintéticos originales de este documento es otro caso;
+no se atribuye al informe de catálogo.

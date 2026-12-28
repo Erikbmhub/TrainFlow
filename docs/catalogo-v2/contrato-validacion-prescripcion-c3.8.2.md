@@ -15,3 +15,44 @@ Las series físicas tienen identificador único en el borrador, incluso entre se
 Cada bloque separa trabajo, recuperación y transiciones. En superserie los componentes comparten rondas de igual longitud: una pausa entre rondas, no una pausa completa por componente. Las transiciones entre componentes se cuentan una vez por paso y ronda; la transición posterior al bloque se cuenta una vez. Pueden participar regiones de un mismo grupo cuando se declara compatibilidad con evidencia; el validador solo acredita la presencia de esa referencia. El total incluye preparación y margen y se contrasta con el máximo suministrado. El RPE real por serie es opcional en el borrador y no se deriva del objetivo.
 
 Running representa modalidad autónoma o combinada, capacidad inicial y horizontes variables, incluidas metas de 5, 10 y 20 km como metros parametrizables. La comparabilidad estructural exige modo, base temporal y referencia de protocolo coincidentes. No se compara directamente cinta y exterior ni tiempo activo y transcurrido. No hay programas, progresión, plazos garantizados, catálogo conectado ni dosis reales activadas.
+
+## Evolución C3.12.1 — esquema 2
+
+La política y el borrador deben declarar el mismo esquema y clave de
+política. El esquema 1 experimental conserva sus avisos de frecuencia
+y devuelve `NOT_EVALUATED` en completitud. No equivale al motor V1.
+Los dos esquemas usan el mismo validador y cómputo, no motores paralelos.
+
+- El esquema 2 conserva la necesidad principal y su estímulo y exige
+  una ocurrencia con ID, identidad y configuración versionadas,
+  referencia de combinación y una lista de necesidades adicionales.
+  La familia se declara por separado. Se rechazan IDs de ocurrencia o
+  de serie repetidos dentro del borrador, incluso entre semanas, y
+  referencias duplicadas o incompatibles de necesidad y estímulo.
+  Compartir la misma configuración entre ocurrencias es legítimo.
+- La proyección semanal muestra la ocurrencia, sus necesidades,
+  método, aportes y series. La validación comprueba coherencia de
+  referencias, no su autenticidad ni la elegibilidad de un descriptor
+  aislado. En composición, las identidades y configuraciones proceden
+  de la selección contextual previa.
+- El total físico cuenta IDs únicos de series de resistencia y
+  técnicas. Los aportes directos, secundarios y funcionales se
+  proyectan por región y canal. Directos y secundarios acreditados
+  comparten un conjunto de días musculares sin duplicar la fecha;
+  los funcionales tienen otro conjunto y no acreditan días musculares.
+  Las series técnicas se informan aparte por método y no dan volumen
+  directo. El descriptor de carrera sigue reservado: sus unidades
+  temporales no cuentan como series de fuerza ni generan un programa.
+- `completion` declara versión, alcance `SYNTHETIC_ONLY` y criterios
+  con IDs únicos. Exige un criterio obligatorio de número exacto de
+  sesiones no vacías y otro de techo temporal por sesión; puede añadir
+  necesidad y frecuencia por canal como mínimos o preferencias.
+  El tiempo respeta tanto la ventana como el techo de la política.
+  Una región sin aplicabilidad evaluada no acredita frecuencia.
+- Cada criterio devuelve `SATISFIED`, `UNMET` o `INSUFFICIENT_DATA`.
+  La evaluación global es `COMPLETE` solo cuando todos los mínimos
+  de todas las semanas se cumplen; una preferencia pendiente no impide
+  ese estado. Un dato requerido desconocido da `INSUFFICIENT_DATA`
+  si no existe un mínimo ya incumplido. Una estructura no interpretable
+  da `NOT_EVALUATED`; un exceso de tiempo calculable sí se informa.
+  Ninguno de estos estados autoriza la operación o la persistencia.

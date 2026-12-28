@@ -2046,9 +2046,12 @@ los componentes existentes del motor deportivo.
 - Cuerpo griego femenino: 67 series.
 - Cuerpo griego neutro: 63 series.
 
-Los escenarios de hipertrofia y cuerpo griego presentan
-dos exposiciones en las 13 regiones principales.
-Los perfiles redistribuyen el enfasis sin eliminar la base.
+Los escenarios de hipertrofia y cuerpo griego presentan dos
+exposiciones experimentales en las 13 regiones principales: doce
+musculares y una funcional (tronco), diferenciadas desde C3.12.1.
+Los perfiles masculino y femenino de cuerpo griego añaden cuatro
+series físicas frente al neutro (67 frente a 63), fuera del cupo
+complementario. No es una redistribución pura.
 
 ### Validacion
 
@@ -2070,3 +2073,41 @@ volumen por nivel, prioridades y progresion.
 
 Sin autorizacion operativa, persistencia de planes,
 cambios en V1, API, frontend o base de datos.
+
+## C3.12.1 — Contratos, contabilización muscular y completitud
+
+Bloque A de la auditoría C3.11.4, implementado localmente y pendiente
+de revisión. Base: `982ad6f` en `feature/catalogo-deportivo-v2`.
+No inicia el bloque B.
+
+- El esquema 2 de prescripción identifica identidad, configuración
+  versionada, familia, ocurrencia y unidades físicas. Una ocurrencia
+  puede enlazar necesidades adicionales sin multiplicar series.
+- El validador comparte el cómputo de trabajo y tiempo que usa el
+  compositor. El total físico se deduplica por ID; las vistas directas,
+  secundarias y funcionales no son aditivas. El esquema 1 experimental
+  conserva su interpretación y no declara completitud.
+- La completitud del esquema 2 se evalúa por semana contra criterios
+  sintéticos versionados de necesidad, frecuencia, sesiones y duración.
+  Los incumplimientos de mínimos y los datos insuficientes no se
+  confunden con preferencias pendientes ni con inviabilidad global.
+- El compositor conserva la búsqueda, los vetos y la vigencia previos.
+  Si el descriptor no cumple los mínimos, devuelve diagnóstico sin
+  borrador consumible. El informe del laboratorio muestra avisos de
+  composición y de validación.
+- Los cinco escenarios de referencia mantienen 44/56/67/67/63 series
+  y sus tiempos. La separación del tronco funcional cambia la lectura
+  regional, no el trabajo físico.
+- Validación local: 62/62 pruebas focalizadas (15 nuevas), 627/627
+  ordinarias, typecheck y comprobador documental correctos. El
+  comprobador confirmó 908 identidades, 137 automáticos V1,
+  39 exclusiones, 24 candidaturas, 29 verificaciones y 0 activaciones.
+- No se modifican V1, API, frontend, seguridad, base de datos ni
+  fuentes del catálogo. No hay activaciones, autorización operativa ni
+  persistencia de planes.
+
+Detalle: [validación de prescripción](catalogo-v2/contrato-validacion-prescripcion-c3.8.2.md#evolución-c3121--esquema-2)
+y [composición sintética](catalogo-v2/contrato-compositor-sintetico-c3.8.4.md#evolución-c3121--completitud-del-laboratorio).
+Pendiente: revisión de C3.12.1 y aprobación separada del bloque B
+(resolución de políticas y candidatos). Dosis deportivas, asignación
+dinámica, recuperación y progresión no se implementan aquí.

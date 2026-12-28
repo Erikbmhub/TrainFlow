@@ -131,17 +131,22 @@ test("CP-10: mismo contexto produce el mismo resultado", () => {
   );
 });
 
-test("CP-11: hipertrofia y cuerpo griego cubren las trece regiones", () => {
+test("CP-11: doce regiones con dos dias musculares y tronco con dos dias funcionales", () => {
   for (const objective of ["hypertrophy", "cuerpo_griego"]) {
     const result = generated({ objective });
 
     const regions = result.validation.weeks[0].volume
       .filter((entry) =>
-        entry.region !== "hip-abductors" &&
+          !["hip-abductors", "trunk"].includes(entry.region) &&
         entry.exposureDays.length >= 2
       );
 
-    assert.equal(regions.length, 13);
+    assert.equal(regions.length, 12);
+    const trunk = result.validation.weeks[0].volume.find((entry) => entry.region === "trunk");
+    assert.equal(trunk.functionalDays.length, 2);
+    assert.equal(trunk.functionalSets, 4);
+    assert.equal(trunk.directSets, 0);
+    assert.deepEqual(trunk.exposureDays, []);
   }
 });
 
@@ -149,7 +154,7 @@ test("CP-12: las ventanas regionales evitan dias consecutivos", () => {
   const result = generated({});
 
   for (const entry of result.validation.weeks[0].volume) {
-    const days = [...entry.exposureDays];
+    const days = [...new Set([...entry.exposureDays, ...entry.functionalDays])];
 
     for (let i = 0; i < days.length; i++) {
       for (let j = i + 1; j < days.length; j++) {
@@ -188,7 +193,7 @@ test("CP-13: el enfasis aumenta series sin eliminar la base", () => {
     assert.ok(
       result.validation.weeks[0].volume
         .filter((entry) => entry.region !== "hip-abductors")
-        .every((entry) => entry.exposureDays.length >= 2)
+        .every((entry) => (entry.region === "trunk" ? entry.functionalDays : entry.exposureDays).length >= 2)
     );
   }
 });
@@ -209,19 +214,9 @@ test("CP-14: todas las sesiones respetan el presupuesto de 90 minutos", () => {
   }
 });
 
-test("CP-15: 60 minutos admite un borrador completo o un diagnostico", () => {
-  const result = previewCatalogMicrocycle({
-    minutes: 60,
-  });
-
-  if (result.status === "SYNTHETIC_DRAFT") {
-    assert.ok(
-      result.validation.weeks[0].budgets.every(
-        (budget) => budget.fits && budget.total <= 3600
-      )
-    );
-  } else {
-    assert.equal(result.operationallyAuthorized, false);
-    assert.equal(result.draft, undefined);
-  }
+test("CP-15: el escenario de referencia a cuatro dias cabe en 60 minutos", () => {
+  const result = generated({ minutes: 60 });
+  assert.equal(result.validation.completeness.status, "COMPLETE");
+  assert.equal(result.validation.weeks[0].budgets.length, 4);
+  assert.ok(result.validation.weeks[0].budgets.every((budget) => budget.fits && budget.total <= 3600));
 });
