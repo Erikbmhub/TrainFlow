@@ -32,6 +32,7 @@ export type CompletionCriterion = Readonly<{
 }> & (
   | Readonly<{ kind: "need"; needId: string }>
   | Readonly<{ kind: "frequency"; region: string; channel: "muscular" | "functional"; minDays: number }>
+  | Readonly<{ kind: "group_frequency"; groupId: string; regions: readonly string[]; minDays: 2; importance: "required" }>
   | Readonly<{ kind: "sessions"; count: number }>
   | Readonly<{ kind: "session_time"; maxSeconds: number }>
 );

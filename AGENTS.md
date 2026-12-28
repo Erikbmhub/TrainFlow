@@ -559,5 +559,18 @@ separacion de datos y dominio, y pruebas de regresion.
   el código ni convierte todo criterio regional en mínimo.
 - Separar frecuencia de complementariedad. Más días no aumentan el
   inventario de trabajo o la intensidad; no añadir relleno.
-- C.2 queda pendiente de autorización expresa. Ver alcance propuesto
-  y aceptación en el [diseño C.1](docs/catalogo-v2/diseno-asignacion-semanal-v2-c1.md).
+- Erik aprobó C.1 y C.1.1 al autorizar C.2. Ver alcance y aceptación
+  en el [diseño C.1](docs/catalogo-v2/diseno-asignacion-semanal-v2-c1.md).
+
+### C.2 — Primera asignación semanal sintética
+
+- Implementación local no operativa: inventario fijo y 3–6 sesiones
+  exactas. El recorrido con retroceso, la materialización y el validador
+  se comparten con el compositor sintético V2.
+- Dos días distintos por cada uno de los diez grupos iniciales, con
+  criterio obligatorio versionado; no son una lista definitiva.
+  C3.12.2 conserva sus preferencias originales.
+- Recuperación sintética explícita, incluido el borde entre semanas.
+  No inferir descanso de datos ausentes ni inviabilidad de un límite.
+- Validado: 76/76 focalizadas, 653/653 ordinarias y typecheck correcto.
+  Optimización deportiva y C.3 pendientes de autorización.

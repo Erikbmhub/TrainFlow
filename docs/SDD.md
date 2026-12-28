@@ -2197,5 +2197,40 @@ recuperación entre microciclos, el orden lexicográfico y la aceptación
 de C.2. Un veto no se supera por puntuación, y pasar de 3 a 6 días no
 hace crecer el inventario ni la intensidad.
 
-Pendiente: autorización expresa para C.2, contrato y primera búsqueda
-sintética. Sin cambios de código ni activación operativa.
+Erik aceptó C.1 y C.1.1 al autorizar C.2. Sin cambios de código ni
+activación operativa en C.1.1.
+
+## C.2 — Primera asignación semanal sintética V2
+
+Implementada localmente sobre `b8c731f`, pendiente de revisión. La
+política resuelta C3.12.2 se conserva; el borrador C.2 añade el criterio
+obligatorio `group_frequency` con versión `c2-synthetic-groups-v1`:
+dos días por cada uno de los diez grupos iniciales. Los haces
+del hombro no multiplican días; secundarios solo con la
+regla de crédito vigente y función separada. No es una lista definitiva
+de grupos.
+
+- Inventario cerrado de diez ocurrencias, 16 series de resistencia y
+  cuatro unidades técnicas en el fixture aprobado; una sola dosis por
+  ocurrencia y sin relleno en 3–6 sesiones exactas con techo de 60/90 min.
+- Reutiliza el preparador de candidatos, recorrido de retroceso,
+  materialización y validador del compositor V2. Registra ofertas,
+  evidencias y versiones; un aporte a varias necesidades no multiplica
+  trabajo físico. El compositor histórico conserva su salida.
+- Distingue testigo factible, contradicción o agotamiento del espacio
+  cerrado, contexto insuficiente, búsqueda no concluyente y entrada
+  inválida. El primer testigo no se declara óptimo. Se compara el
+  vector lexicográfico con datos sintéticos, sin aplicarlo a la búsqueda.
+- Recuperación modelada sobre ventanas reservadas y hechos sintéticos
+  direccionales entre semanas; no sobre relojes inferidos de días
+  ordinales ni sobre un intervalo universal. Un dato obligatorio
+  desconocido no acredita el testigo.
+- Validación: 76/76 focalizadas, 653/653 ordinarias, 13 pruebas nuevas,
+  comparación con ocho casos de enumeración exhaustiva pequeña y
+  typecheck correcto. Comprobador documental: 908 identidades,
+  137 automáticos V1, 39 exclusiones, 24 candidaturas, 29 verificaciones
+  y cero activaciones V2.
+
+Sin integración ni cambios en V1, API, frontend, autenticación,
+seguridad o datos. La primera búsqueda no añade recuperación operativa,
+optimización deportiva ni persistencia. C.3 no iniciado.

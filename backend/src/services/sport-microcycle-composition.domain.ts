@@ -10,6 +10,7 @@ import {
   type QuantitativePhase,
 } from "./sport-quantitative-bands.ts";
 import { inRange, validExperimentalDose, whole, type ExperimentalDose } from "./sport-experimental-dose.domain.ts";
+import { searchComposition } from "./sport-composition-search.domain.ts";
 import {
   validatePrescriptionPolicy,
   validateSportPrescription,
@@ -19,11 +20,13 @@ import type {
   PrescriptionDraft,
   PrescriptionExercise,
   PrescriptionPolicy,
+  NeedReference,
   TracedPrescriptionExercise,
 } from "./sport-prescription.types.ts";
 
 type Key = Parameters<typeof selectionCandidateKey>[0];
-type Session = Extract<PrescriptionDraft, { schemaVersion: 2 }>["weeks"][number]["sessions"][number];
+export type CompositionSession = Extract<PrescriptionDraft, { schemaVersion: 2 }>["weeks"][number]["sessions"][number];
+type Session = CompositionSession;
 type Window = Omit<Session, "blocks">;
 type NeedRule = Readonly<{
   needId: string;
@@ -154,18 +157,40 @@ function materialize(
       blocks.push(pair);
       index++;
     } else {
-      blocks.push({
-        method: "straight",
-        exercise: first.exercise,
-        betweenRoundsSeconds: first.offer.pauseSeconds,
-        transitionAfterSeconds: first.offer.transitionSeconds,
-      });
+      blocks.push(straightCompositionBlock(first.exercise, first.offer));
     }
   }
   return { ...window, blocks };
 }
 
-function draftFor(
+export function straightCompositionBlock(exercise: TracedPrescriptionExercise, dose: ExperimentalDose) {
+  return {
+    method: "straight" as const, exercise, betweenRoundsSeconds: dose.pauseSeconds,
+    transitionAfterSeconds: dose.transitionSeconds,
+  };
+}
+
+export function compositionExercise(
+  occurrenceId: string, offer: ExperimentalDose & Pick<Offer, "candidate" | "familyId" | "contributions">,
+  primary: NeedReference, alsoSatisfies: readonly NeedReference[] = [],
+): TracedPrescriptionExercise {
+  return {
+    ...structuredClone(offer.dose), ...primary,
+    familyId: offer.familyId,
+    occurrence: {
+      id: occurrenceId,
+      candidate: { identity: { ...offer.candidate.identity }, configuration: { ...offer.candidate.configuration } },
+      combinationRef: offer.combinationRef,
+      alsoSatisfies: alsoSatisfies.map((reference) => ({ ...reference })),
+    },
+    contributions: offer.contributions.map((entry) => ({ ...entry })),
+    sets: Array.from({ length: offer.sets }, (_, index) => ({
+      id: JSON.stringify([occurrenceId, index + 1]), workSeconds: offer.workSeconds,
+    })),
+  };
+}
+
+export function draftFor(
   policy: PrescriptionPolicy,
   sessions: readonly Session[],
 ): PrescriptionDraft {
@@ -391,25 +416,7 @@ export function composeSyntheticMicrocycle(input: SyntheticCompositionInput) {
         }
 
         const occurrenceId = JSON.stringify([1, window.day, needId]);
-        const exercise: TracedPrescriptionExercise = {
-          ...offer.dose,
-          needId,
-          stimulusId: policy.needs[needId].stimulusId,
-          familyId: offer.familyId,
-          occurrence: {
-            id: occurrenceId,
-            candidate: { identity: { ...offer.candidate.identity }, configuration: { ...offer.candidate.configuration } },
-            combinationRef: offer.combinationRef,
-            alsoSatisfies: [],
-          },
-          contributions: offer.contributions.map((entry) => ({
-            ...entry,
-          })),
-          sets: Array.from({ length: offer.sets }, (_, index) => ({
-            id: JSON.stringify([occurrenceId, index + 1]),
-            workSeconds: offer.workSeconds,
-          })),
-        };
+        const exercise = compositionExercise(occurrenceId, offer, { needId, stimulusId: policy.needs[needId].stimulusId });
 
         const previous = placed.get(window.day) ?? [];
 
@@ -455,86 +462,23 @@ export function composeSyntheticMicrocycle(input: SyntheticCompositionInput) {
       Array.from({ length: rule.exposures }, () => rule.needId),
     );
 
-  type PlacementOption =
-    ReturnType<typeof placementOptions> extends Generator<
-      infer Option,
-      unknown,
-      unknown
-    >
-      ? Option
-      : never;
-
-  type SearchFrame = {
-    options: ReturnType<typeof placementOptions>;
-    selected?: PlacementOption;
-  };
-
-  const stack: SearchFrame[] = [];
-
-  let depth = 0;
-
-  while (depth < requiredExposures.length) {
-    const needId = requiredExposures[depth];
-
-    let frame = stack[depth];
-
-    if (!frame) {
-      frame = {
-        options: placementOptions(needId, Infinity, true),
-      };
-
-      stack[depth] = frame;
-    }
-
-    // Undo the previous choice before trying another.
-    if (frame.selected) {
-      placed.set(frame.selected.day, frame.selected.previous);
-
-      frame.selected = undefined;
-    }
-
-    const next = frame.options.next();
-
-    if (searchLimitReached) {
-      issues.push({
-        code: "REQUIRED_SEARCH_LIMIT_REACHED",
-        needId,
-      });
-
-      return {
-        ...reject("UNCOMPOSABLE"),
-        coverage: evaluation.coverage,
-        notices,
-      };
-    }
-
-    if (next.done) {
-      stack.pop();
-
-      if (depth === 0) {
-        issues.push({
-          code: "REQUIRED_PLACEMENT_SEARCH_EXHAUSTED",
-          needId,
-        });
-
-        issues.push(...[...rejectionCodes].sort().map((code) => ({ code })));
-
-        return {
-          ...reject("UNCOMPOSABLE"),
-          coverage: evaluation.coverage,
-          notices,
-        };
-      }
-
-      depth--;
-      continue;
-    }
-
-    frame.selected = next.value;
-
-    placed.set(next.value.day, next.value.trial);
-
-    depth++;
+  const search = searchComposition({
+    length: requiredExposures.length,
+    optionsAt: (depth) => placementOptions(requiredExposures[depth], Infinity, true),
+    apply: ({ day, trial, previous }) => {
+      placed.set(day, trial);
+      return () => { placed.set(day, previous); };
+    },
+    accept: () => true,
+    limitReached: () => searchLimitReached,
+  });
+  if (search.status !== "FOUND") {
+    issues.push({
+      code: search.status === "LIMIT" ? "REQUIRED_SEARCH_LIMIT_REACHED" : "REQUIRED_PLACEMENT_SEARCH_EXHAUSTED",
+      needId: requiredExposures[search.depth],
+    });
+    if (search.status === "EXHAUSTED") issues.push(...[...rejectionCodes].sort().map((code) => ({ code })));
+    return { ...reject("UNCOMPOSABLE"), coverage: evaluation.coverage, notices };
   }
 
   // The profile prioritizes needs, never replaces the ranking within a need.

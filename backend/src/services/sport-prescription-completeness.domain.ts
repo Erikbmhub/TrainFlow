@@ -36,6 +36,11 @@ export function validCompletionPolicy(policy: Extract<PrescriptionPolicy, { sche
         case "frequency": return typeof criterion.region === "string" && Boolean(criterion.region.trim())
           && ["muscular", "functional"].includes(criterion.channel)
           && Number.isSafeInteger(criterion.minDays) && criterion.minDays >= 1 && criterion.minDays <= 7;
+        case "group_frequency": return typeof criterion.groupId === "string" && Boolean(criterion.groupId.trim())
+          && criterion.importance === "required" && criterion.minDays === 2
+          && Array.isArray(criterion.regions) && criterion.regions.length > 0
+          && new Set(criterion.regions).size === criterion.regions.length
+          && criterion.regions.every((region: unknown) => typeof region === "string" && Boolean(region.trim()));
         case "sessions": return Number.isSafeInteger(criterion.count) && criterion.count >= 1 && criterion.count <= 7;
         case "session_time": return Number.isSafeInteger(criterion.maxSeconds) && criterion.maxSeconds >= 1;
         default: return false;
@@ -63,6 +68,21 @@ export function evaluatePrescriptionCompleteness(
           const volume = regions.get(region);
           const actual = (channel === "functional" ? volume?.functionalDays.size : volume?.exposureDays.size) ?? 0;
           return { ...base, status: actual >= minDays ? "SATISFIED" : "UNMET", actual, expected: minDays };
+        }
+        case "group_frequency": {
+          const days = new Set<number>();
+          let unknown = false;
+          for (const region of criterion.regions) {
+            if (!Object.hasOwn(policy.frequency.regions, region) || policy.frequency.regions[region] !== "applicable") {
+              unknown = true;
+              continue;
+            }
+            for (const day of regions.get(region)?.exposureDays ?? []) days.add(day);
+          }
+          const expected = criterion.minDays;
+          if (days.size >= expected) return { ...base, status: "SATISFIED", actual: days.size, expected };
+          if (unknown) return { ...base, status: "INSUFFICIENT_DATA", actual: null, expected };
+          return { ...base, status: "UNMET", actual: days.size, expected };
         }
         case "sessions":
           return {
