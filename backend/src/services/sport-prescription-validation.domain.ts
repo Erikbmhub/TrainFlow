@@ -52,6 +52,18 @@ function nonBlank(value: unknown): boolean {
   return typeof value === "string" && Boolean(value.trim());
 }
 
+type Resistance = Extract<PrescriptionExercise, { method: "resistance" }>;
+
+export function validResistanceRepetitions({ min, max }: Resistance["repetitions"]): boolean {
+  return isInteger(min, 1) && isInteger(max, min);
+}
+
+export function validResistanceLoad(load: Resistance["load"]): boolean {
+  if (load.unit === "bodyweight") return !("value" in load || "basis" in load);
+  return load.unit === "kg" && Number.isFinite(load.value) && load.value > 0
+    && ["external_total", "per_implement", "machine_reading"].includes(load.basis);
+}
+
 function validRunningMeasurement(measurement: RunningMeasurement): boolean {
   return Boolean(measurement.comparisonRef.trim()) && isInteger(measurement.distanceMeters, 1)
     && isInteger(measurement.durationSeconds, 1);
@@ -124,14 +136,10 @@ function validateExercise(exercise: PrescriptionExercise, policy: PrescriptionPo
     issues.push({ code: "INVALID_EXERCISE_METHOD", path });
   }
   if (exercise.method === "resistance") {
-    const { repetitions, load } = exercise;
-    if (!isInteger(repetitions.min, 1) || !isInteger(repetitions.max, repetitions.min)) {
+    if (!validResistanceRepetitions(exercise.repetitions)) {
       issues.push({ code: "INVALID_REPETITION_RANGE", path });
     }
-    if ((load.unit !== "kg" && load.unit !== "bodyweight")
-      || (load.unit === "kg" && (!Number.isFinite(load.value) || load.value <= 0
-        || !["external_total", "per_implement", "machine_reading"].includes(load.basis)))
-      || (load.unit === "bodyweight" && ("value" in load || "basis" in load))) {
+    if (!validResistanceLoad(exercise.load)) {
       issues.push({ code: "INCOMPATIBLE_LOAD", path });
     }
   } else if (exercise.load !== undefined || exercise.repetitions !== undefined) {

@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+// Frozen C3.11 characterization, including its deliberate regional expansion.
+// C3.12.2 takes demand from the policy resolver, never from this historical recipe.
+import { matrix, registry } from "./catalog-v2-documentary.fixture.js";
 
 import {
   documentaryConfigurationDefinitions as definitions,
@@ -25,31 +27,8 @@ import {
   composeSyntheticMicrocycle,
 } from "../../src/services/sport-microcycle-composition.domain.ts";
 
-const matrix = JSON.parse(
-  readFileSync(
-    new URL(
-      "../../../docs/catalogo-v2/matriz-cobertura-y-aceptacion-c3.7.2.json",
-      import.meta.url
-    ),
-    "utf8"
-  )
-);
-
 const versionOf = (definition) =>
   definition.configurationVersion ?? "c3.9.3-draft-1";
-
-// Proyeccion de prueba. No sustituye el registro documental real.
-const registry = {
-  proposals: definitions.map((definition) => ({
-    identityId: `kinetic:${definition.externalId}`,
-    configuration: {
-      id: definition.configurationId,
-      version: versionOf(definition),
-    },
-    priority: null,
-    operationallyAuthorized: false,
-  })),
-};
 
 const defaultEquipment = [
   ...new Set(definitions.flatMap((item) => item.equipment)),

@@ -120,7 +120,7 @@ No cambiar simultáneamente estructura, lógica y apariencia salvo necesidad. Pr
 
 **Continuidad funcional · 19/12/2026.** Preservar las funcionalidades existentes y su comportamiento validado. Toda evolución debe ser compatible y progresiva, con pruebas de regresión. No modificar funcionalidades que funcionan correctamente sin una necesidad técnica justificada. Priorizar el alcance de la primera versión alfa de Evorix.
 
-**Excepción aprobada para el motor deportivo · C3.7.2.** Según Erik, la alfa desplegada no tiene uso real. V2 podrá evolucionar o reemplazar V1 sin mantener dos motores de forma permanente. Se permiten cambios futuros justificados en contratos, esquemas y modelos deportivos: la compatibilidad histórica deportiva no es absoluta. Priorizar una arquitectura mantenible y conservar las funcionalidades útiles y la autenticación y seguridad auditadas. Verificar y obtener autorización expresa antes de reinicializar o eliminar datos. Esta decisión no autoriza cambios de integración, datos o despliegue en C3.7.2.
+**Directriz permanente del motor deportivo · ratificada en C3.12.2.** Según Erik, la alfa desplegada no tiene usuarios activos. La arquitectura objetivo es un único motor deportivo V2. Diseñar V2 sin las limitaciones de V1 ni obligación de compatibilidad deportiva histórica indefinida. No crear adaptadores o capas solo para conservar V1. Priorizar responsabilidad única, separación entre datos, dominio y servicios, funciones reutilizables, contratos TypeScript y una sola implementación por responsabilidad. Retirar duplicidades y código obsoleto en bloques específicos. Revisar dependencias y obtener autorización expresa antes de retirar V1, migrar, reinicializar o eliminar datos o cambiar producción. Conservar la autenticación y seguridad auditadas; esta ratificación no ejecuta la transición.
 
 **Política obligatoria desde el 17/12/2026.** Mantener un monolito modular, comprensible y escalable, proporcionado al tamaño de TrainFlow. Evitar microservicios y reescrituras completas. Aplicar SOLID cuando simplifique el cambio o las pruebas.
 
@@ -526,4 +526,19 @@ separacion de datos y dominio, y pruebas de regresion.
   Un mínimo incumplido no produce un borrador consumible ni demuestra
   inviabilidad global.
 - Conservar el carácter no operativo y las fronteras de V1.
-  Siguiente paso pendiente de autorización: bloque B. Ver el SDD.
+  Erik aceptó el cierre técnico al autorizar C3.12.2. Ver el SDD.
+
+### C3.12.2 — Resolución de políticas y candidatos
+
+- Erik aceptó C3.12.1 y autorizó exclusivamente el bloque B. Implementado
+  localmente, pendiente de revisión.
+- Resolver demanda desde C3.7.2, no desde los candidatos ni desde las
+  ventanas del laboratorio. 288 configuraciones con 3–6 sesiones exactas
+  independientes del nivel; 576 resoluciones con fases separadas.
+- Más días no aumentan automáticamente el volumen semanal ni la intensidad.
+- Mantener preferencias editables sin cambiar mínimos, competencia o
+  elegibilidad ni añadir automáticamente series.
+- Conservar alcance exacto de identidad, configuración, estímulo y
+  contexto. Preparar candidatos no acredita una semana ni activa V2.
+- Siguiente paso pendiente de autorización: bloque C de asignación y
+  búsqueda. Ver SDD y el contrato C3.12.2.

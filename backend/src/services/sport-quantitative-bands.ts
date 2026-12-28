@@ -3,7 +3,7 @@ import type { Level, Objective, Stimulus } from "./sport-prescription.types.ts";
 type Range = readonly [min: number, max: number];
 type Phase = "entry" | "habitual";
 type Method = "force" | "volume" | "high_reps" | "functional" | "power";
-type Band = Readonly<{
+export type QuantitativeBand = Readonly<{
   sets: Range;
   reps?: Range;
   relativePercent?: Range;
@@ -11,6 +11,7 @@ type Band = Readonly<{
   workSeconds?: Range;
   pauseSeconds: Range;
 }>;
+type Band = QuantitativeBand;
 
 function resistance(sets: Range, reps: Range, relativePercent: Range, targetRpe: Range, pauseSeconds: Range): Band {
   return { sets, reps, relativePercent, targetRpe, pauseSeconds };
@@ -105,3 +106,12 @@ export const quantitativeHypotheses = {
 
 export type QuantitativeMethod = Method;
 export type QuantitativePhase = Phase;
+
+export function resolveQuantitativeBands(objective: Objective, level: Level, phase: Phase, role: Stimulus) {
+  return quantitativeHypotheses.rows.flatMap((row) => {
+    const band = row.levels[level]?.[phase];
+    return band && row.role === role && row.objectives.includes(objective)
+      ? [{ method: row.method, band, condition: row.condition, sourceRefs: row.sourceRefs }]
+      : [];
+  });
+}

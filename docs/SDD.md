@@ -2108,6 +2108,59 @@ No inicia el bloque B.
 
 Detalle: [validación de prescripción](catalogo-v2/contrato-validacion-prescripcion-c3.8.2.md#evolución-c3121--esquema-2)
 y [composición sintética](catalogo-v2/contrato-compositor-sintetico-c3.8.4.md#evolución-c3121--completitud-del-laboratorio).
-Pendiente: revisión de C3.12.1 y aprobación separada del bloque B
-(resolución de políticas y candidatos). Dosis deportivas, asignación
-dinámica, recuperación y progresión no se implementan aquí.
+Erik aceptó el cierre técnico al autorizar el bloque B (C3.12.2).
+Dosis deportivas, asignación dinámica, recuperación y progresión no
+se implementaron en C3.12.1.
+
+## C3.12.2 — Resolución de políticas deportivas y candidatos
+
+Erik aceptó el cierre técnico de C3.12.1 y autorizó únicamente el bloque B.
+Base `bc03d94` en `feature/catalogo-deportivo-v2`. Implementado localmente,
+pendiente de revisión.
+
+- La demanda sintética se resuelve desde C3.7.2, separada del catálogo y
+  de la agenda. Las 288 configuraciones no son plantillas: 3 objetivos,
+  3 niveles, 4 frecuencias de 3 a 6 sesiones, 2 duraciones y 4 perfiles.
+  Cada una admite evaluación en fase de entrada y habitual.
+- Se distinguen estímulos obligatorios, preferentes y contextuales.
+  Los dos días regionales son objetivos preferentes; sesiones exactas y
+  techo temporal son mínimos explícitos versionados junto con las
+  necesidades obligatorias. No cambian con el perfil.
+- El preparador reutiliza registro, revisión, auditoría regional,
+  elegibilidad, selector y orquestador. Las relaciones exactas conservan
+  procedencia independiente, y el cribado de dosis se comparte con el
+  compositor sin inferir kilos ni duplicar búsqueda.
+- El laboratorio histórico mantiene las series 44/56/67/67/63, tiempos y
+  avisos. Su énfasis y agenda no son reglas de C3.12.2.
+- Sin cambios en V1, seguridad, API, React, datos o fuentes del catálogo.
+  No se activa V2 ni se genera o persiste un plan.
+
+Detalle: [contrato C3.12.2](catalogo-v2/contrato-resolucion-politicas-y-candidatos-c3.12.2.md).
+
+### Ampliación de frecuencias y ratificación arquitectónica
+
+Las 3, 4, 5 y 6 sesiones son opciones del contrato de planificación,
+independientes del nivel. Cambiar solo el número de sesiones no cambia
+la demanda, los métodos, las bandas, el objetivo regional ni el énfasis.
+Más días no implican más volumen o intensidad. La distribución según
+complementariedad, recuperación y disponibilidad queda para el bloque C.
+La cobertura documental no acredita factibilidad real.
+
+Validación local de la ampliación: 288/288 configuraciones, 576/576
+resoluciones por fase, 113/113 pruebas focalizadas y 640/640 ordinarias.
+Typecheck y comprobador documental correctos: 908 identidades,
+137 automáticos V1, 39 exclusiones, 24 candidaturas, 29 verificaciones
+y cero activaciones V2.
+
+**Decisión permanente aprobada.** Erik confirma que la alfa desplegada
+no tiene usuarios activos. La arquitectura objetivo es un único motor
+deportivo V2, sin obligación de compatibilidad deportiva histórica
+indefinida ni adaptadores creados solo para conservar V1. Separar datos,
+dominio y servicios; usar funciones reutilizables y contratos TypeScript,
+con una implementación por responsabilidad. La futura retirada de V1
+y del código obsoleto, las migraciones, la eliminación de datos y los
+cambios de producción requieren bloques específicos, dependencias
+revisadas y autorización expresa. Aquí no se retira ni se cambia V1.
+
+Pendiente: revisión y autorización separada del bloque C de asignación y
+búsqueda; no se inició.

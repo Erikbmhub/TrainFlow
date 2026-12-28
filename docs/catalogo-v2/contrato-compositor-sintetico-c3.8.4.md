@@ -56,3 +56,8 @@ femenino de cuerpo griego añaden cuatro series frente al neutro con
 el mismo consumo del cupo complementario. La redistribución pura de
 los ejemplos sintéticos originales de este documento es otro caso;
 no se atribuye al informe de catálogo.
+
+**C3.12.2.** La [resolución de políticas y candidatos](./contrato-resolucion-politicas-y-candidatos-c3.12.2.md)
+prepara demanda y ofertas trazables antes de asignar sesiones. Comparte
+el cribado de tuplas experimentales con el compositor, sin cambiar su
+búsqueda ni conectar la política nueva a las ventanas de C3.11.

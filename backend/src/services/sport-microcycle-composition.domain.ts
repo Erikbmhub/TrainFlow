@@ -5,9 +5,11 @@ import {
 } from "./sport-planning-evaluation.domain.ts";
 import {
   quantitativeHypotheses,
+  resolveQuantitativeBands,
   type QuantitativeMethod,
   type QuantitativePhase,
 } from "./sport-quantitative-bands.ts";
+import { inRange, validExperimentalDose, whole, type ExperimentalDose } from "./sport-experimental-dose.domain.ts";
 import {
   validatePrescriptionPolicy,
   validateSportPrescription,
@@ -29,28 +31,12 @@ type NeedRule = Readonly<{
   phase: QuantitativePhase;
   exposures: number;
 }>;
-type ExerciseDose =
-  | Pick<
-      Extract<PrescriptionExercise, { method: "resistance" }>,
-      "method" | "repetitions" | "load" | "targetRpe"
-    >
-  | Pick<
-      Extract<PrescriptionExercise, { method: "technical" }>,
-      "method" | "discipline"
-    >;
-type Offer = Readonly<{
+type Offer = ExperimentalDose & Readonly<{
   needId: string;
   candidate: Key;
   familyId: string;
   contributions: PrescriptionExercise["contributions"];
   availableDays: readonly number[];
-  combinationRef: string;
-  dose: ExerciseDose;
-  relativePercent?: number;
-  sets: number;
-  workSeconds: number;
-  pauseSeconds: number;
-  transitionSeconds: number;
 }>;
 type Pair = Readonly<{
   first: Readonly<{ needId: string; candidate: Key }>;
@@ -90,14 +76,6 @@ const boundary = {
   persistableAsPlan: false,
 } as const;
 
-function whole(value: number, min: number): boolean {
-  return Number.isSafeInteger(value) && value >= min;
-}
-
-function inRange(value: number, range: readonly [number, number]): boolean {
-  return Number.isFinite(value) && value >= range[0] && value <= range[1];
-}
-
 function sameOffer(left: Pair["first"], right: Offer): boolean {
   return (
     left.needId === right.needId &&
@@ -111,48 +89,9 @@ function bandFor(rule: NeedRule, policy: PrescriptionPolicy) {
   const need = Object.hasOwn(policy.needs, rule.needId)
     ? policy.needs[rule.needId]
     : undefined;
-  const row = quantitativeHypotheses.rows.find(
-    (row) =>
-      row.method === rule.method &&
-      row.role === need?.role &&
-      row.objectives.includes(policy.objective),
-  );
-  return level ? row?.levels[level]?.[rule.phase] : undefined;
-}
-
-function validCombination(
-  offer: Offer,
-  band: NonNullable<ReturnType<typeof bandFor>>,
-): boolean {
-  if (
-    !offer.combinationRef.trim() ||
-    !whole(offer.workSeconds, 1) ||
-    !whole(offer.transitionSeconds, 0) ||
-    !whole(offer.sets, 1) ||
-    !inRange(offer.sets, band.sets) ||
-    !whole(offer.pauseSeconds, 0) ||
-    !inRange(offer.pauseSeconds, band.pauseSeconds)
-  )
-    return false;
-  if (offer.dose.method === "technical") {
-    return (
-      offer.relativePercent === undefined &&
-      Boolean(band.workSeconds && inRange(offer.workSeconds, band.workSeconds))
-    );
-  }
-  const { repetitions, targetRpe } = offer.dose;
-  return Boolean(
-    band.reps &&
-    inRange(repetitions.min, band.reps) &&
-    inRange(repetitions.max, band.reps) &&
-    band.targetRpe &&
-    targetRpe &&
-    inRange(targetRpe.value, band.targetRpe) &&
-    (offer.relativePercent === undefined ||
-      (offer.dose.load.unit === "kg" &&
-        band.relativePercent &&
-        inRange(offer.relativePercent, band.relativePercent))),
-  );
+  return level && need
+    ? resolveQuantitativeBands(policy.objective, level, rule.phase, need.role).find(({ method }) => method === rule.method)?.band
+    : undefined;
 }
 
 function pairBlock(
@@ -376,7 +315,7 @@ export function composeSyntheticMicrocycle(input: SyntheticCompositionInput) {
         sameOffer({ needId: rule.needId, candidate }, offer),
       );
       const [offer] = matching;
-      if (matching.length === 1 && validCombination(offer, band))
+      if (matching.length === 1 && validExperimentalDose(offer, band))
         offers.push(offer);
       else
         notices.push({

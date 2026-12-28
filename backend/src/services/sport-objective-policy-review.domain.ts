@@ -9,7 +9,8 @@ import {
 
 import { documentaryConfigurationDefinitions } from "../data/catalog-v2/configuration-definitions.ts";
 
-type Registry = ReturnType<typeof buildDocumentaryConfigurationRegistry>;
+export type DocumentaryConfigurationRegistry = ReturnType<typeof buildDocumentaryConfigurationRegistry>;
+type Registry = DocumentaryConfigurationRegistry;
 
 type ReviewInput = Readonly<{
   objective: Objective;
@@ -52,16 +53,10 @@ const matrixLevels: Record<Level, string> = {
   expert: "experto",
 };
 
-export function buildObjectivePolicyReview(input: ReviewInput) {
-  if (input.objective === "hybrid" || input.objective === "running") {
-    return {
-      status: "OBJECTIVE_NOT_SUPPORTED_IN_THIS_BLOCK" as const,
-      operationallyAuthorized: false as const,
-    };
-  }
-
-  const objective: ReviewObjective = input.objective;
-  const matrix = record(input.matrix);
+export function resolveDocumentaryNeedRow(
+  objective: ReviewObjective, level: Level, source: unknown, requestedContextualNeeds: readonly string[] = [],
+) {
+  const matrix = record(source);
 
   if (matrix.bloque !== "C3.7.2" || !Array.isArray(matrix.matriz)) {
     throw new Error("INVALID_POLICY_MATRIX_VERSION");
@@ -72,7 +67,7 @@ export function buildObjectivePolicyReview(input: ReviewInput) {
     .filter(
       (row) =>
         row.objetivo === matrixObjectives[objective] &&
-        row.nivel === matrixLevels[input.level],
+        row.nivel === matrixLevels[level],
     );
 
   if (matches.length !== 1) {
@@ -95,7 +90,7 @@ export function buildObjectivePolicyReview(input: ReviewInput) {
     throw new Error("INVALID_POLICY_NEED_CLASSIFICATION");
   }
 
-  const requested = new Set(input.requestedContextualNeeds ?? []);
+  const requested = new Set(requestedContextualNeeds);
 
   for (const needId of requested) {
     if (!contextual.includes(needId)) {
@@ -103,7 +98,34 @@ export function buildObjectivePolicyReview(input: ReviewInput) {
     }
   }
 
-  const proposals = input.registry.proposals;
+  const needs = all.map((needId) => {
+    const kind = mandatory.includes(needId) ? "required" as const
+      : complementary.includes(needId) ? "complementary" as const : "contextual" as const;
+    return { needId, kind, required: kind === "required" || (kind === "contextual" && requested.has(needId)) };
+  });
+  return {
+    objective, level, needs,
+    intent: typeof row.intencion === "string" ? row.intencion : undefined,
+    levelLimit: typeof row.limite === "string" ? row.limite : undefined,
+  };
+}
+
+export function buildObjectivePolicyReview(input: ReviewInput) {
+  if (input.objective === "hybrid" || input.objective === "running") {
+    return {
+      status: "OBJECTIVE_NOT_SUPPORTED_IN_THIS_BLOCK" as const,
+      operationallyAuthorized: false as const,
+    };
+  }
+  return linkDocumentaryCandidates(
+    resolveDocumentaryNeedRow(input.objective, input.level, input.matrix, input.requestedContextualNeeds),
+    input.registry,
+  );
+}
+
+export function linkDocumentaryCandidates(row: ReturnType<typeof resolveDocumentaryNeedRow>, registry: Registry) {
+  const { objective, level } = row;
+  const proposals = registry.proposals;
 
   const unique = new Set<string>();
 
@@ -130,16 +152,7 @@ export function buildObjectivePolicyReview(input: ReviewInput) {
     unique.add(proposal.configuration.id);
   }
 
-  const needs = all.map((needId) => {
-    const kind = mandatory.includes(needId)
-      ? "required"
-      : complementary.includes(needId)
-        ? "complementary"
-        : "contextual";
-
-    const required =
-      kind === "required" || (kind === "contextual" && requested.has(needId));
-
+  const needs = row.needs.map(({ needId, kind, required }) => {
     const candidates = proposals.flatMap((proposal) => {
       const links = objectiveReviewLinks.filter(
         (link) =>
@@ -181,7 +194,7 @@ export function buildObjectivePolicyReview(input: ReviewInput) {
     version: "c3.9.5-draft-1",
     sourceRef: "C3.7.2",
     objective,
-    level: input.level,
+    level,
     needs,
     requiredRoles:
       objective === "cuerpo_griego"
