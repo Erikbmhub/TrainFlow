@@ -2503,3 +2503,93 @@ desplazamiento con IDs y bloques intactos, recuperación incompatible,
 dos ventanas del mismo día y rechazo de inversión de la secuencia.
 Validación local: 666/666 pruebas ordinarias, 26/26 focalizadas y
 typecheck correcto.
+
+## E.1 — Diseño de previsualización V2 (sin implementación)
+
+**Base:** D.4, `3dc57f0` y 666/666 pruebas históricas. Objetivo:
+consultar una semana calculada por el motor V2 sin crear un plan,
+iniciar sesiones ni cambiar el plan activo V1. La previsualización
+no acredita un entrenamiento operativo.
+
+### Recorrido mínimo
+
+1. Desde Inicio autenticado, abrir **Previsualizar microciclo V2** en
+   una pantalla separada (propuesta: `/preview/v2`). Seleccionar objetivo
+   (fuerza, hipertrofia o cuerpo griego), nivel, perfil (neutro,
+   masculino, femenino o personalizado con orden explícito de énfasis),
+   techo de 60/90 min y 3–6 jornadas, sin asociar la frecuencia al nivel.
+   Fase inicial del flujo: habitual, indicada en pantalla.
+2. Al generar, mostrar carga y evitar solicitudes duplicadas. Presentar
+   **«Demostración V2 · no es un plan operativo»** y las jornadas A1–An
+   por orden, sin etiquetas de lunes a domingo. Cada jornada muestra
+   duración estimada, ejercicios en orden, series, repeticiones o
+   tiempo técnico, intensidad con unidad y base si aplica, y descansos
+   entre series. No inventar RPE o repeticiones en un bloque técnico.
+   No incluir acciones de inicio, registro, guardado ni sustitución.
+3. Si no hay contexto compatible, no hay una semana factible o se agotó
+   la búsqueda sin testigo, mostrar el motivo y conservar la selección
+   para poder corregirla. Si existe un testigo con búsqueda limitada,
+   mostrarlo sin llamarlo óptimo. Descartar respuestas de solicitudes
+   anteriores al cambiar de vista o volver a generar.
+
+### API propuesta y frontera
+
+- **Endpoint separado:** `POST /api/sport/v2/preview`, cálculo efímero.
+  Validador estricto de `objective`, `level`, `profile` (y énfasis
+  cuando corresponda), `minutes` y `sessions`; usar las opciones y
+  reglas del [resolutor V2](../backend/src/services/sport-policy-resolution.domain.ts),
+  no las del formulario de creación V1. No aceptar agenda, dosis,
+  supuestas acreditaciones, IDs de usuario ni presupuesto desde el cliente.
+- **Único recorrido de dominio:** resolver política, seleccionar en
+  servidor un contexto sintético versionado compatible y llamar al
+  [asignador semanal](../backend/src/services/sport-weekly-assignment.domain.ts),
+  que reutiliza la preparación y validación. D.3 es el primer contexto
+  acreditado **como prueba**: cuerpo griego intermedio habitual, neutro,
+  cuatro jornadas y 60 min. El resto de combinaciones seleccionables
+  se identifican como aún sin escenario disponible hasta disponer de
+  hechos sintéticos compatibles; no devolver D.3 con otra etiqueta ni
+  copiar ejercicios de V1. No importar fixtures de pruebas en el servidor:
+  si se aprueba implementar, reutilizar la definición de escenario en
+  una fuente de demostración compartida con su prueba, nunca un borrador
+  precalculado. Cualquier ejecución debe producir su propio resultado V2.
+- **Respuesta mínima:** unión de resultados del motor y diagnóstico
+  adicional de escenario no disponible. Para `FEASIBLE` devolver
+  selección normalizada, versión del escenario, `optimality` y jornadas
+  con ID estable y detalles públicos. Proyectar desde `journeys`,
+  `journeySchedule`, el borrador y los presupuestos validados: duración
+  y pausas del servidor, sin recalcularlas en React. Resolver el nombre
+  público mediante la identidad de catálogo del escenario. Las demás
+  respuestas no llevan borrador ni sesiones parciales. Incluir
+  `operationallyAuthorized: false` y `persistableAsPlan: false` en los
+  resultados deportivos; no exponer agenda interna, trazas de evidencia
+  ni snapshots completos. Distinguir resultados de dominio (HTTP 200)
+  de entrada inválida (400), autenticación/CSRF (401/403), límite de
+  peticiones (429) y fallos internos (5xx), según el adaptador vigente.
+- **Seguridad:** acceso autenticado y habilitación explícita del entorno
+  de demostración, deshabilitada por defecto. Conservar controles
+  existentes de origen, CORS, cookies y CSRF; aplicar el middleware
+  CSRF también al POST efímero. `Cache-Control: no-store`, presupuesto
+  de búsqueda del servidor y límite de solicitudes concurrentes o por
+  usuario para evitar monopolizar el proceso. Medir el tiempo del
+  escenario antes de ampliar disponibilidad. No leer datos deportivos
+  de otros usuarios ni tocar escrituras de planes, sesiones o progreso.
+
+### Frontend y aceptación futura
+
+Reutilizar guardas de [Main](../frontend/src/components/Main/Main.jsx),
+[cliente HTTP](../frontend/src/services/api.js), estilos y controles
+visuales existentes y [LoadingIndicator](../frontend/src/components/LoadingIndicator/LoadingIndicator.tsx).
+Añadir un servicio de consulta, formulario propio y tarjetas de solo lectura.
+[PlanForm](../frontend/src/components/Main/Home/PlanForm/PlanForm.jsx)
+crea planes y contiene dependencias V1; no cambiar su comportamiento.
+[WorkoutCard](../frontend/src/components/Main/Plan/WorkoutCard/WorkoutCard.jsx)
+depende del progreso y la navegación a la sesión: reutilizar su lenguaje
+visual, no su lógica ni fabricar un progreso ficticio.
+
+Aceptar la futura implementación cuando una solicitud D.3 produzca
+A1–A4 y los tiempos y dosis validados, una combinación sin contexto
+no muestre una rutina sustitutiva, y los resultados limitados y de error
+sean distinguibles y accesibles. Verificar rechazo sin autenticación
+o CSRF, ausencia de escrituras y de acciones de ejecución, y regresión
+del recorrido V1. E.1 solo diseña: no modifica API, frontend, motor,
+permisos o datos y no ejecuta pruebas funcionales nuevas.
