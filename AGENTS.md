@@ -530,8 +530,8 @@ separacion de datos y dominio, y pruebas de regresion.
 
 ### C3.12.2 — Resolución de políticas y candidatos
 
-- Erik aceptó C3.12.1 y autorizó exclusivamente el bloque B. Implementado
-  localmente, pendiente de revisión.
+- Erik aceptó C3.12.1 y autorizó el bloque B. C3.12.2 consolidado en
+  `7f95f37` y aceptado técnicamente al autorizar C.1.
 - Resolver demanda desde C3.7.2, no desde los candidatos ni desde las
   ventanas del laboratorio. 288 configuraciones con 3–6 sesiones exactas
   independientes del nivel; 576 resoluciones con fases separadas.
@@ -540,5 +540,24 @@ separacion de datos y dominio, y pruebas de regresion.
   elegibilidad ni añadir automáticamente series.
 - Conservar alcance exacto de identidad, configuración, estímulo y
   contexto. Preparar candidatos no acredita una semana ni activa V2.
-- Siguiente paso pendiente de autorización: bloque C de asignación y
-  búsqueda. Ver SDD y el contrato C3.12.2.
+
+### C.1 — Diseño de asignación semanal V2
+
+- Solo diseño documental. La asignación debe respetar 3–6 sesiones
+  exactas y distinguir mínimos versionados, preferencias, contexto
+  insuficiente, inviabilidad demostrada y límite de búsqueda.
+- No elevar una preferencia regional a mínimo universal, ni sumar dosis
+  por aumentar la frecuencia o por coincidir varias necesidades.
+- Siguiente paso pendiente de autorización: C.2. Ver el
+  [diseño C.1](docs/catalogo-v2/diseno-asignacion-semanal-v2-c1.md) y el SDD.
+
+### C.1.1 — Mínimo deportivo de frecuencia ratificado
+
+- Dos estímulos en días distintos por grupo muscular aplicable son
+  obligatorios y no se compensan con puntuación. C3.12.2 todavía los
+  expresa como preferencia; esta ratificación documental no cambia
+  el código ni convierte todo criterio regional en mínimo.
+- Separar frecuencia de complementariedad. Más días no aumentan el
+  inventario de trabajo o la intensidad; no añadir relleno.
+- C.2 queda pendiente de autorización expresa. Ver alcance propuesto
+  y aceptación en el [diseño C.1](docs/catalogo-v2/diseno-asignacion-semanal-v2-c1.md).

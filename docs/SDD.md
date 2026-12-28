@@ -2162,5 +2162,40 @@ y del código obsoleto, las migraciones, la eliminación de datos y los
 cambios de producción requieren bloques específicos, dependencias
 revisadas y autorización expresa. Aquí no se retira ni se cambia V1.
 
-Pendiente: revisión y autorización separada del bloque C de asignación y
-búsqueda; no se inició.
+C3.12.2 consolidado en `7f95f37` y aceptado técnicamente por Erik con
+640/640 pruebas ordinarias, 288 configuraciones y 576 resoluciones.
+
+## C.1 — Diseño de asignación semanal dinámica V2
+
+Erik autorizó exclusivamente el diseño arquitectónico y deportivo.
+El [diseño C.1](catalogo-v2/diseno-asignacion-semanal-v2-c1.md) audita
+los componentes y propone evolucionar el único compositor V2 con
+retroceso determinista, restricciones explícitas y presupuesto de
+búsqueda. Distingue testigo factible, inviabilidad demostrada en un
+alcance definido, datos insuficientes y búsqueda no concluyente.
+
+C.1 no cambia la política regional vigente: los dos días de C3.12.2
+son preferentes; una frecuencia mínima solo se exige donde la política
+versionada aplicable la declare obligatoria. Mantener el trabajo
+semanal independiente del número de sesiones.
+
+Sin cambios funcionales, activación, persistencia, retirada de V1 ni
+nuevas pruebas ejecutables.
+
+### C.1.1 — Ratificación deportiva y cierre del diseño
+
+Erik acepta la arquitectura de C.1 (retroceso determinista acotado y
+reutilización del compositor V2) y ratifica dos estímulos en días
+distintos por grupo muscular aplicable como mínimo obligatorio. La
+política implementada en C3.12.2 aún registra dos días como preferencia;
+no se modifica en este cierre documental.
+
+El [diseño C.1](catalogo-v2/diseno-asignacion-semanal-v2-c1.md#10-c11--aplicación-propuesta-del-mínimo-y-complementariedad)
+documenta los grupos propuestos, el crédito por canal, la separación
+de frecuencia y complementariedad, el inventario sintético fijo,
+recuperación entre microciclos, el orden lexicográfico y la aceptación
+de C.2. Un veto no se supera por puntuación, y pasar de 3 a 6 días no
+hace crecer el inventario ni la intensidad.
+
+Pendiente: autorización expresa para C.2, contrato y primera búsqueda
+sintética. Sin cambios de código ni activación operativa.

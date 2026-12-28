@@ -91,3 +91,13 @@ constructor común del registro con datos de prueba. Los cinco escenarios
 mantienen las series 44/56/67/67/63, sus tiempos y avisos. Las cuatro
 series adicionales de masculino y femenino frente al neutro pertenecen solo a
 ese experimento histórico, no a la política de C3.12.2.
+
+La integración futura con agenda y búsqueda se especifica como propuesta
+en el [diseño C.1](./diseno-asignacion-semanal-v2-c1.md). No cambia
+los criterios vigentes de la política C3.12.2.
+
+C.1.1 ratifica dos estímulos en días distintos por grupo muscular
+aplicable como mínimo deportivo para la evolución de V2. La preferencia
+regional descrita aquí sigue siendo el comportamiento implementado y no
+satisface por sí sola el nuevo mínimo. La clasificación obligatoria
+por grupo y canal se propone para C.2, no se activa en C.1.1.
