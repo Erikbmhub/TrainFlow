@@ -3375,3 +3375,63 @@ ampliación; no confundir el límite de intentos con una garantía de latencia.
 - Retirados los servidores y el contenedor propios del ensayo; sin
   cambios de entorno persistentes, producción ni contratos operativos.
   `git diff --check` correcto.
+
+## G.1 — Generación semanal dinámica experimental
+
+**Base:** F.5.3 aprobado en `d483df9`. El
+[escenario G.1](../backend/src/data/sport-weekly-experiment-g1.ts)
+resuelve Cuerpo griego / intermedio habitual / neutro / 4×60 min con las once
+identidades D.2 y sus proyecciones de un solo grupo por configuración. Las
+ofertas, cargas, competencia, estaciones, disponibilidad y recuperación
+pertenecen a una instantánea ficticia independiente, no a D.3 ni a F.5.2.
+Se ofrecen dos oportunidades por estación, con alternativas de papel en
+jalón y de 2/3 series en press de banca. Las ventanas restringen el sector
+de equipo, no fijan el día de una ocurrencia ni el orden de bloques.
+
+El selector existente forma inventarios bajo F.2 y descarta ramas que ni
+sumando una exposición por oportunidad restante pueden alcanzar un mínimo
+D.4. Esta cota no acredita días. El orquestador pasa las preferencias
+de complementariedad declaradas al puntuador existente; solo el asignador
+valida las jornadas reales del escenario. Se registra la tupla, el papel,
+la referencia de combinación y la evidencia sintética de cada oferta.
+
+| Jornada | Día local | Tiempo | Trabajo |
+|---|---:|---:|---|
+| A1 | 1 | 44:30 | 12 series de resistencia + 2 unidades Pallof |
+| A2 | 2 | 30:30 | 8 series; posterior de fuerza y rodilla de volumen |
+| A3 | 4 | 37:30 | 12 series de resistencia |
+| A4 | 6 | 31:00 | 8 series; posterior de volumen y rodilla de fuerza |
+
+Resultado: **10/10 grupos en dos días distintos**, sin heredar gemelos de
+la prensa ni isquios del hip thrust. **40 series físicas (12 fuerza,
+28 volumen) y dos unidades técnicas**, dentro de F.2; el hip thrust de A2
+satisface una necesidad adicional de volumen con las mismas dos series.
+Dos pares complementarios satisfechos. Diez reglas de separación cumplidas
+(mínimo sintético 48 h; 71 h o 95 h entre ventanas). La pausa íntegra es de
+180 s para fuerza, salvo 150 s en la tupla compartida; 120 s para volumen y
+75 s para Pallof. Los tiempos incluyen 45 s de transición por bloque y
+600/300 s de preparación/reserva por jornada. El orden es el del testigo,
+no una preferencia deportiva acreditada.
+
+**Trazabilidad y límites:** 795 intentos de selección (tope 2000), 6
+inventarios retenidos y uno evaluado; 1200 intentos de asignación (tope por
+inventario), una llamada, **1996/5000** unidades de búsqueda global.
+La selección agotó su espacio declarado; hubo testigo antes del corte de
+asignación y no se afirma optimalidad. La tercera serie de banca no cabe
+en los techos del escenario. El segundo bloque técnico y la inversión de
+papeles del jalón permanecen como opciones, no como dosis obligatorias.
+Queda sin oferta el complemento preferente de hombro; eso no invalida el
+grupo hombros D.4. Una agenda de tres ventanas para cuatro jornadas
+demuestra inviabilidad del espacio cerrado; con límite cero se informa
+búsqueda no concluyente. No se fabrican jornadas ni se rellena el tiempo.
+
+Sin integración con el worker, API ni frontend. No se modificaron D.3,
+V1, persistencia, catálogo operativo ni activaciones. La posible
+demostración local requiere aprobación y contrato de entrada separados.
+
+**Medición local:** Node 24.21.0, 5 calentamientos y 21 muestras, desde la
+construcción del escenario con la matriz ya cargada hasta el testigo validado:
+mediana 207,6 ms, p90 235,5 ms y máximo 242,8 ms. No incluye HTTP ni worker.
+**Verificación:** 695/695 pruebas ordinarias (tres nuevas: testigo y
+determinismo, selección al retirar una oferta y agenda/límite incompatibles),
+typecheck y `git diff --check` correctos. No se repitió E.4 ni PostgreSQL real.

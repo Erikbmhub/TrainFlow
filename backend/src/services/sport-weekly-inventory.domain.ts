@@ -187,6 +187,16 @@ export function selectWeeklyPrescriptionInventory(
   const witnesses: Witness[] = [];
   let limit = false;
   const findings = new Set<string>();
+  const groups = budget.minima.groupFrequency;
+  // Upper bound: one exposure per remaining opportunity, even if several of its options credit the group.
+  const remainingExposures: number[][] = [groups.map(() => 0)];
+  for (const choices of [...opportunities].reverse()) {
+    const previous = remainingExposures.at(-1)!;
+    remainingExposures.push(groups.map(({ regions }, index) => previous[index] + Number(
+      choices.some(({ exposureRegions }) => regions.some((region) => exposureRegions.has(region))),
+    )));
+  }
+  remainingExposures.reverse();
   const search = searchComposition<Choice | null, never>({
     length: opportunities.length,
     *optionsAt(depth) {
@@ -197,8 +207,14 @@ export function selectWeeklyPrescriptionInventory(
           findings.add("OCCURRENCE_CONFLICT");
           continue;
         }
-        if (choice && measure([...chosen, choice], budget).volume.violations.length) {
+        const partial = measure(choice ? [...chosen, choice] : chosen, budget);
+        if (partial.volume.violations.length) {
           findings.add("VOLUME_CEILING_EXCEEDED");
+          continue;
+        }
+        if (groups.some(({ id, minDays }, index) =>
+          (partial.exposures.get(id) ?? 0) + remainingExposures[depth + 1][index] < minDays)) {
+          findings.add("GROUP_EXPOSURE_POTENTIAL_UNMET");
           continue;
         }
         yield choice;

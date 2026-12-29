@@ -8,6 +8,10 @@ const boundary = {
   scope: "SYNTHETIC_ONLY", operationallyAuthorized: false, persistableAsPlan: false,
 } as const;
 
+export function prescriptionAlternativeId(candidateKey: string, needId: string, combinationRef: string): string {
+  return JSON.stringify([candidateKey, needId, combinationRef]);
+}
+
 /** Projects the admitted offers without inventing doses, combining roles or assigning days. */
 export function preparePrescriptionAlternatives(
   policy: ResolvedSportPolicy, registry: DocumentaryConfigurationRegistry, context: CandidatePreparationContext,
@@ -34,7 +38,7 @@ export function preparePrescriptionAlternatives(
           return [];
         }
         return [structuredClone({
-          id: JSON.stringify([candidateKey, needId, offer.combinationRef]),
+          id: prescriptionAlternativeId(candidateKey, needId, offer.combinationRef),
           candidate, family, needId, stimulusId, role: pattern.role,
           importance: pattern.importance, purpose: pattern.purpose,
           offer,

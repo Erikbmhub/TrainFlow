@@ -735,3 +735,13 @@ separacion de datos y dominio, y pruebas de regresion.
 - La integración propuesta empieza con un ensayo sintético local explícito y
   no sustituye D.3 ni V1. La acreditación individual y el inicio de
   entrenamientos requieren decisiones separadas. Ver [el SDD](docs/SDD.md#f53--condiciones-de-integración-funcional-v2).
+
+### G.1 — Generación semanal dinámica experimental
+
+- F.5.3 aprobado en `d483df9`. El escenario G.1 declara oportunidades y
+  ventanas sintéticas; el motor único selecciona tuplas y distribuye el
+  inventario. No fijar jornadas, copiar el testigo F.5.2 ni acreditar ofertas
+  reales con este resultado.
+- Mantener los límites explícitos y distinguir cobertura D.4, preferencias
+  incumplidas y optimalidad no demostrada. D.3 y V1 siguen separados.
+  Ver [el SDD](docs/SDD.md#g1--generación-semanal-dinámica-experimental).

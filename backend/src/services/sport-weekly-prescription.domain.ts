@@ -4,13 +4,14 @@ import { composeSyntheticWeeklyAssignment, validWeeklyAvailability, type Synthet
 import { evaluateValidatedWeeklySportBudget } from "./sport-weekly-budget.domain.ts";
 import { selectWeeklyPrescriptionInventory, type InventorySpace } from "./sport-weekly-inventory.domain.ts";
 import { validSyntheticRecovery } from "./sport-weekly-recovery.domain.ts";
-import { weeklyScoreVersion } from "./sport-weekly-score.domain.ts";
+import { weeklyScoreVersion, type SyntheticWeeklyOptimization } from "./sport-weekly-score.domain.ts";
 
 type Input = Pick<SyntheticWeeklyAssignmentInput, "policy" | "registry" | "context" | "availability" | "recovery"> & Readonly<{
   space: InventorySpace;
   limits: Readonly<{ totalAttempts: number; assignmentAttemptsPerInventory: number }>;
   allowedWindows?: readonly Readonly<{ occurrenceId: string; windowIds: readonly string[] }>[];
   optimizeWithinInventory?: boolean;
+  complementarities?: SyntheticWeeklyOptimization["complementarities"];
 }>;
 type Assignment = ReturnType<typeof composeSyntheticWeeklyAssignment>;
 type Evaluated = Readonly<{
@@ -45,6 +46,7 @@ export function composeSyntheticWeeklyPrescription(input: Input) {
   if (!whole(limits.totalAttempts, 0) || !whole(limits.assignmentAttemptsPerInventory, 0) || !whole(space.maxAttempts, 0)
     || !validWeeklyAvailability(availability) || (recovery !== null && !validSyntheticRecovery(recovery, opportunities))
     || restrictions.size !== (input.allowedWindows?.length ?? 0)
+    || input.complementarities?.some(({ first, second }) => !opportunities.has(first) || !opportunities.has(second))
     || [...restrictions].some(([id, ids]) => !opportunities.has(id)
       || new Set(ids).size !== ids.length
       || ids.some((id) => !id.trim() || (availability.status === "CONFIRMED" && !windowIds.has(id))))) {
@@ -86,7 +88,10 @@ export function composeSyntheticWeeklyPrescription(input: Input) {
     // all rules whose anchors remain in the inventory are passed to the existing validator.
     const scopedRecovery = { ...recovery, rules: recovery.rules.filter(({ first, second }) =>
       [first, second].every((anchor) => anchor.kind !== "occurrence" || occurrenceIds.has(anchor.id))) };
-    const optimize = input.optimizeWithinInventory || scopedRecovery.rules.some(({ importance }) => importance === "preferred");
+    const complementarities = (input.complementarities ?? []).filter(({ first, second }) =>
+      occurrenceIds.has(first) && occurrenceIds.has(second));
+    const optimize = input.optimizeWithinInventory || complementarities.length
+      || scopedRecovery.rules.some(({ importance }) => importance === "preferred");
     const assignment = composeSyntheticWeeklyAssignment({
       policy, registry, context, availability, recovery: scopedRecovery,
       inventory: { ...inventory, occurrences: inventory.occurrences.map((item) => ({
@@ -95,7 +100,7 @@ export function composeSyntheticWeeklyPrescription(input: Input) {
       maxAttempts: Math.min(limits.assignmentAttemptsPerInventory, limits.totalAttempts - budget().consumed),
       ...(optimize && { optimization: {
         version: weeklyScoreVersion, sourceRef: scopedRecovery.sourceRef,
-        complementarities: [], continuity: [],
+        complementarities, continuity: [],
       } }),
     });
     assignmentAttempts += assignment.attempts;
