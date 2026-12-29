@@ -2989,9 +2989,32 @@ de las bandas; no validan los límites exactos para cada nivel, fase o perfil.
 (matriz de 576 configuraciones, bandas, vetos, contabilidad y techos); typecheck
 del backend correcto. No se ejecutaron pruebas con PostgreSQL ni E2E.
 
-**Continuidad:** F.3 queda sin iniciar: seleccionar inventarios finitos, justificar
-las dosis elegidas con evidencia contextual y diagnosticar las brechas sin
-fabricar carga. F.4 queda para integración con la asignación y evaluación
+**Continuidad:** Erik aprobó F.2 (674/674, `2c03ac4`). F.3.1 prepara
+alternativas; la selección de inventarios finitos queda pendiente. F.4 queda
+para integración con la asignación y evaluación
 de la calidad del tiempo útil. Sin cambios en README, OpenAPI, previsualización,
 V1, datos, dependencias ni despliegue. Las pruebas ordinarias no acreditan
 tolerancia individual ni eficacia operativa.
+
+## F.3.1 — Preparación de alternativas V2
+
+Implementación local sin activar. [La preparación](../backend/src/services/sport-prescription-alternatives.domain.ts)
+proyecta una alternativa por identidad/configuración versionada, necesidad
+y referencia inequívoca de combinación. Reutiliza el cribado de elegibilidad,
+vigencia, familia y dosis de candidatos y vincula la oferta admitida con su
+papel, banda y ficha científica F.2. No vuelve a combinar extremos, inferir
+carga, acortar pausas ni fusionar dos relaciones por compartir una referencia.
+
+La elegibilidad acreditada en el contexto de ensayo y el origen sintético de
+la tupla se registran por separado: ninguna alternativa acredita una dosis
+real. Las necesidades sin alternativa quedan pendientes y conservan los
+diagnósticos existentes. Un contexto rechazado no produce alternativas.
+Un resultado parcial no demuestra suficiencia, volumen semanal ni factibilidad.
+
+**Verificación local:** 678/678 pruebas ordinarias; cuatro escenarios nuevos
+cubren tuplas de 2/3/4 series, determinismo, papeles separados, vetos,
+caducidad y dosis ausentes o inválidas. Typecheck correcto.
+
+**Pendiente:** elegir el inventario semanal y evaluar créditos, presupuesto
+global y asignación en los bloques posteriores. No se conectó el resultado con
+el asignador, la previsualización, API, persistencia ni V1.

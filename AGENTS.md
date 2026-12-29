@@ -667,5 +667,14 @@ separacion de datos y dominio, y pruebas de regresion.
 - Distinguir resultados de estudios, interpretación deportiva y supuestos
   versionados de Evorix. Los créditos secundarios no equivalen a series
   directas ni vuelven a cargar el presupuesto físico.
-- Sin conexión a API, datos o V1. F.3 (selección de inventarios de dosis
-  acreditadas) no iniciado. Ver [el contrato en el SDD](docs/SDD.md#f2--presupuesto-deportivo-y-evidencia-v2).
+- F.2 aprobado (674/674). Sin conexión a API, datos o V1.
+  Ver [el contrato en el SDD](docs/SDD.md#f2--presupuesto-deportivo-y-evidencia-v2).
+
+### F.3.1 — Alternativas de prescripción V2
+
+- Proyectar exclusivamente ofertas admitidas por candidato/configuración y
+  necesidad. Mantener la tupla íntegra, su evidencia y su banda F.2.
+- La elegibilidad acreditada en contexto sintético no acredita una dosis
+  real. Mantener los diagnósticos de las necesidades pendientes sin crear
+  alternativas sustitutivas. No seleccionar un inventario ni asignar jornadas.
+  Ver [el contrato en el SDD](docs/SDD.md#f31--preparación-de-alternativas-v2).

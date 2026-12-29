@@ -34,7 +34,7 @@ export function validExperimentalDose(offer: ExperimentalDose, band: Quantitativ
       && Boolean(band.workSeconds && inRange(offer.workSeconds, band.workSeconds));
   }
   const { repetitions, targetRpe, load } = offer.dose;
-  return Boolean(validResistanceLoad(load) && band.reps && validResistanceRepetitions(repetitions)
+  return Boolean(load && validResistanceLoad(load) && band.reps && repetitions && validResistanceRepetitions(repetitions)
     && inRange(repetitions.min, band.reps) && inRange(repetitions.max, band.reps)
     && band.targetRpe && targetRpe?.scale === "rir_rpe" && inRange(targetRpe.value, band.targetRpe)
     && (offer.relativePercent === undefined
