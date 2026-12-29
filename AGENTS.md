@@ -725,3 +725,13 @@ separacion de datos y dominio, y pruebas de regresion.
 - Conservar tuplas, pausas, trazas y restricciones. Una ventana incompatible
   se diagnostica, no se ajusta para conseguir un testigo. El resultado no
   acredita ofertas reales. Ver [el SDD](docs/SDD.md#f52--reconstrucción-de-cobertura-sintética).
+
+### F.5.3 — Condiciones de integración funcional V2
+
+- F.5.2 aprobado en `0c51930` (692/692). Separar propuesta inicial,
+  prescripción acreditada para una persona y entrenamiento habilitado para
+  ejecución. Sin historial, registrar el dato como desconocido; no inferir
+  carga, competencia, tolerancia ni descanso.
+- La integración propuesta empieza con un ensayo sintético local explícito y
+  no sustituye D.3 ni V1. La acreditación individual y el inicio de
+  entrenamientos requieren decisiones separadas. Ver [el SDD](docs/SDD.md#f53--condiciones-de-integración-funcional-v2).

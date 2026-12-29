@@ -3261,3 +3261,117 @@ motor, la previsualización, API, frontend, V1 y las activaciones sin cambios.
 
 **Verificación local:** 692/692 pruebas ordinarias (dos nuevas), typecheck y
 `git diff --check` correctos. Sin PostgreSQL real ni E2E.
+
+## F.5.3 — Condiciones de integración funcional V2
+
+**Estado:** cierre de revisión y diseño F.5; no habilita ninguna función
+operativa. F.5.2 aprobado en `0c51930` (692/692). Se reutilizan las
+identidades/configuraciones versionadas de [D.2](catalogo-v2/expedientes-d2.md),
+el contraste F.5.1 y los contratos F.2–F.4. No se extendió la revisión al catálogo.
+
+| Resultado | Puede entregar | Qué impide pasar al siguiente estado |
+|---|---|---|
+| Propuesta inicial | Objetivo, preferencias, restricciones y patrones candidatos; qué datos faltan. Una demostración sintética puede mostrar tuplas y jornadas si identifica su origen ficticio y no se presenta como recomendación personal. | El nivel declarado no acredita competencia, ni la banda poblacional equivale a dosis. Una ventana declarada no confirma equipo ni recuperación. |
+| Prescripción individual | Una tupla completa por oferta elegible, con referencia vigente de variante, contexto, método, carga o unidad técnica, esfuerzo, aportes por canal y tolerancia aplicable. Presupuesto y restricciones deben cumplirse. | Sin observación y procedencia admisible no se pueden materializar valores faltantes ni habilitar una ejecución. Sin comprobación de agenda, una prescripción no confirma días repartibles. |
+| Entrenamiento ejecutable | Inventario íntegro distribuido en A1–An, con equipo/ventanas vigentes, dos días distintos por grupo, pausas, tiempos y recuperación comprobados. | Además del testigo deportivo requiere contrato autorizado de propiedad, persistencia, inicio/registro y compatibilidad con los flujos existentes. Ningún testigo sintético satisface esa puerta operativa. |
+
+**Bloqueos reales.** No se verificaron ofertas acreditadas en contexto real
+para prensa, hip thrust ni los dos complementos revisados. D.2 identifica
+configuraciones y condiciones; no autoriza créditos, cargas o frecuencia.
+F.5.2 demuestra que unas ofertas sintéticas distintas recuperan 10/10 grupos,
+pero añade ocho series; no resuelve tolerancia, comparabilidad de la máquina,
+ni criterios de orden. Los contratos de preparación y composición vigentes
+son `SYNTHETIC_ONLY` y la compleción es de borrador. El motor actual no
+convierte un kg desconocido en una alternativa materializable: no relajar
+el validador para simular una dosis real. Estas brechas bloquean la
+previsualización **individual**, no un futuro ensayo sintético claramente
+separado con su propia aprobación.
+
+**Sin historial.** Distinguir «sin registros propios disponibles», «antecedente
+real verificado» y «desconocido/no comparable». La falta de datos de TrainFlow
+no confirma inactividad previa ni ausencia de fatiga. Proponer fase de entrada
+por calibrar, recoger expectativas, disponibilidad/material declarados y
+experiencia como restricciones, y señalar qué validación falta. No copiar
+cargas de D.3, inferir 1RM o RPE, ni convertir ausencia en `ABSENT` para
+recuperación sin corroboración. Solo considerar peso corporal o una tarea
+técnica si la configuración, competencia y contexto se acreditan de modo
+independiente. Cuando la variante requiere calibrar carga, describir la
+calibración como pendiente; reunir una observación comparable de variante,
+rango, base de carga, repeticiones, esfuerzo, técnica y tolerancia antes de
+prescribirla, sin exigir un test máximo. Si se autoriza registrar esa
+observación, el acceso debe quedar limitado al propietario; no añadirlo al
+flujo actual ni dar valor acreditado a una autodeclaración.
+
+### Recorrido mínimo propuesto
+
+1. **Aprobar un solo escenario local sintético** sobre identidades D.2:
+   Cuerpo griego, intermedio habitual, perfil neutro, 4 jornadas/60 min,
+   con ofertas y recuperación explícitas por configuración. F.5.2 es un
+   testigo fijo y no debe darse por resultado del selector dinámico:
+   reproducir cobertura, presupuesto y pausas con la cartera dinámica primero.
+2. **Añadir un adaptador de escenario al worker de previsualización, en un
+   bloque posterior.** Selección explícita de la demostración dinámica;
+   el servidor arma la instantánea a partir del escenario versionado y
+   ejecuta el orquestador V2 existente. No permitir que el cliente inyecte
+   evidencia, equipo confirmado o kilos a través de ese adaptador.
+   Preservar D.3 como demostración distinta y nunca como sustituto silencioso
+   de un escenario dinámico que falte o falle. Proyectar solo jornadas,
+   totales y diagnósticos autorizados; no devolver expedientes ni incorporar
+   acciones de guardar/iniciar. Acordar por separado el discriminador del
+   contrato, la etiqueta visible y el tratamiento de cada estado.
+3. **Conservar controles y regresiones.** Mantener autenticación, CSRF,
+   origen local, lectura sin persistencia, `no-store`, aislamiento del
+   worker, cuota y límite de ejecución vigentes; acotar intentos y tamaño
+   de la cartera antes de exponerla. Probar éxito, caso no soportado,
+   escenario sin evidencia, tiempo/límite agotado, ausencia de escrituras,
+   D.3 y creación V1. El formulario y la ruta operativa V1 se conservan.
+   Antes de valorar una fase individual, aprobar cómo emitir/vencer la
+   evidencia contextual y el protocolo de entrada; decidir persistencia e
+   inicio en un bloque posterior.
+
+### Rendimiento integral del dominio
+
+Node 24.21.0 local; 8 calentamientos y 31 mediciones por caso, muestras
+intercaladas, sin instrumentación de cobertura ni construcción del fixture
+dentro de la medida. Se cronometra la llamada completa al dominio:
+
+| Caso | Mediana | p90 | Máximo | Trabajo observado |
+|---|---:|---:|---:|---|
+| D.3 fijo, optimización de su espacio cerrado | 577,1 ms | 610,7 ms | 621,8 ms | 3582 intentos de asignación |
+| V2 dinámico, primer inventario distribuible | 61,6 ms | 68,8 ms | 81,7 ms | 2046 intentos de selección + 1 llamada + 32 intentos de asignación |
+| V2 dinámico, primero inviable y segunda alternativa factible | 100,3 ms | 109,2 ms | 135,5 ms | 2814 intentos de selección + 2 llamadas + 74 intentos de asignación |
+
+No es una comparación de velocidad entre motores: D.3 optimiza un inventario
+fijo diferente y V2 termina al encontrar un testigo. Los tiempos no incluyen
+HTTP/worker ni predicen la latencia o memoria del adaptador aún no implementado.
+Medido aparte, el worker actual de D.3 desde su creación hasta salida, con
+respuesta validada y un worker nuevo por muestra: 11 muestras tras un
+calentamiento, mediana 988,0 ms, p90 1160,6 ms y máximo 1323,0 ms. No incluye
+navegador, autenticación, HTTP ni PostgreSQL. El plazo existente de 5 s es
+un corte de seguridad del worker, no una promesa de latencia.
+La revalidación por inventario sigue vigente. Medir aislamiento, memoria, cuota,
+cortes y casos más grandes con el adaptador candidato antes de aprobar su
+ampliación; no confundir el límite de intentos con una garantía de latencia.
+
+### Regresión D.3 / E.4
+
+- **30/30** pruebas focalizadas del asignador D.3, previsualización y
+  reconstrucción F.5.2. No se repitió la suite ordinaria completa ni
+  typecheck en este bloque documental.
+- **3/3 E.4 reales**: escritorio, móvil y creación/lectura V1, con
+  Chrome, Express/Vite y PostgreSQL desechable verificado (13 migraciones,
+  908 ejercicios, 137 automáticos V1). Se usaron otros puertos loopback
+  porque los habituales estaban ocupados, sin modificar el spec ni los
+  servidores originales; solo se ajustaron orígenes en una copia temporal.
+  Se mantuvieron A1–A4 (2550/1800/2430/1800 s), los controles de seguridad,
+  el caso sin escenario y la cuota. Recuentos plan/entrenamiento/programados/
+  sesión/historial/notas: `0/0/0/0/0/0` antes y después de previsualizar;
+  `1/3/23/0/0/0` tras generar V1 y sin cambios al previsualizar de nuevo.
+- D.3 HTTP autenticado tras crear V1, cuota fresca: cinco respuestas
+  secuenciales tras un calentamiento, mediana **1132 ms**, intervalo
+  **1114–1220 ms**, incluyendo HTTP, validación de sesión y worker, sin
+  medir renderizado de navegador. Es la ruta actual, no una proyección
+  de latencia del V2 dinámico aún no conectado.
+- Retirados los servidores y el contenedor propios del ensayo; sin
+  cambios de entorno persistentes, producción ni contratos operativos.
+  `git diff --check` correcto.
