@@ -4,7 +4,7 @@ import { weeklyScoreVersion } from "../../src/services/sport-weekly-score.domain
 import { evidenceFor } from "./sport-policy-context.fixture.js";
 import { weeklyInventoryFixture } from "./sport-weekly-inventory.fixture.js";
 
-export function compareLowerBodyQuality() {
+export function lowerBodyQualityScenarios() {
   const input = weeklyInventoryFixture({ minutes: 60 });
   const { inventory, context, policy, availability, recovery } = input;
   const byId = new Map(inventory.occurrences.map((item) => [item.id, item]));
@@ -48,9 +48,15 @@ export function compareLowerBodyQuality() {
   return variants.map(([name, lowerA, lowerB]) => {
     const journeys = [groups[0], lowerA, groups[2], lowerB].map((occurrenceIds, index) =>
       ({ id: `A${index + 1}`, occurrenceIds }));
-    const assignment = composeSyntheticWeeklyAssignment({ ...input, journeys });
+    return { name, input: { ...input, journeys } };
+  });
+}
+
+export function compareLowerBodyQuality() {
+  return lowerBodyQualityScenarios().map(({ name, input }) => {
+    const assignment = composeSyntheticWeeklyAssignment(input);
     if (assignment.status !== "FEASIBLE") throw new Error(`${name}: ${assignment.status}`);
-    const volume = evaluateValidatedWeeklySportBudget(policy, assignment.validation, 1);
+    const volume = evaluateValidatedWeeklySportBudget(input.policy, assignment.validation, 1);
     return { name, assignment, volume, orderAssessment: "OBSERVED_ONLY" };
   });
 }

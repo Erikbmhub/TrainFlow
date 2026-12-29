@@ -3226,3 +3226,38 @@ tupla, una exposición en un día ni tolerancia para una persona concreta.
 comprobación de los dos complementos D.3 y 29/29 pruebas focalizadas del
 asignador, previsualización y calidad; `git diff --check` correcto. No se
 repitieron la suite completa, typecheck ni E2E: el cambio es documental.
+
+## F.5.2 — Reconstrucción de cobertura sintética
+
+**Base:** F.5.1 aprobado en `d5debc5`. La [prueba comparativa](../backend/tests/sport-weekly-coverage-reconstruction.test.js)
+conserva los tres testigos de F.4.2 (dos órdenes alternados y repetición).
+Sobre copias, elimina solo prensa→gemelos e hip thrust→isquios. Las tres
+asignaciones fijas resultan inviables con **8/10 grupos**: gemelos e isquios
+quedan en **0/2 días**, sin cambiar cargas ni redistribuir los créditos.
+
+Para reconstruir, se toman las tuplas completas, los aportes documentados
+y las reglas sintéticas de separación de gemelos de pie y curl femoral
+sentado de D.3. Las ofertas se preparan como hechos de ensayo en la
+instantánea de F.4.2 con referencias sintéticas propias; no se trasladan
+aprobaciones entre contextos. Cada complemento se coloca una vez en A2
+y otra en A4, sin alterar los bloques originales, su orden ni las ventanas
+de A1–A4 (días 1, 2, 4 y 6).
+
+| Comprobación | Original F.4.2 | Reconstrucción, en las tres variantes |
+|---|---|---|
+| Frecuencia | 10/10 sintéticos, incluidos los dos créditos cuestionados | 10/10 en dos días distintos; gemelos e isquios en días 2 y 6 mediante sus propios ejercicios |
+| Resistencia | 16 series (8 fuerza, 8 volumen) | 24 series (8 fuerza, 16 volumen); **+8** directas de complementos, no una redistribución de dosis constante |
+| Trabajo técnico | 4 unidades | 4 unidades. Presupuesto F.2 dentro de los techos físicos, por papel, técnicos y regionales |
+| Tiempo A1–A4 | 23:20 / 26:30 / 23:20 / 26:30 | 23:20 / 34:00 / 23:20 / 34:00 bajo 60 min; cada complemento conserva 120 s de pausa, 45 s de transición y su tupla íntegra |
+| Recuperación y complementariedad | Pares inferiores satisfechos | Sin déficits en los pares de complementariedad o continuidad originales; separación de los complementos: 342 000 s entre ventanas, frente al mínimo sintético D.3 de 48 h |
+
+Con 26:30 como techo en ambas ventanas inferiores, la configuración ampliada
+es inviable por tiempo: el asignador no produce borrador ni comprime pausas.
+Conservar las 16 series originales y añadir esos cuatro bloques indivisibles
+también es incompatible con un hipotético límite de 16 series; no se ensayó
+un rediseño que retirase otros bloques. Estos resultados no acreditan la
+carga, la recuperación ni los aportes en un contexto real. Se mantienen el
+motor, la previsualización, API, frontend, V1 y las activaciones sin cambios.
+
+**Verificación local:** 692/692 pruebas ordinarias (dos nuevas), typecheck y
+`git diff --check` correctos. Sin PostgreSQL real ni E2E.

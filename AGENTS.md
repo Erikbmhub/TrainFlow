@@ -716,3 +716,12 @@ separacion de datos y dominio, y pruebas de regresion.
 - Exigir configuración, equipo, rango y base de carga comparables, técnica y
   tolerancia observadas, aportes por canal y vigencia. Mantener la
   previsualización actual y el motor intactos. Ver [el SDD](docs/SDD.md#f51--acreditación-contextual-de-prensa-e-hip-thrust).
+
+### F.5.2 — Reconstrucción sintética de cobertura
+
+- F.5.1 aprobado en `d5debc5`. El ensayo conserva el testigo original y
+  separa la retirada de créditos de la adición de trabajo directo: recuperar
+  cobertura con complementos no significa redistribuir la misma dosis.
+- Conservar tuplas, pausas, trazas y restricciones. Una ventana incompatible
+  se diagnostica, no se ajusta para conseguir un testigo. El resultado no
+  acredita ofertas reales. Ver [el SDD](docs/SDD.md#f52--reconstrucción-de-cobertura-sintética).
