@@ -3174,3 +3174,55 @@ fuera del ensayo, decidir criterios de orden y contrastar el coste en escenarios
 representativos antes de optimizar. Si se propone reutilizar preparación,
 demostrar que caducidad, cambios de evidencia y vetos invalidan correctamente
 la reutilización. No ampliar previsualización ni activar planes por este ensayo.
+
+## F.5.1 — Acreditación contextual de prensa e hip thrust
+
+**Estado:** revisión documental completada desde F.4.2 (`01dc3df`).
+**Cero ofertas acreditadas en contexto real verificadas para estas dos
+configuraciones o sus complementos.** Se reutilizan las proyecciones y
+condiciones de [D.2](catalogo-v2/expedientes-d2.md) y la separación entre
+participación y crédito de [C3.8.3](catalogo-v2/diseno-cuantitativo-prescripcion-c3.8.3.md).
+La evidencia de un protocolo orienta una atribución; no confirma una
+tupla, una exposición en un día ni tolerancia para una persona concreta.
+
+| Configuración de F.4.2 | Evidencia verificable | Dictamen documental, no operativo |
+|---|---|---|
+| `leg-press-machine` — `RODILLA:volume` | [Martín-Fuentes et al., PMID 32605065](https://pubmed.ncbi.nlm.nih.gov/32605065/): revisión de sEMG en variantes de prensa; predominio de los vastos y actividad del gastrocnemio medial dependiente de la fase. [Kinoshita et al., PMID 41630124](https://pubmed.ncbi.nlm.nih.gov/41630124/): 17 adultos sin entrenar, comparación contralateral, 12 semanas y RM; crecimiento de vastos y cuádriceps global, sin aumento significativo del recto femoral en prensa. También observó crecimiento del glúteo mayor en su protocolo específico. | Cuádriceps como destino principal respaldado, sin equiparar cabezas ni transferir el resultado entre máquinas. La actividad aguda del gastrocnemio no acredita el crédito directo usado en el fixture, ni un día indirecto. No se asigna un crédito adicional glúteo a esta configuración sin contraste contextual. |
+| `hip-thrust-barbell-bench` — `POSTERIOR:strength` y `POSTERIOR:volume` compartidos en el ensayo | [Plotkin et al., PMID 37877099](https://pubmed.ncbi.nlm.nih.gov/37877099/): 34 jóvenes sin entrenar, nueve semanas supervisadas, RM y pruebas de fuerza. Aumento del glúteo mayor, poco o ningún crecimiento isquiotibial en ambos grupos y mejora específica en el 3RM del ejercicio entrenado. La sEMG glútea no predijo de forma consistente la hipertrofia. | Glúteo mayor como destino principal respaldado. El resultado no demuestra ausencia de participación isquiotibial, pero no acredita crédito directo ni día indirecto de isquios. Tampoco acredita que la tupla concreta de F.4.2 sirva para ambos papeles. |
+
+### Hechos contextuales pendientes
+
+| Aspecto | Prensa | Hip thrust |
+|---|---|---|
+| Equipo | Identificar modelo, geometría, asiento/respaldo, plataforma, seguros y franja disponible. | Identificar banco y anclaje, barra, discos, acolchado y montaje; comprobar estabilidad y disponibilidad. |
+| Rango y técnica | Registrar inicio/fin de flexión de rodilla y cadera, colocación del pie y ajuste; comprobar repetibilidad, apoyos y control sin convertir la tarea en flexión plantar. | Registrar recorrido de cadera, altura del banco y apoyo de pies; observar control de pelvis y tronco, y distinguir extensión de cadera de compensación lumbar. |
+| Base de carga | Registrar lectura de esa estación y, si carga por discos, qué masa se añade y qué incluye la lectura; sin convertirla a resistencia efectiva ni compararla con otra máquina sin calibración. D.3 usa `machine_reading` sintética; el escalar `external_total` genérico de F.4.2 no la sustituye. | Registrar masa externa total de barra y discos, distinguiéndola de lecturas de máquina. El peso de F.4.2 es ficticio, no una referencia comparable individual. |
+| Evidencia para ambos | Comparar solo variante, equipo, rango, base y condiciones equivalentes; justificar por papel la tupla íntegra, esfuerzo objetivo/calibración y pausas. Adjuntar observación de técnica, respuesta durante y después, y recuperación para repetir, con referencia opaca, revisión, alcance y vigencia según D.2. Sin observación, tolerancia desconocida; no fijar ángulos, kilos ni umbrales universales. | Mismo criterio. |
+
+### Cobertura y vías para cerrar las brechas
+
+- **Revalidación en memoria de F.4.2:** al retirar únicamente prensa→gemelos
+  e hip thrust→isquios, la estructura de las tres variantes sigue válida,
+  pero quedan **8/10 grupos** con la frecuencia sintética mínima: gemelos e
+  isquios quedan en **0/2 días** cada uno. Cuádriceps y glúteos se conservaron
+  para aislar el efecto; ese recuento no es frecuencia real acreditada.
+- **Alternativas ya inventariadas, aún no acreditadas en contexto real:**
+  `standing-calf-raise` para gemelos ([Kinoshita et al., PMID 38156065](https://pubmed.ncbi.nlm.nih.gov/38156065/),
+  ensayo longitudinal de flexión plantar) y `seated-leg-curl` para isquios
+  ([Maeo et al., PMID 33009197](https://pubmed.ncbi.nlm.nih.gov/33009197/),
+  ensayo longitudinal de flexión de rodilla). El [fixture D.3](../backend/src/data/sport-preview-d3.js)
+  verifica **2/2 días sintéticos (locales 2 y 6, 2 series por día)** para cada
+  complemento con crédito directo explícito. Es una comprobación separada:
+  no se transplantaron ofertas ni se demostró que cupieran en F.4.2. Sin
+  evidencia de oferta, equipo, pausas, aportes y recuperación de un contexto
+  real, el cierre de cobertura permanece pendiente.
+- **Siguiente paso:** revisar los expedientes exactos de las dos
+  configuraciones y, si procede, de los complementos. Solo tras acreditar
+  ofertas y créditos, volver a comprobar dos días distintos, tiempo,
+  recuperación y presupuesto sin sumar series compartidas ni rellenar huecos.
+  La previsualización actual, los fixtures y el motor permanecen intactos.
+
+**Validación:** comparación contrafactual de las tres variantes en memoria,
+comprobación de los dos complementos D.3 y 29/29 pruebas focalizadas del
+asignador, previsualización y calidad; `git diff --check` correcto. No se
+repitieron la suite completa, typecheck ni E2E: el cambio es documental.

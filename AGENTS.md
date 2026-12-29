@@ -706,3 +706,13 @@ separacion de datos y dominio, y pruebas de regresion.
   superioridad deportiva. Repetir puede conservar anclas comparables.
 - Medir revalidaciones antes de optimizar; conservar vetos y vigencia. No
   promover la evaluación a modo operativo. Ver [el SDD](docs/SDD.md#f42--evaluación-de-calidad-deportiva-v2).
+
+### F.5.1 — Acreditación contextual de prensa e hip thrust
+
+- Distinguir participación, respaldo del estímulo principal y acreditación del
+  crédito en una oferta concreta. No trasladar desde F.4.2 gemelos a la prensa
+  ni isquios al hip thrust. Un complemento sintético de D.3 no acredita una
+  alternativa real ni cierra su frecuencia.
+- Exigir configuración, equipo, rango y base de carga comparables, técnica y
+  tolerancia observadas, aportes por canal y vigencia. Mantener la
+  previsualización actual y el motor intactos. Ver [el SDD](docs/SDD.md#f51--acreditación-contextual-de-prensa-e-hip-thrust).
