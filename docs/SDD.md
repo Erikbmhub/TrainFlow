@@ -3435,3 +3435,91 @@ mediana 207,6 ms, p90 235,5 ms y máximo 242,8 ms. No incluye HTTP ni worker.
 **Verificación:** 695/695 pruebas ordinarias (tres nuevas: testigo y
 determinismo, selección al retirar una oferta y agenda/límite incompatibles),
 typecheck y `git diff --check` correctos. No se repitió E.4 ni PostgreSQL real.
+
+## G.1.1 — Calidad deportiva y tiempo útil
+
+**Base:** G.1 consolidado en `f0826c8` (695/695). El mismo
+[escenario sintético](../backend/src/data/sport-weekly-experiment-g1.ts)
+genera Cuerpo griego, intermedio habitual, neutro con 4×60 y 4×90. Solo cambia
+el techo de las ventanas; no cambian la política de dosis, las ofertas, los
+días, los hechos contextuales ni los límites de búsqueda.
+
+| Jornada | Ejercicios (mismo orden y dosis en las dos agendas) | Tiempo en ambas | Holgura 60 / 90 |
+|---|---|---:|---:|
+| A1 · día 1 | Banca, Pallof, tríceps, jalón, curl en polea, press sentado, remo | 44:30 | 15:30 / 45:30 |
+| A2 · día 2 | Hip thrust, prensa, curl femoral, gemelos de pie | 30:30 | 29:30 / 59:30 |
+| A3 · día 4 | Banca, tríceps, jalón, curl en polea, press sentado, remo | 37:30 | 22:30 / 52:30 |
+| A4 · día 6 | Hip thrust, prensa, curl femoral, gemelos de pie | 31:00 | 29:00 / 59:00 |
+
+**143:30** estimados en ambas: **59,8 % / 39,9 %** de sus techos. El total
+incluye 40:00 de preparación y 20:00 de reserva; esfuerzo estimado 21:00,
+pausas 46:45 y transiciones 15:45. No es tiempo bajo tensión medido. Son las
+mismas tuplas G.1: 40 series de resistencia (12 fuerza, 28 volumen), dos
+unidades Pallof, RPE objetivo 7 en resistencia y ningún RPE observado; no se
+cambian las bases de carga ni las pausas de 180/150/120/75 s. Ambas cubren
+10/10 grupos en dos días distintos y satisfacen los dos pares complementarios
+inferiores. La recuperación sigue cumpliéndose: al ocupar la ventana
+**reservada** de 90 min el cálculo conservador baja de 71/95 h a 70:30/94:30 h.
+No se acortó ninguna pausa ni se añadió trabajo por disponer de más minutos.
+
+### Lectura deportiva y decisiones pendientes
+
+- **Presupuesto y regiones.** El techo F.2 de 40 series en este objetivo,
+  nivel y fase proviene del microciclo sintético C3.8.3, no de un límite
+  fisiológico. Hay 24 series físicas de torso (8 fuerza, 16 volumen) y 16
+  inferiores (4 fuerza, 12 volumen); 4 directas en cada uno de los diez grupos
+  acreditados en el ensayo, con hombro cubierto solo por deltoides anterior
+  y sin créditos secundarios contabilizados. Cuatro es el borde inferior
+  de la banda preferente regional de 4–8 para este perfil, no un mínimo
+  fisiológico. El tronco aporta dos unidades técnicas aparte. Los intervalos
+  F.2 de otras fases y niveles no certifican
+  una dosis individual. [ACSM](https://pubmed.ncbi.nlm.nih.gov/41843416/) apoya
+  especificidad de carga para fuerza y una relación poblacional entre
+  volumen e hipertrofia; [Pelland et al.](https://pubmed.ncbi.nlm.nih.gov/41343037/)
+  encuentra rendimientos decrecientes. Ni el valor de referencia poblacional
+  se convierte en un mínimo por región ni se traslada la ponderación analítica
+  de secundarios a series físicas.
+- **Complementariedad y equilibrio.** A2 protege posterior de fuerza y rodilla
+  de volumen; A4 invierte los papeles. A1 concentra fuerza de torso y A3
+  refuerza el volumen. Esto acredita la mezcla sintética, no una adaptación
+  observada ni una proporción torso/pierna universal. No se evaluó la
+  superioridad del orden. Las dosis 2×6 y 2×10 tienen papeles distintos,
+  no equivalencia de estímulo. No recortar pausas para mejorar densidad
+  (ensayo de [Schoenfeld et al.](https://pubmed.ncbi.nlm.nih.gov/26605807/)).
+- **Accesorios.** D.4 no equivale a cubrir cada cabeza del deltoides;
+  lateral y posterior suman 0 series directas. Las elevaciones laterales
+  y pájaros en máquina tienen proyecciones documentales: [PMID 39593452](https://pubmed.ncbi.nlm.nih.gov/39593452/)
+  y [PMID 24947920](https://pubmed.ncbi.nlm.nih.gov/24947920/), sobre activación
+  electromiográfica, no hipertrofia individual ni acreditación del contexto.
+  Propuesta: comparar por separado una sustitución de la segunda exposición
+  de press sentado (volumen), conservando el ancla de fuerza y el mínimo de
+  hombro, y medir el crédito nuevo y el perdido. No eliminar curl, tríceps,
+  gemelos o curl femoral para liberar cupo sin revalidar sus grupos.
+  Si el objetivo aprobado requiere conservar las dosis existentes y cubrir
+  ambas regiones nuevas, comparar primero sustituciones a dosis constante.
+  Solo si el coste en cobertura/calidad resulta inaceptable, proponer y
+  aprobar una nueva envolvente F.2, con tolerancia y recuperación acreditadas
+  y contraste de beneficio marginal. No se amplió la cartera en esta revisión.
+- **Superseries y preparación.** [Iversen et al.](https://pubmed.ncbi.nlm.nih.gov/39072654/)
+  respalda estudiar ahorro de tiempo, no superioridad ni igualdad de fuerza
+  para todo par. El asignador semanal actual usa series rectas; antes de
+  añadir una superserie hace falta acreditar par ordenado concreto, equipo,
+  rondas, pausa y desempeño sin perjudicar el esfuerzo prioritario, según
+  [C3.8.4](catalogo-v2/contrato-compositor-sintetico-c3.8.4.md).
+  Los 10 min de preparación por jornada son una reserva genérica del
+  fixture, no series de aproximación ni calentamiento validado. El ensayo
+  de [Ribeiro et al.](https://pubmed.ncbi.nlm.nih.gov/32971729/) observó
+  respuestas agudas distintas en banca y sentadilla con diferentes
+  aproximaciones en hombres entrenados. Justifica estudiar aproximaciones
+  específicas al primer esfuerzo exigente y cambios de patrón, sin copiar
+  porcentajes ni fijar una duración universal. Separar esas aproximaciones
+  de las series de trabajo y comprobar calidad, transiciones y pausas antes
+  de introducirlas. Los dos techos dejan margen; no se obliga a consumirlo.
+
+Quedan pendientes de aprobación el énfasis deltoideo para este perfil, el
+protocolo específico de preparación y el eventual ensayo de sustituciones
+o superseries. Sin cambios en F.2, API, interfaz, V1 o activaciones.
+
+**Verificación:** 10/10 pruebas focalizadas del escenario G.1 y presupuesto
+F.2 (una nueva comparación 60/90), typecheck y `git diff --check` correctos.
+No se repitieron la suite ordinaria completa, E.4 ni PostgreSQL real.

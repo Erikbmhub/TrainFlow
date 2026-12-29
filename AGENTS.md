@@ -745,3 +745,12 @@ separacion de datos y dominio, y pruebas de regresion.
 - Mantener los límites explícitos y distinguir cobertura D.4, preferencias
   incumplidas y optimalidad no demostrada. D.3 y V1 siguen separados.
   Ver [el SDD](docs/SDD.md#g1--generación-semanal-dinámica-experimental).
+
+### G.1.1 — Calidad deportiva y tiempo útil
+
+- Comparar 60/90 min con la misma cartera y presupuesto. Los minutos libres
+  no son déficit deportivo. Distinguir cobertura D.4, crédito por región y
+  preferencias pendientes; no subir el techo para llenar tiempo.
+- No confundir la preparación genérica del ensayo con un calentamiento
+  validado. Revisar alternativas accesorias como sustituciones con trazabilidad
+  y comprobar cada superserie exacta. Ver [el SDD](docs/SDD.md#g11--calidad-deportiva-y-tiempo-útil).

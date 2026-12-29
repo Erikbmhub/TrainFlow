@@ -33,8 +33,8 @@ const allowedByArea = { upper: ["d1", "d4"], lower: ["d2", "d6"] } as const;
 type Input = Parameters<typeof composeSyntheticWeeklyPrescription>[0];
 type Opportunity = InventorySpace["opportunities"][number];
 
-export function weeklyExperimentG1(matrix: unknown): Input {
-  const policy = resolveSportPolicy(request, matrix);
+export function weeklyExperimentG1(matrix: unknown, minutes: 60 | 90 = request.minutes): Input {
+  const policy = resolveSportPolicy({ ...request, minutes }, matrix);
   if (policy.status !== "POLICY_RESOLVED") throw new Error(`G1_POLICY_NOT_RESOLVED:${policy.reason}`);
   const registry = buildDocumentaryConfigurationRegistry(documentaryConfigurationDefinitions
     .filter(({ configurationId }) => stations.some(([id]) => id === configurationId))
@@ -133,7 +133,7 @@ export function weeklyExperimentG1(matrix: unknown): Input {
     space: { scope: "SYNTHETIC_ONLY", sourceRef, snapshotRef: snapshot.snapshotRef, completeness: "CLOSED", opportunities, maxAttempts: 2000 },
     availability: { status: "CONFIRMED", windows: [1, 2, 4, 6].map((day) => ({
       id: `d${day}`, day, startsAtSeconds: (day - 1) * 86400 + 18 * 3600,
-      maxSeconds: 3600, preparationSeconds: 600, reserveSeconds: 300,
+      maxSeconds: minutes * 60, preparationSeconds: 600, reserveSeconds: 300,
     })) },
     recovery: { version: sourceRef, sourceRef, previous: { status: "ABSENT" }, next: { status: "ABSENT" }, rules },
     complementarities: [1, 2].map((number) => ({
@@ -144,6 +144,6 @@ export function weeklyExperimentG1(matrix: unknown): Input {
   };
 }
 
-export function generateWeeklyExperimentG1(matrix: unknown) {
-  return composeSyntheticWeeklyPrescription(weeklyExperimentG1(matrix));
+export function generateWeeklyExperimentG1(matrix: unknown, minutes: 60 | 90 = request.minutes) {
+  return composeSyntheticWeeklyPrescription(weeklyExperimentG1(matrix, minutes));
 }

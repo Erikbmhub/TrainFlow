@@ -3,6 +3,37 @@ import test from "node:test";
 import { previewMatrix } from "../src/data/sport-preview-d3.js";
 import { generateWeeklyExperimentG1, weeklyExperimentG1 } from "../src/data/sport-weekly-experiment-g1.ts";
 import { composeSyntheticWeeklyPrescription } from "../src/services/sport-weekly-prescription.domain.ts";
+import { resolveWeeklySportBudget } from "../src/services/sport-weekly-budget.domain.ts";
+
+test("G.1.1: el techo de 90 min cambia la holgura y las ventanas de recuperación, no la dosis", () => {
+  const matrix = previewMatrix();
+  const short = weeklyExperimentG1(matrix, 60);
+  const long = weeklyExperimentG1(matrix, 90);
+  assert.deepEqual(short.space, long.space);
+  assert.deepEqual(short.context, long.context);
+  assert.deepEqual(resolveWeeklySportBudget(short.policy), resolveWeeklySportBudget(long.policy));
+  const a = composeSyntheticWeeklyPrescription(short);
+  const b = composeSyntheticWeeklyPrescription(long);
+  assert.equal(a.status, "FEASIBLE");
+  assert.equal(b.status, "FEASIBLE");
+  assert.deepEqual(a.witness.inventory, b.witness.inventory);
+  const { assignment: at60 } = a.witness;
+  const { assignment: at90 } = b.witness;
+  assert.deepEqual(at60.journeySchedule, at90.journeySchedule);
+  assert.deepEqual(at60.draft.weeks[0].sessions.map(({ blocks }) => blocks),
+    at90.draft.weeks[0].sessions.map(({ blocks }) => blocks));
+  const maxes = ({ validation }) => validation.weeks[0].budgets.map(({ max }) => max);
+  const measured = ({ validation }) => validation.weeks[0].budgets.map(({ max, ...rest }) => rest);
+  assert.deepEqual(maxes(at60), Array(4).fill(3600));
+  assert.deepEqual(maxes(at90), Array(4).fill(5400));
+  assert.deepEqual(measured(at60), measured(at90));
+  assert.deepEqual(at60.validation.completeness.weeks[0].criteria.filter(({ id }) => id.startsWith("group:")),
+    at90.validation.completeness.weeks[0].criteria.filter(({ id }) => id.startsWith("group:")));
+  assert.equal(at90.validation.completeness.status, "COMPLETE");
+  assert.deepEqual(at90.score.details.complementaryDeficits, []);
+  assert.deepEqual(at90.recovery, at60.recovery.map((rule) => ({ ...rule, gapSeconds: rule.gapSeconds - 1800 })));
+  assert.ok(at90.recovery.every(({ status }) => status === "MET"));
+});
 
 test("G.1: el único motor genera cuatro jornadas trazables y conserva cobertura, recuperación y dosis", () => {
   const matrix = previewMatrix();
