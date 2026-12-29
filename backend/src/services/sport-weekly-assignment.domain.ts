@@ -4,8 +4,9 @@ import { searchComposition } from "./sport-composition-search.domain.ts";
 import type { ExperimentalDose } from "./sport-experimental-dose.domain.ts";
 import type { DocumentaryConfigurationRegistry } from "./sport-objective-policy-review.domain.ts";
 import type { ResolvedSportPolicy } from "./sport-policy-resolution.domain.ts";
-import type { CompletionCriterion, MuscleContribution, NeedReference, PrescriptionDraft, PrescriptionPolicy, TracedPrescriptionExercise } from "./sport-prescription.types.ts";
+import type { MuscleContribution, NeedReference, PrescriptionDraft, PrescriptionPolicy, TracedPrescriptionExercise } from "./sport-prescription.types.ts";
 import { validatePrescriptionPolicy, validateSportPrescription } from "./sport-prescription-validation.domain.ts";
+import { weeklyGroupFrequencyCriteria, weeklyGroupFrequencyVersion } from "./sport-weekly-coverage.ts";
 import { checkSyntheticRecovery, unknownPreferredRecovery, validSyntheticRecovery, type ReservedWindow, type SyntheticRecovery } from "./sport-weekly-recovery.domain.ts";
 import { byKey, compareSyntheticAssignmentScores, scoreSyntheticWeek, validWeeklyOptimization, type SyntheticWeeklyOptimization } from "./sport-weekly-score.domain.ts";
 
@@ -49,13 +50,6 @@ export type SyntheticWeeklyAssignmentInput = Readonly<{
 }>;
 
 const boundary = { operationallyAuthorized: false, persistableAsPlan: false } as const;
-const groupFrequencyVersion = "c2-synthetic-groups-v1";
-const groups = {
-  chest: ["chest"], lats: ["lats"], upperBack: ["upper-back"],
-  shoulders: ["anterior-deltoid", "lateral-deltoid", "posterior-deltoid"],
-  elbowFlexors: ["biceps"], elbowExtensors: ["triceps"], quadriceps: ["quadriceps"],
-  hamstrings: ["hamstrings"], glutes: ["glutes"], calves: ["calves"],
-} as const;
 
 export function straightCompositionBlock(exercise: TracedPrescriptionExercise, dose: ExperimentalDose) {
   return {
@@ -211,12 +205,10 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
     }
     return reject("INVALID_INPUT", { code: prepared.diagnostics[0]?.code ?? "INCOHERENT_CANDIDATE_CONTEXT" });
   }
-  const criteria: CompletionCriterion[] = Object.entries(groups).map(([groupId, regions]) => ({
-    id: `group:${groupId}`, groupId, regions, kind: "group_frequency", minDays: 2, importance: "required",
-  }));
   const policy = {
     ...basePolicy,
-    completion: { ...basePolicy.completion, version: groupFrequencyVersion, criteria: [...basePolicy.completion.criteria, ...criteria] },
+    completion: { ...basePolicy.completion, version: weeklyGroupFrequencyVersion,
+      criteria: [...basePolicy.completion.criteria, ...weeklyGroupFrequencyCriteria()] },
   };
   const options = new Map(prepared.options.map((option) => [selectionCandidateKey(option.candidate), option]));
   const excluded = new Set([

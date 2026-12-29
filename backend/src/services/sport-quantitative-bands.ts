@@ -63,7 +63,7 @@ type QuantitativeRow = Readonly<{
   role: Stimulus;
   levels: Partial<Record<Level, Partial<Record<Phase, Band>>>>;
   objectives: readonly Objective[];
-  sourceRefs: readonly string[];
+  sourceRefs: readonly ("acsm" | "loads" | "rests")[];
   condition: string;
 }>;
 

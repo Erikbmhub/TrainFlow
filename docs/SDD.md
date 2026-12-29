@@ -2930,3 +2930,68 @@ implícito. La frecuencia solo se acredita al asignar los días reales.
 F.1 es diseño documental. No cambia código, contratos HTTP, datos,
 acreditaciones, modalidades ni activaciones. No se ejecutan pruebas
 funcionales nuevas.
+
+## F.2 — Presupuesto deportivo y evidencia V2
+
+**Estado:** F.1 aprobado; F.2 implementado localmente, sin integrar ni activar.
+[La política](../backend/src/services/sport-weekly-budget.domain.ts) recibe
+una política V2 ya resuelta. Para fuerza, hipertrofia y Cuerpo griego distingue
+niveles, fase de entrada/habitual y énfasis neutro, preset o editable. Híbrido
+y carrera siguen sin soporte en este bloque. No genera inventarios ni recibe
+ventanas de agenda: cambiar 3–6 jornadas o 60/90 min no altera el presupuesto.
+
+- **Mínimos:** cubrir las necesidades requeridas con ofertas exactas y permitir
+  los dos días locales distintos de cada grupo D.4, reutilizando sus diez criterios.
+  Los mínimos por patrón no se suman como series físicas: una misma dosis puede
+  satisfacer varias necesidades si está acreditada para cada una.
+- **Preferencias:** crédito directo y orden de énfasis, sin añadir cupo ni
+  promover un complemento a obligatorio. Fuerza protege sus tareas específicas;
+  hipertrofia no exige fuerza por grupo; Cuerpo griego conserva los papeles
+  complementarios por patrón y las tareas de función activa. La fase de entrada
+  prefiere menos series si la cobertura obligatoria es equivalente; en habitual
+  una dosis mayor debe resolver un déficit acreditado. Reutilizar la tupla
+  completa de la banda C3.8.3 (series, reps o tiempo, RPE objetivo y pausa):
+  fuerza habitual admite hasta cuatro series en experto, volumen habitual hasta
+  cuatro en intermedio/experto; no hay una cantidad universal.
+- **Techos sintéticos:** los microciclos F/H/GM de
+  [C3.8.3](catalogo-v2/diseno-cuantitativo-prescripcion-c3.8.3.md)
+  aportan los límites de referencia por papel, retirando sus series de tronco
+  resistido (en V2 se presupuesta como función). La referencia intermedia
+  habitual resultante es 20+10, 0+50 y 12+28 series de fuerza+volumen,
+  respectivamente. Cada cantidad de referencia se limita al máximo de su
+  banda recta por nivel y fase; no se prescribe ni el número de ocurrencias de
+  esos microciclos ni sus variantes. Las unidades técnicas tienen un techo aparte:
+  dos tareas por patrón funcional activo, limitadas por su banda. Los márgenes
+  directos regionales de C3.8.3 son preferencias y topes del ensayo, no mínimos
+  fisiológicos ni objetivos que deban cumplirse todos a la vez.
+- **Contabilidad y agenda:** el informe de volumen lee el registro V2 validado:
+  una carga física al papel primario, directas y secundarias por región, y
+  unidades técnicas aparte. No acredita elegibilidad ni suficiencia de la semana.
+  Redistribuir sin cambiar totales por papel, perder cobertura, reducir pausas o
+  vulnerar recuperación. Probar trabajo alternativo solo si satisface un déficit
+  útil; conservar la holgura si no. El asignador conserva A1–An y el cálculo de
+  preparación, esfuerzo, pausas, transiciones y reserva.
+
+**Fundamentación.** Las fichas de [evidencia](../backend/src/services/sport-budget-evidence.ts)
+documentan población, contexto, dosis observada y límites; cada regla metodológica
+vincula esas fichas con la interpretación, el supuesto numérico C3.8.3 y el estado
+provisional `f2-synthetic-budget-v1`. Se contrastaron los resúmenes de
+[ACSM 2026](https://pubmed.ncbi.nlm.nih.gov/41843416/) y
+[Pelland et al.](https://pubmed.ncbi.nlm.nih.gov/41343037/) en Europe PMC.
+El primero apoya la especificidad y las series múltiples para fuerza y la
+relación entre volumen e hipertrofia; el segundo matiza el efecto de frecuencia
+y muestra rendimientos decrecientes. Ni el umbral poblacional de ACSM ni el
+coeficiente de 0,5 de Pelland se convierten en dosis o créditos individuales.
+Los ensayos de cargas y descansos y la escala RIR-RPE delimitan la interpretación
+de las bandas; no validan los límites exactos para cada nivel, fase o perfil.
+
+**Verificación local:** 674/674 pruebas ordinarias, incluidas las seis de F.2
+(matriz de 576 configuraciones, bandas, vetos, contabilidad y techos); typecheck
+del backend correcto. No se ejecutaron pruebas con PostgreSQL ni E2E.
+
+**Continuidad:** F.3 queda sin iniciar: seleccionar inventarios finitos, justificar
+las dosis elegidas con evidencia contextual y diagnosticar las brechas sin
+fabricar carga. F.4 queda para integración con la asignación y evaluación
+de la calidad del tiempo útil. Sin cambios en README, OpenAPI, previsualización,
+V1, datos, dependencias ni despliegue. Las pruebas ordinarias no acreditan
+tolerancia individual ni eficacia operativa.

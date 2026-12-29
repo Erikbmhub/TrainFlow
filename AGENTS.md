@@ -657,4 +657,15 @@ separacion de datos y dominio, y pruebas de regresion.
 - Mantener presupuesto semanal independiente de 3–6 jornadas y del
   techo de 60/90 min. Redistribuir por objetivo y perfil sin relleno,
   sin rotación arbitraria y sin convertir créditos en series físicas.
-- F.1 solo diseña. Ver [bloques y criterios en el SDD](docs/SDD.md#f1--diseño-de-prescripción-y-calidad-deportiva-v2).
+- F.1 aprobado; ver [bloques y criterios en el SDD](docs/SDD.md#f1--diseño-de-prescripción-y-calidad-deportiva-v2).
+
+### F.2 — Presupuesto deportivo V2
+
+- Implementación local sintética: conservar mínimos por patrón y grupo,
+  preferencias regionales y techos separados por papel. No aplicar el
+  extremo alto a todas las regiones ni usar el tiempo libre para añadir trabajo.
+- Distinguir resultados de estudios, interpretación deportiva y supuestos
+  versionados de Evorix. Los créditos secundarios no equivalen a series
+  directas ni vuelven a cargar el presupuesto físico.
+- Sin conexión a API, datos o V1. F.3 (selección de inventarios de dosis
+  acreditadas) no iniciado. Ver [el contrato en el SDD](docs/SDD.md#f2--presupuesto-deportivo-y-evidencia-v2).
