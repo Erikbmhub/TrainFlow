@@ -696,5 +696,13 @@ separacion de datos y dominio, y pruebas de regresion.
 - Compartir el límite global entre selección y asignación. No inferir
   inviabilidad global de un inventario, un corte o un contexto incompleto.
   Conservar A1–An, pausas, totales y recuperación; 60/90 min son techos.
-- F.4.2 (comparación deportiva) queda pendiente de aprobación. Sin tocar
+- F.4.1 aprobado en `caa37f2` (689/689). Sin tocar
   previsualización, API, persistencia ni V1. Ver [el SDD](docs/SDD.md#f41--integración-de-prescripción-y-asignación-v2).
+
+### F.4.2 — Comparación deportiva sintética
+
+- Comparar testigos con las mismas tuplas, evidencia y ventanas; distinguir
+  el orden observado del orden acreditado. Un desempate estable no demuestra
+  superioridad deportiva. Repetir puede conservar anclas comparables.
+- Medir revalidaciones antes de optimizar; conservar vetos y vigencia. No
+  promover la evaluación a modo operativo. Ver [el SDD](docs/SDD.md#f42--evaluación-de-calidad-deportiva-v2).

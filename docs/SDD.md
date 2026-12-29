@@ -3123,10 +3123,54 @@ matriz de ocho agendas y las regresiones ordinarias de D.3); typecheck y
 `git diff --check` correctos. No se ejecutaron PostgreSQL real, E2E de navegador
 ni pruebas de rendimiento.
 
-**F.4.2, pendiente de aprobación:** comparar testigos válidos de tren inferior
+**F.4.1 aprobado en `caa37f2` (689/689). F.4.2:** comparar testigos válidos de tren inferior
 con énfasis complementarios y un caso de repetición justificada. Comparar
 déficits de estímulo, recuperación y logística con la misma dosis y evidencias,
 sin puntuar la ocupación. Medir costes de repetir el cribado por inventario
 antes de plantear caché o búsqueda intercalada. Sin cambios en API,
 previsualización, frontend, persistencia, catálogo, dependencias, V1,
 híbrido/carrera ni despliegue.
+
+## F.4.2 — Evaluación de calidad deportiva V2
+
+El [ensayo](../backend/tests/fixtures/sport-weekly-quality.fixture.js) usa el
+asignador, la puntuación y el presupuesto F.2 vigentes. Mantiene mismo inventario,
+ventanas, equipos, hechos y pausas, y cambia solo el orden intrajornada;
+A1–A4 se mantienen en días 1, 2, 4 y 6. El estímulo posterior de fuerza
+comparte su tupla con volumen sin volver a cargar series.
+
+| Variante | Primer bloque de A2 / A4 | Lectura |
+|---|---|---|
+| Alternada A | Rodilla / posterior | Mantiene los dos pares complementarios en sus jornadas. |
+| Alternada B | Posterior / rodilla | Mismos créditos y recuperación; invierte la prioridad de orden. |
+| Repetición | Rodilla / rodilla | Mismas configuraciones, dosis, pausas y anclas de continuidad confirmadas en el ensayo; sin déficit adicional. |
+
+Las tres empatan en los criterios puntuados: 8 ocurrencias requeridas con
+adecuación no preferente, 0 interferencias, 4 necesidades preferentes sin
+cubrir, 0 déficits de los pares definidos, 0 déficits de continuidad y
+2800 s de preparación/transiciones. Cumplen todos los mínimos, incluidos
+los diez grupos en dos días distintos, con 16 series de resistencia y
+4 unidades técnicas. Las dos separaciones acreditadas son de 342 000 s
+entre ventanas reservadas. Tiempos: 23:20 / 26:30 / 23:20 / 26:30, bajo
+el techo de 60 min sin relleno. El orden se describe, no se puntúa: falta
+aprobar cuándo priorizar un bloque y cómo medir su efecto (técnica,
+rendimiento y tolerancia). Las claves estables no son mérito deportivo.
+
+El [informe reproducible](../backend/tests/fixtures/report-weekly-quality.js)
+cuenta entradas reales a la preparación con el inspector de Node, excluida
+la construcción del fixture. Sin alternativa: 1 asignación y 2 preparaciones;
+con rechazo inicial y alternativa: 2 asignaciones y 3 preparaciones. En una
+medición local con Node 24.21.0, 31 muestras tras 10 calentamientos:
+mediana 2,86 ms y p90 3,68 ms por preparación aislada en el escenario con
+alternativa. No mide la latencia total ni escala del catálogo. La selección y
+el asignador repiten el cribado sobre la misma instantánea; no se añadió caché
+ni se eliminó la revalidación.
+
+**Verificación local:** 690/690 pruebas ordinarias, incluido el ensayo de tres
+variantes; typecheck y `git diff --check` correctos. Sin PostgreSQL real ni E2E.
+
+**F.5, por aprobar:** revisar dosis/atribuciones, carga comparable y tolerancia
+fuera del ensayo, decidir criterios de orden y contrastar el coste en escenarios
+representativos antes de optimizar. Si se propone reutilizar preparación,
+demostrar que caducidad, cambios de evidencia y vetos invalidan correctamente
+la reutilización. No ampliar previsualización ni activar planes por este ensayo.
