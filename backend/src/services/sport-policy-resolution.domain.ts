@@ -15,6 +15,7 @@ type Request = Readonly<{
   minutes: 60 | 90;
   profile: Readonly<{ kind: ProductProfile; emphasis?: readonly string[] }>;
   requestedContextualNeeds?: readonly string[];
+  weeklyVolumePolicy?: "g1.2";
 }>;
 
 const boundary = { operationallyAuthorized: false, persistableAsPlan: false } as const;
@@ -71,6 +72,9 @@ export function resolveSportPolicy(request: Request, matrix: unknown) {
     }));
 
   const maxSeconds = minutes * 60;
+  const weeklyVolumePolicy = request.weeklyVolumePolicy === "g1.2"
+    && objective === "cuerpo_griego" && level === "intermediate" && phase === "habitual" ? "g1.2" as const : undefined;
+  if (request.weeklyVolumePolicy && !weeklyVolumePolicy) return reject("UNSUPPORTED_WEEKLY_VOLUME_POLICY");
   const frequencyRegions = { ...Object.fromEntries(regionalAuditIds.map((region) => [region, "applicable" as const])),
     "hip-abductors": "pending" as const };
   const coverage = regionalAuditIds.map((region) => ({
@@ -90,19 +94,21 @@ export function resolveSportPolicy(request: Request, matrix: unknown) {
     [id, { role, stimulusId, intensity: intensity[role] }]));
   const prescription: Extract<PrescriptionPolicy, { schemaVersion: 2 }> = {
     schemaVersion: 2,
-    key: { id: `synthetic:${objective}:${level}:${phase}`, version: policyVersion },
+    key: { id: `synthetic:${objective}:${level}:${phase}`, version: weeklyVolumePolicy ? `${policyVersion}+g1.2` : policyVersion },
     objective,
     levels: { resistance: level },
     profile: emphasis.profile,
     needs,
     frequency: { regions: frequencyRegions, recovery: { status: "unassessed", constraintRefs: [] } },
     completion: { version: policyVersion, scope: "SYNTHETIC_ONLY", criteria },
-    provenance: { sourceRef: "C3.7.2+C3.8.3+C3.12.2", approval: { status: "draft" } },
+    provenance: { sourceRef: weeklyVolumePolicy ? "C3.7.2+C3.8.3+C3.12.2+G.1.2" : "C3.7.2+C3.8.3+C3.12.2",
+      approval: { status: "draft" } },
   };
   return {
     ...boundary,
     status: "POLICY_RESOLVED" as const,
     phase,
+    weeklyVolumePolicy,
     documentaryNeeds,
     slots,
     prescription,

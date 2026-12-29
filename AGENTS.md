@@ -754,3 +754,16 @@ separacion de datos y dominio, y pruebas de regresion.
 - No confundir la preparación genérica del ensayo con un calentamiento
   validado. Revisar alternativas accesorias como sustituciones con trazabilidad
   y comprobar cada superserie exacta. Ver [el SDD](docs/SDD.md#g11--calidad-deportiva-y-tiempo-útil).
+
+### G.1.2 — Resolución experimental del déficit deportivo
+
+- F.2 admite una envolvente optativa y versionada para Cuerpo griego,
+  intermedio habitual. La referencia de 40 series no es un mínimo ni un
+  techo fisiológico. La duración filtra la distribución, no decide la dosis.
+- Conservar dos exposiciones y créditos directos separados por cabeza del
+  deltoides. Las superseries exigen las dos tuplas exactas y en orden;
+  mantener pausas, trazas y contabilización física. Las aproximaciones
+  específicas preceden al esfuerzo de fuerza y no computan como volumen.
+- Ensayo validado localmente, sin integrar ni activar. Mantener el
+  selector, asignador y validador únicos, D.3 y V1. Consultar resultados y
+  límites en [el SDD](docs/SDD.md#g12--resolución-experimental-del-déficit-deportivo).

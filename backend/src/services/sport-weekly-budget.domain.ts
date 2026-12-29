@@ -30,12 +30,18 @@ function rationale(evidenceIds: readonly SportBudgetEvidenceId[], interpretation
   };
 }
 
+// Preferred dose, not minimum or prescription. Unlisted regions retain their F.2 preference.
+const experimentalDirectTargets = new Map([
+  ["chest", 7], ["lats", 7], ["upper-back", 7], ["quadriceps", 6], ["glutes", 6],
+]);
+
 /**
  * Resolves constraints/preferences only. It never interprets the calendar,
  * certifies an offer, or creates work to reach a target.
  */
 export function resolveWeeklySportBudget(policy: ResolvedSportPolicy) {
   const { phase, documentaryNeeds: { objective, level }, personalization } = policy;
+  const expanded = policy.weeklyVolumePolicy === "g1.2";
   const emphasis = [...personalization.emphasis];
   const weeklyDirect = quantitativeHypotheses.weeklyDirectSets[objective];
   const baseDirect = weeklyDirect[phase === "entry" ? "entry" : level];
@@ -52,15 +58,20 @@ export function resolveWeeklySportBudget(policy: ResolvedSportPolicy) {
       (total: number, sets) => total + Math.min(sets, straight.band.sets[1]), 0,
     );
   };
-  const strength = ceilingFor("strength");
-  const volume = ceilingFor("volume");
+  const referenceStrength = ceilingFor("strength");
+  const referenceVolume = ceilingFor("volume");
+  // Up to 4 extra force sets on compound anchors, 8 shoulder sets and 10 extra compound volume sets.
+  const strength = referenceStrength + (expanded ? 4 : 0);
+  const volume = referenceVolume + (expanded ? 18 : 0);
   const activeSlots = policy.slots.filter(({ active }) => active);
   const technical = activeSlots.filter(({ role }) => role === "functional").reduce(
     (total, { methods }) => total + 2 * Math.max(...methods.map(({ band }) => band.sets[1])), 0,
   );
   const directCredits = policy.regionalTargets.filter(({ channel }) => channel === "muscular").map(({ region }) => {
     const emphasisIndex = emphasis.indexOf(region);
-    const range = emphasisIndex >= 0 ? emphasizedDirect : baseDirect;
+    const [base, max] = emphasisIndex >= 0 ? emphasizedDirect : baseDirect;
+    const target = expanded ? experimentalDirectTargets.get(region) ?? base : base;
+    const range = [Math.min(max, Math.max(base, target)), max];
     return {
       region,
       priority: emphasisIndex >= 0 ? emphasisIndex + 1 : null,
@@ -86,7 +97,7 @@ export function resolveWeeklySportBudget(policy: ResolvedSportPolicy) {
     })),
   }));
   return {
-    ...boundary, version, status: "BUDGET_RESOLVED" as const,
+    ...boundary, version: expanded ? "f2-synthetic-budget-g1.2" : version, status: "BUDGET_RESOLVED" as const,
     objective, level, phase, emphasis, profile: personalization.productProfile,
     sourcePolicy: { ...policy.prescription.key }, quantitativeVersion: policy.quantitativeVersion,
     minima: {
@@ -95,6 +106,11 @@ export function resolveWeeklySportBudget(policy: ResolvedSportPolicy) {
       groupFrequency: weeklyGroupFrequencyCriteria(),
     },
     ceilings: { resistanceSets: strength + volume, primaryRoleSets: { strength, volume }, technicalUnits: technical },
+    ...(expanded && { exploration: {
+      reference: "G.1.2", resistanceSets: [referenceStrength + referenceVolume, strength + volume],
+      strength: [referenceStrength, strength], volume: [referenceVolume, volume], lowerBounds: "REFERENCE_ONLY" as const,
+      priorityGaps: ["anterior-deltoid", "lateral-deltoid", "posterior-deltoid"] as const,
+    } }),
     directCredits, patterns,
     accounting: { resistance: "ONCE_PER_SET_PRIMARY_ROLE", technical: "SEPARATE_UNITS",
       direct: "PER_REGION", secondary: "SEPARATE_NO_EQUIVALENCE" } as const,
@@ -119,11 +135,13 @@ export function resolveWeeklySportBudget(policy: ResolvedSportPolicy) {
       "COMPARABLE_LOAD_IF_RELATIVE_INTENSITY_IS_USED", "CALIBRATED_TARGET_EFFORT_IF_USED",
       "TECHNIQUE_TOLERANCE_AND_RECOVERY_BEFORE_INTENSIFICATION",
     ] as const,
-    rationale: rationale(
+    rationale: { ...rationale(
       baseEvidence,
       "Separar dosis, frecuencia y créditos. Proteger tareas específicas de fuerza, volumen útil o mezcla con función según el objetivo; redistribuir el énfasis sin aumentar el total.",
-      "C3.8.3: techos físicos de F/H/GM, sin su tronco resistido; cada cantidad de referencia se limita al máximo de su banda recta por nivel y fase. Trabajo técnico: margen de dos tareas por patrón funcional activo, con la banda de su fase. Preferencias y techos directos regionales derivados de las bandas semanales C3.8.3, nunca metas simultáneas ni mínimos fisiológicos.",
-    ),
+      expanded
+        ? "G.1.2: explorar 40–62 series, con 8 adicionales para dos exposiciones directas en cada región deltoidea ausente y margen de hasta 4 de fuerza y 10 de volumen para no desplazar estímulos compuestos. Preferir 7 en pecho, dorsales y espalda alta (3+4), y 6 en cuádriceps y glúteos (2+4). Son hipótesis de producto, no mínimos, dosis óptimas ni techos de seguridad."
+        : "C3.8.3: techos físicos de F/H/GM, sin su tronco resistido; cada cantidad de referencia se limita al máximo de su banda recta por nivel y fase. Trabajo técnico: margen de dos tareas por patrón funcional activo, con la banda de su fase. Preferencias y techos directos regionales derivados de las bandas semanales C3.8.3, nunca metas simultáneas ni mínimos fisiológicos.",
+    ), ...(expanded && { version: "f2-synthetic-budget-g1.2" }) },
   };
 }
 

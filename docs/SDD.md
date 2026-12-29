@@ -476,6 +476,8 @@ La lista registra trabajo pendiente de especificación y autorización. No fija 
 
 **Estado vigente.** TF-075 integrada y desplegada. Cierre técnico local aceptado (685/685) y [H4 aceptado en el perímetro actual de Render](#tf-075--aceptación-h4-y-preparación-del-cierre). Sin cierre definitivo: retirada de compatibilidad histórica y demás pendientes de seguridad. TF-076 no iniciada.
 
+**Continuidad V2 local.** [G.1.2](#g12--resolución-experimental-del-déficit-deportivo) implementado y validado en `feature/catalogo-deportivo-v2` sobre `82e40a7`, pendiente de revisión e integración. Sin autorización operativa ni cambios en D.3 o V1.
+
 **Continuidad funcional · 19/12/2026.** Preservar las funcionalidades existentes y su comportamiento validado. Toda evolución debe ser compatible y progresiva, con pruebas de regresión. No modificar funcionalidades que funcionan correctamente sin una necesidad técnica justificada. Priorizar el alcance de la primera versión alfa de Evorix.
 
 **Estado histórico · 17/12/2026.** TF-070 está cerrada e integrada mediante PR #39, commit de merge `6de60e7`. La rama activa es `feature/TF-071-contratos-typescript`. El Bloque 1 de TF-071 consolidó DTOs locales de backend y frontend, validaciones runtime justificadas y pruebas de contrato. El Bloque 2 tipó progresivamente `plan.service`, `workout.service` y consolidó `workout-session.service`. El Bloque 3 tipó los controladores backend y completó la migración UUID de las fixtures E2E deportivas.
@@ -3523,3 +3525,77 @@ o superseries. Sin cambios en F.2, API, interfaz, V1 o activaciones.
 **Verificación:** 10/10 pruebas focalizadas del escenario G.1 y presupuesto
 F.2 (una nueva comparación 60/90), typecheck y `git diff --check` correctos.
 No se repitieron la suite ordinaria completa, E.4 ni PostgreSQL real.
+
+## G.1.2 — Resolución experimental del déficit deportivo
+
+El [escenario versionado](../backend/src/data/sport-weekly-experiment-g1.ts)
+genera Cuerpo griego/intermedio habitual/neutro con las mismas oportunidades,
+reglas de recuperación y presupuesto para 4×60 y 4×90. Solo cambia el techo
+de tiempo. Se conservan G.1 como control y F.2 original para políticas no
+optadas. El [presupuesto F.2 experimental](../backend/src/services/sport-weekly-budget.domain.ts)
+usa 40–62 series físicas como rango de exploración, con 12–16 de fuerza y
+28–46 de volumen; extremos inferiores de referencia, no obligatorios.
+El margen de 22 permite 8 series para lateral y posterior (2×2 por cabeza),
+hasta 4 extra de fuerza y hasta 10 extra en volumen compuesto. Se prefieren
+7 directas en pecho, dorsales y espalda alta (3+4), y 6 en cuádriceps y
+glúteos (2+4), dentro del 4–8 regional de C3.8.3. Se cierra primero la brecha
+de hombros, sin trasladar créditos de otro ejercicio ni aumentar por horario:
+a igualdad de calidad se prefieren menos series. El margen no se generaliza
+a otros objetivos, niveles ni fases; resolverlos sigue usando su F.2.
+
+**Evidencia e hipótesis.** Las referencias ya revisadas en G.1.1 (ACSM y
+Pelland) respaldan especificidad y rendimientos decrecientes, no los números
+exactos. Las proyecciones EMG orientan la selección de elevación lateral con
+mancuernas y pájaros en máquina, sin acreditar hipertrofia individual. La
+compatibilidad se declara para las dos tuplas exactas y ordenadas de cada
+par, con estaciones contiguas ficticias: lateral + curl de bíceps, y
+pájaros + extensión de tríceps. No se empareja fuerza. Las cuatro
+superseries son de dos rondas, 20 s entre componentes, 120 s entre rondas
+y 45 s tras el bloque. Se conserva la pausa íntegra de 180/150/120/75 s
+en trabajo recto. El criterio de recuperación de 48 h es del fixture:
+mínimo observado 71 h / 70 h 30 min sobre ventanas reservadas. No se
+infiere recuperación individual ni desempeño a partir de esas reglas.
+
+Se estiman 30 s por serie de fuerza y 40 s por serie de volumen de 10
+repeticiones; no son cadencias prescritas. La preparación general es de
+4 min por jornada más 4:10 antes de cada ancla de fuerza: dos aproximaciones
+submáximas en la misma configuración (6 y 3 repeticiones), con pausas y
+transición contabilizadas. Se reutiliza Ribeiro como razón para estudiar la
+preparación específica, no para trasladar porcentajes. No se sugieren kg
+de aproximación, no se cargan al presupuesto físico y hay 5 min de reserva
+por jornada. Los kg y RPE objetivo 7 de las ofertas son sintéticos.
+
+| Jornada | 4×60 | 4×90 |
+|---|---|---|
+| A1 · día 1 | **59:30** · Banca 3×6, jalón 3×6, press sentado 2×10, remo 4×10, dos pares de hombro/brazo | **64:20** · Banca 3×6, jalón 3×6, press sentado 2×6, remo 4×10, dos pares |
+| A2 · día 2 | **38:00** · Hip thrust 2×8, prensa 4×10, curl femoral y gemelos 2×10 cada uno, Pallof 2×30 s | **38:00** · Igual |
+| A3 · día 4 | **57:50** · Press sentado 2×6, remo 2×6, banca y jalón 4×10 cada uno, dos pares | **56:30** · Remo 3×6, banca y jalón 4×10 cada uno, press sentado 2×10, dos pares |
+| A4 · día 6 | **38:30** · Prensa 2×6, hip thrust 4×10, curl femoral y gemelos 2×10 cada uno, Pallof 2×30 s | **38:30** · Igual |
+
+Cada ejercicio de los pares tiene 2×10 por jornada de torso. Ambas semanas
+cubren 10/10 grupos D.4, cada uno en dos días, y 4 series directas en dos días
+para cada cabeza del deltoides (G.1: 4/0/0). Se satisfacen los seis pares de
+complementariedad del escenario; las jornadas inferiores invierten el
+énfasis de fuerza entre cadena posterior y rodilla. La semana corta suma
+**193:50** (80,8 % del techo; 60 series, 14 de fuerza) y la larga **197:20**
+(54,8 %; 61 series, 15 de fuerza). Ambas suman 46 series de volumen y cuatro
+unidades técnicas. Confirman +50:20 / +53:50 estimados frente a G.1 (143:30;
+59,8 % / 39,9 %). En 60, espalda alta queda en 6 directas de las 7 preferidas;
+la serie marginal de remo en 90 cierra esa brecha. El inventario largo suma
+**120:50** solo en estaciones de torso, limitadas a dos ventanas: no cabe
+en 4×60 con ese equipo y esas pausas aunque se reordene. No se infiere que
+toda cartera posible tenga ese límite ni se rellena la holgura inferior.
+
+**Arquitectura y validación.** El selector y el orquestador existentes
+eligen inventarios y los pasan al mismo asignador. La
+[composición de bloques](../backend/src/services/sport-weekly-delivery.domain.ts)
+solo agrupa y prepara ofertas seleccionadas; el validador existente
+recuenta tiempo, dosis y días. La recuperación verifica cada componente.
+Se observan 8 402/12 000 y 7 201/12 000 unidades de búsqueda global
+respectivamente; hay cortes de selección y asignación, sin prueba de
+optimalidad. Suite ordinaria backend **699/699** (incluye G.1, D.3, V1 y
+3 casos G.1.2), typecheck y `git diff --check` correctos. Sin E.4, PostgreSQL
+real ni validación deportiva individual. No cambian README, OpenAPI,
+diagramas, contratos HTTP, frontend, persistencia o catálogo operativo.
+No se localizó tarjeta específica G.1.2 en Trello; no se modificó el tablero.
+Sin commit, push ni activaciones.

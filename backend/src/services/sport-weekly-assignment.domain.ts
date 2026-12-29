@@ -7,6 +7,7 @@ import type { ResolvedSportPolicy } from "./sport-policy-resolution.domain.ts";
 import type { InventoryOccurrence, MuscleContribution, NeedReference, PrescriptionDraft, PrescriptionPolicy, TracedPrescriptionExercise } from "./sport-prescription.types.ts";
 import { validatePrescriptionPolicy, validateSportPrescription } from "./sport-prescription-validation.domain.ts";
 import { weeklyGroupFrequencyCriteria, weeklyGroupFrequencyVersion } from "./sport-weekly-coverage.ts";
+import { validWeeklyDelivery, weeklyDeliveryBlocks, type SyntheticWeeklyDelivery } from "./sport-weekly-delivery.domain.ts";
 import { checkSyntheticRecovery, unknownPreferredRecovery, validSyntheticRecovery, type ReservedWindow, type SyntheticRecovery } from "./sport-weekly-recovery.domain.ts";
 import { byKey, compareSyntheticAssignmentScores, scoreSyntheticWeek, validWeeklyOptimization, type SyntheticWeeklyOptimization } from "./sport-weekly-score.domain.ts";
 
@@ -37,6 +38,7 @@ export type SyntheticWeeklyAssignmentInput = Readonly<{
   journeys?: readonly TrainingJourney[];
   recovery: SyntheticRecovery | null;
   optimization?: SyntheticWeeklyOptimization;
+  delivery?: SyntheticWeeklyDelivery;
   maxAttempts: number;
 }>;
 
@@ -137,6 +139,7 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
     || inventory.scope !== "SYNTHETIC_ONLY" || inventory.snapshotRef !== context.validity.snapshot.snapshotRef
     || !inventory.version.trim() || !inventory.sourceRef.trim()
     || occurrenceIds.size !== inventory.occurrences.length || validatePrescriptionPolicy(basePolicy).length
+    || (input.delivery && (journeys || !validWeeklyDelivery(input.delivery, inventory.snapshotRef, occurrenceIds)))
     || sessionCriterion?.kind !== "sessions" || ![3, 4, 5, 6].includes(sessionCriterion.count)
     || timeCriterion?.kind !== "session_time" || ![3600, 5400].includes(timeCriterion.maxSeconds)
     || (recovery !== null && !validSyntheticRecovery(recovery, occurrenceIds))) {
@@ -206,7 +209,8 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
   const sortedInventory = [...inventory.occurrences].sort((a, b) => byKey(a.id, b.id));
   const vetoed = sortedInventory.find(({ candidate }) => excluded.has(candidate.identity.id));
   if (vetoed) return reject("PROVEN_INFEASIBLE", { code: "FIXED_OCCURRENCE_EXCLUDED", ref: vetoed.id });
-  const items: { id: string; block: ReturnType<typeof straightCompositionBlock>; allowed: Window[]; canonicalOffer: string }[] = [];
+  const items: { id: string; block: ReturnType<typeof straightCompositionBlock>; allowed: Window[];
+    canonicalOffer: string; role: string }[] = [];
   const adequacyDeficits: Parameters<typeof scoreSyntheticWeek>[0]["adequacyDeficits"][number][] = [];
   const confirmedContinuity = new Map<string, string>();
   const priorityNeeds = new Set(basePolicy.completion.criteria.flatMap((criterion) =>
@@ -253,7 +257,8 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
         .map(({ needId, stimulusId, priorityEvidenceRef, eligibilityEvidenceRefs }) =>
           ({ needId, stimulusId, priorityEvidenceRef, eligibilityEvidenceRefs }))),
     });
-    items.push({ id: item.id, block, allowed, canonicalOffer: JSON.stringify([candidateKey, item.combinationRef, experimentalDoseKey(offer)]) });
+    items.push({ id: item.id, block, allowed, role: policy.needs[item.needId].role,
+      canonicalOffer: JSON.stringify([candidateKey, item.combinationRef, experimentalDoseKey(offer)]) });
   }
   const reachableDays = new Set(items.flatMap(({ allowed }) => allowed.map(({ day }) => day)));
   if (reachableDays.size < requiredSessions) {
@@ -266,6 +271,14 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
     ? positionByOccurrence.get(a.id)! - positionByOccurrence.get(b.id)!
     : a.allowed.length - b.allowed.length || byKey(a.id, b.id));
   const canonicalOffers = new Map(items.map(({ id, canonicalOffer }) => [id, canonicalOffer]));
+  const delivery = weeklyDeliveryBlocks(items, input.delivery);
+  if (delivery.issue) return reject("INVALID_INPUT", { code: delivery.issue });
+  const units = delivery.blocks;
+  const unavailablePair = units.find(({ allowed }) => !allowed.length);
+  if (unavailablePair) return reject("PROVEN_INFEASIBLE", {
+    code: "NO_COMMON_SUPERSET_WINDOW", ref: unavailablePair.ids[0],
+  });
+  const orderByBlock = new Map(units.map(({ block, order }) => [block, order]));
   const ignoredRecovery = new Set(optimization && recovery
     ? unknownPreferredRecovery(recovery, new Map(items.map(({ id, allowed }) => [id, allowed]))) : []);
   const continuity = [...optimization?.continuity ?? []].sort((a, b) =>
@@ -289,7 +302,9 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
   let limitReached = false;
   let unknownWitness = false;
   let invalidWitness = false;
-  const orderedSessions = () => [...occupied.values()].map(({ session }) => session).sort((a, b) => a.day - b.day);
+  const orderedSessions = () => [...occupied.values()].map(({ session }) => input.delivery
+    ? { ...session, blocks: [...session.blocks].sort((a, b) => orderByBlock.get(a)! - orderByBlock.get(b)!) }
+    : session).sort((a, b) => a.day - b.day);
   function validateWitness() {
     searchMetrics.terminalValidations++;
     const sessions = orderedSessions();
@@ -320,10 +335,11 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
     }
     const allocation = [...placements.entries()].sort(([a], [b]) => byKey(a, b))
       .map(([occurrenceId, window]) => ({ occurrenceId, windowId: window.id, day: window.day }));
-    const journeySchedule = sessions.map(({ day }, index) => {
+    const journeySchedule = sessions.map(({ day, blocks }, index) => {
       const journey: TrainingJourney = {
         id: `A${index + 1}`,
-        occurrenceIds: [...placements].filter(([, window]) => window.day === day).map(([id]) => id),
+        occurrenceIds: blocks.flatMap((block) => (block.method === "straight" ? [block.exercise] : block.components)
+          .map(({ occurrence }) => occurrence.id)),
       };
       return { journey, day, windowId: occupied.get(day)!.window.id };
     });
@@ -334,7 +350,7 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
     };
     searchMetrics.feasibleWitnesses++;
     if (!optimization) return { ...witness, score: undefined };
-    // Placement insertion order is the materialized block order.
+    // Order of the materialized blocks and their exact components.
     const key = JSON.stringify(journeySchedule.map(({ journey, windowId }) =>
       [windowId, journey.occurrenceIds.map((id) => [id, canonicalOffers.get(id)])]));
     const emphasis = emphasisCriteria.map(({ region, ids }) =>
@@ -349,13 +365,14 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
   }
   let best: ReturnType<typeof validateWitness>;
   const search = searchComposition({
-    length: items.length,
+    length: units.length,
     *optionsAt(depth) {
-      const { id, block, allowed } = items[depth];
+      const { ids, block, allowed, preparationSeconds } = units[depth];
+      const [id] = ids;
       // On reallocation items are traversed in the fixed journey/block order.
-      const priorItem = items[depth - 1];
-      const priorWindow = journeys && priorItem ? placements.get(priorItem.id) : undefined;
-      const continuesJourney = priorItem && journeyByOccurrence.get(priorItem.id) === journeyByOccurrence.get(id);
+      const priorId = units[depth - 1]?.ids[0];
+      const priorWindow = journeys && priorId ? placements.get(priorId) : undefined;
+      const continuesJourney = priorId && journeyByOccurrence.get(priorId) === journeyByOccurrence.get(id);
       const candidates = [...allowed].sort((a, b) => Number(occupied.has(a.day)) - Number(occupied.has(b.day))
         || a.day - b.day || byKey(a.id, b.id));
       for (const window of candidates) {
@@ -369,7 +386,7 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
           continue;
         }
         const count = occupied.size + Number(!previous);
-        if (count > requiredSessions || count + items.length - depth - 1 < requiredSessions) {
+        if (count > requiredSessions || count + units.length - depth - 1 < requiredSessions) {
           searchMetrics.sessionCount++;
           continue;
         }
@@ -381,7 +398,8 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
           continue;
         }
         const session: CompositionSession = { day: window.day, maxSeconds: window.maxSeconds,
-          preparationSeconds: window.preparationSeconds, reserveSeconds: window.reserveSeconds,
+          preparationSeconds: (previous?.session.preparationSeconds ?? window.preparationSeconds) + preparationSeconds,
+          reserveSeconds: window.reserveSeconds,
           blocks: [...previous?.session.blocks ?? [], block] };
         searchMetrics.partialValidations++;
         const partial = validateSportPrescription(policy, draftFor(policy, [session]));
@@ -393,11 +411,12 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
           }
           continue;
         }
-        const rules = requiredRecoveryByOccurrence.get(id);
-        if (recovery && rules?.length) {
+        const rules = [...new Set(ids.flatMap((id) => requiredRecoveryByOccurrence.get(id) ?? []))];
+        if (recovery && rules.length) {
           // Both interval anchors, once known, stay fixed in every descendant.
           // Missing anchors and preferences never justify pruning.
-          const proposed = new Map(placements).set(id, window);
+          const proposed = new Map(placements);
+          for (const id of ids) proposed.set(id, window);
           const vetoes = checkSyntheticRecovery({ ...recovery, rules }, proposed)
             .filter(({ status }) => status === "VETO");
           if (vetoes.length) {
@@ -406,14 +425,14 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
             continue;
           }
         }
-        yield { id, window, session, previous };
+        yield { ids, window, session, previous };
       }
     },
-    apply({ id, window, session, previous }) {
+    apply({ ids, window, session, previous }) {
       occupied.set(window.day, { window, session });
-      placements.set(id, window);
+      for (const id of ids) placements.set(id, window);
       return () => {
-        placements.delete(id);
+        for (const id of ids) placements.delete(id);
         if (previous) occupied.set(window.day, previous);
         else occupied.delete(window.day);
       };
@@ -453,7 +472,10 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
     rejectedAlternatives, diagnostics: [] as readonly Finding[],
     trace: { inventoryVersion: inventory.version, inventorySourceRef: inventory.sourceRef, snapshotRef: inventory.snapshotRef,
       policy: { ...policy.key }, completionVersion: policy.completion.version, recoveryVersion: recovery?.version,
-      recoverySourceRef: recovery?.sourceRef, validUntil: prepared.planning.validity.validUntil, offers: offerTrace },
+      recoverySourceRef: recovery?.sourceRef, validUntil: prepared.planning.validity.validUntil, offers: offerTrace,
+      ...(input.delivery && { preparations: delivery.preparations.map((preparation) => ({
+        ...preparation, day: witness.allocation.find(({ occurrenceId }) => occurrenceId === preparation.id)!.day,
+      })) }) },
     ...validatedAssignment,
   };
 }

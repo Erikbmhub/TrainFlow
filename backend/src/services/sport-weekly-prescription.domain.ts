@@ -3,10 +3,11 @@ import { whole } from "./sport-experimental-dose.domain.ts";
 import { composeSyntheticWeeklyAssignment, validWeeklyAvailability, type SyntheticWeeklyAssignmentInput } from "./sport-weekly-assignment.domain.ts";
 import { evaluateValidatedWeeklySportBudget } from "./sport-weekly-budget.domain.ts";
 import { selectWeeklyPrescriptionInventory, type InventorySpace } from "./sport-weekly-inventory.domain.ts";
+import { validWeeklyDelivery } from "./sport-weekly-delivery.domain.ts";
 import { validSyntheticRecovery } from "./sport-weekly-recovery.domain.ts";
 import { weeklyScoreVersion, type SyntheticWeeklyOptimization } from "./sport-weekly-score.domain.ts";
 
-type Input = Pick<SyntheticWeeklyAssignmentInput, "policy" | "registry" | "context" | "availability" | "recovery"> & Readonly<{
+type Input = Pick<SyntheticWeeklyAssignmentInput, "policy" | "registry" | "context" | "availability" | "recovery" | "delivery"> & Readonly<{
   space: InventorySpace;
   limits: Readonly<{ totalAttempts: number; assignmentAttemptsPerInventory: number }>;
   allowedWindows?: readonly Readonly<{ occurrenceId: string; windowIds: readonly string[] }>[];
@@ -45,6 +46,7 @@ export function composeSyntheticWeeklyPrescription(input: Input) {
   });
   if (!whole(limits.totalAttempts, 0) || !whole(limits.assignmentAttemptsPerInventory, 0) || !whole(space.maxAttempts, 0)
     || !validWeeklyAvailability(availability) || (recovery !== null && !validSyntheticRecovery(recovery, opportunities))
+    || (input.delivery && !validWeeklyDelivery(input.delivery, space.snapshotRef, opportunities))
     || restrictions.size !== (input.allowedWindows?.length ?? 0)
     || input.complementarities?.some(({ first, second }) => !opportunities.has(first) || !opportunities.has(second))
     || [...restrictions].some(([id, ids]) => !opportunities.has(id)
@@ -94,6 +96,11 @@ export function composeSyntheticWeeklyPrescription(input: Input) {
       || scopedRecovery.rules.some(({ importance }) => importance === "preferred");
     const assignment = composeSyntheticWeeklyAssignment({
       policy, registry, context, availability, recovery: scopedRecovery,
+      delivery: input.delivery && {
+        ...input.delivery,
+        pairs: input.delivery.pairs.filter(({ components }) => components.every(({ id }) => occurrenceIds.has(id))),
+        preparations: input.delivery.preparations.filter(({ id }) => occurrenceIds.has(id)),
+      },
       inventory: { ...inventory, occurrences: inventory.occurrences.map((item) => ({
         ...item, allowedWindowIds: restrictions.get(item.id),
       })) },

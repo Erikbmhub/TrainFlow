@@ -146,6 +146,7 @@ export function selectWeeklyPrescriptionInventory(
   if (prepared.status === "NOT_PREPARED") return outcome("INSUFFICIENT_EVIDENCE");
 
   const budget = resolveWeeklySportBudget(policy);
+  const priorityGaps = budget.exploration?.priorityGaps;
   const offers = new Map(prepared.alternatives.map((item) => [item.id, item]));
   let evidenceGap = space.completeness === "PARTIAL" || prepared.pending.some(({ importance }) => importance === "required");
   const conflicts = new Map<string, Set<string>>();
@@ -168,7 +169,11 @@ export function selectWeeklyPrescriptionInventory(
     }
     if (retention === "PLACEMENT_CANDIDATES") {
       return [...new Map(choices.map((choice) => [choiceKey(choice), choice])).entries()]
-        .sort(([a], [b]) => byKey(a, b)).map(([, choice]) => choice);
+        // G.1.2 explores larger admitted options early under the cutoff; final ranking still
+        // prefers fewer sets when they satisfy the same needs and direct-credit targets.
+        .sort(([a, left], [b, right]) =>
+          (priorityGaps ? right.primary.offer.sets - left.primary.offer.sets : 0) || byKey(a, b))
+        .map(([, choice]) => choice);
     }
     return choices.sort((a, b) => byKey(choiceKey(a), choiceKey(b)));
   });
@@ -238,7 +243,9 @@ export function selectWeeklyPrescriptionInventory(
       const emphasis = budget.emphasis.map((region) =>
         volume.preferences.find((item) => item.region === region)?.shortfall ?? 0);
       const score = [
-        ...emphasis, preferred.filter(({ id }) => !metrics.needs.has(id)).length,
+        ...emphasis, ...(priorityGaps ? [volume.preferences.reduce((total, { region, shortfall }) =>
+          total + (priorityGaps.some((gap) => gap === region) ? shortfall : 0), 0)] : []),
+        preferred.filter(({ id }) => !metrics.needs.has(id)).length,
         volume.preferences.reduce((total, { shortfall }) => total + shortfall, 0),
         volume.resistanceSets, volume.technicalUnits,
         -chosen.filter(({ primary }) => primary.trace.continuityEvidenceRef).length,
@@ -250,7 +257,7 @@ export function selectWeeklyPrescriptionInventory(
         return;
       }
       // Retain distinct trade-offs between preference quality and physical/technical work.
-      const qualityLength = emphasis.length + 2;
+      const qualityLength = emphasis.length + 2 + Number(Boolean(priorityGaps));
       const dominates = (a: Witness, b: Witness) => {
         const quality = compareScore(a.score.slice(0, qualityLength), b.score.slice(0, qualityLength));
         const physical = a.score[qualityLength] - b.score[qualityLength];
