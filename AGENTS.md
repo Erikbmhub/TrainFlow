@@ -648,3 +648,13 @@ separacion de datos y dominio, y pruebas de regresion.
   no se simularon respuestas. Mantener el aislamiento TF-023 y
   verificar que la previsualización no escribe datos deportivos.
 - Ver el [procedimiento local en el SDD](docs/SDD.md#e4--ensayo-integral-local-con-postgresql-y-chrome).
+
+### F.1 — Prescripción deportiva previa a la agenda
+
+- Separar prescripción (trabajo y dosis), asignación (jornadas,
+  disponibilidad y recuperación) y optimización (preferencias entre
+  testigos válidos). Las bandas sintéticas no son reglas operativas.
+- Mantener presupuesto semanal independiente de 3–6 jornadas y del
+  techo de 60/90 min. Redistribuir por objetivo y perfil sin relleno,
+  sin rotación arbitraria y sin convertir créditos en series físicas.
+- F.1 solo diseña. Ver [bloques y criterios en el SDD](docs/SDD.md#f1--diseño-de-prescripción-y-calidad-deportiva-v2).

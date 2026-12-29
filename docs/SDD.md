@@ -2791,3 +2791,142 @@ previsualización intacta: el caso móvil la agota deliberadamente
 para comprobar el 429. Al finalizar, parar Vite y Express con Ctrl+C;
 en la terminal que conserva `$e4Db`, retirar solo el contenedor
 original (`docker rm -f $e4Db`).
+
+## F.1 — Diseño de prescripción y calidad deportiva V2
+
+**Base verificada:** E.1–E.4 en `4579864`. D.3 valida la integración,
+no la calidad operativa: todas las ocurrencias declaran dos series,
+el tren inferior repite la misma sesión y los tiempos estimados son
+42:30, 30:00, 40:30 y 30:00. El asignador actual coloca un inventario
+fijo de tuplas completas; no elige cuántas series necesita el usuario
+ni compone la dosis a partir de las bandas. No corregirlo añadiendo
+series a D.3 o penalizando automáticamente los minutos libres.
+
+### Contratos y responsabilidades
+
+| Etapa | Entrada y salida propuestas | Límite |
+|---|---|---|
+| Política | Objetivo, nivel, fase y perfil → necesidades, papeles y prioridades, criterios obligatorios/preferentes y referencias de dosis. | Frecuencia y duración son restricciones de agenda, no multiplicadores de dosis. |
+| Prescripción previa | Política resuelta, ofertas admisibles, aportes acreditados, historial comparable y recuperación/tolerancia conocida cuando la regla los requiera → presupuesto semanal y un conjunto finito de inventarios candidatos, sin jornada asignada. | Decide qué trabajo y con qué dosis. No vuelve a juzgar elegibilidad ni asigna días. |
+| Asignación | Un inventario y agenda con ventanas, equipo y recuperación aplicable → testigo de 3–6 jornadas A1–An o diagnóstico con alcance. | Coloca trabajo indivisible, conserva mínimos y valida tiempo, recuperación y días distintos. No crea o recorta dosis para hacerlas caber. |
+| Optimización | Testigos que ya cumplen restricciones → preferencia lexicográfica y desempate reproducible. | Decide qué solución factible es preferible, no qué es elegible. No afirma optimalidad fuera del espacio agotado. |
+
+El presupuesto propuesto separa **series físicas de resistencia** por
+papel de estímulo, **series directas por región** como créditos separados,
+unidades técnicas y exposiciones mínimas por grupo. Si posteriormente
+se incorporan otras disciplinas, cada una conserva su propia unidad.
+Los créditos directos, indirectos y funcionales no se suman como series
+físicas. Dos necesidades compatibles pueden compartir una ocurrencia y
+una única dosis justificada; no se acredita un segundo papel solo por
+usar un ejercicio que admite ambos. Mantener el mínimo D.4 de dos días
+locales distintos por grupo aplicable y separar mínimos, objetivos
+preferentes y topes. No convertir una banda de investigación en un mínimo
+ni en un límite de seguridad individual.
+
+Cada ocurrencia futura conserva identidad, variante/versiones, familia,
+método, dosis íntegra, aportes, procedencia y compatibilidad contextual.
+Las alternativas pueden cambiar tupla o variante autorizada, no
+inventar piezas. RPE/RIR objetivo se distingue del observado; no deriva
+kg sin anclaje comparable ni se exige una prueba máxima. Sin referencia
+suficiente, no fabricar carga para satisfacer el contrato actual:
+informar brecha de dosis o usar una variante admisible con otra
+representación ya soportada. Un futuro contrato de carga por calibrar
+requiere decisión y versión independiente. No prescribe progresión F.1.
+
+Orden propuesto de selección: reservar primero el trabajo obligatorio
+por necesidad y los créditos que deben poder repartirse en dos días;
+para cada opción usar el papel, método y banda de objetivo/nivel/fase,
+la referencia de intensidad y la pausa asociada a la tupla. Comparar
+las combinaciones restantes por cercanía a los objetivos versionados de
+volumen y por orden de énfasis, sin superar topes ni desplazar lo
+obligatorio. Desempatar por continuidad acreditada y claves estables.
+Si hay un compromiso real entre dos configuraciones válidas, conservar
+ambas como alternativas finitas en vez de resolverlo con un calendario
+implícito. La frecuencia solo se acredita al asignar los días reales.
+
+### Reglas que debe concretar la política versionada
+
+- **Dosis dinámica:** seleccionar una tupla coherente de series,
+  repeticiones o tiempo técnico, intensidad, pausas y transiciones.
+  Las bandas de [C3.8.3](catalogo-v2/diseno-cuantitativo-prescripcion-c3.8.3.md)
+  son hipótesis sintéticas para cribar; no combinar sus extremos ni
+  sumar simultáneamente el extremo alto de todos los grupos. La fase
+  de entrada y la habitual, la evidencia y la tolerancia orientan la
+  elección dentro del método; el nivel no acredita competencia.
+- **Complementariedad:** fuerza protege tareas específicas y admite
+  volumen de apoyo; hipertrofia protege su estímulo de volumen y no
+  exige una exposición de fuerza en todos los grupos; cuerpo griego
+  combina fuerza en patrones prioritarios, volumen y función. Definir
+  por patrón/grupo y fase dónde se pide un segundo papel y si es
+  obligatorio o preferente. No promocionar preferencias vigentes
+  sin aprobación. Por ejemplo, si hay dos ofertas acreditadas de
+  tren inferior, comprobar una variante con énfasis de fuerza de
+  rodilla y apoyo posterior y otra con énfasis complementario, dentro
+  del mismo presupuesto. No exigir esa diferencia si repetir es
+  la opción mejor acreditada.
+- **Variedad funcional:** elegir alternativas por papel, patrón,
+  aportes, equipo y recuperación, conservando anclas comparables.
+  Repetir está permitido cuando favorece calidad, aprendizaje o
+  seguimiento. No rotar por azar ni por igualdad de minutos, ni
+  confundir una etiqueta de familia con equivalencia deportiva.
+- **Perfil y frecuencia:** neutro no añade preferencia; los presets
+  editables y el énfasis ordenado redistribuyen el presupuesto útil,
+  sin cambiar elegibilidad, competencia, intensidad base ni mínimos.
+  La misma demanda semanal admite 3–6 jornadas para todos los perfiles,
+  niveles y objetivos del diseño, siempre condicionada a factibilidad.
+  Con los demás hechos fijos, variar frecuencia no sube las series,
+  unidades ni intensidad; si un inventario indivisible no cabe, probar
+  una redistribución explícita con los mismos totales y reevaluar pausas
+  y recuperación. Si no alcanza, diagnosticar en vez de rellenar.
+  Híbrido y carrera no se habilitan: mantienen sus brechas de evidencia,
+  sin traducirlas a fuerza para simular cobertura.
+- **Tiempo útil:** 60/90 min son techos, no metas de ocupación.
+  Validar preparación, esfuerzo, pausas, transiciones y reserva con el
+  único presupuesto del motor. Si queda margen y falta una preferencia
+  deportiva, probar una alternativa acotada que reasigne trabajo dentro
+  del presupuesto, preservando calidad y recuperación. Si no aporta
+  valor acreditado, conservar holgura y explicarla. Una sesión larga no
+  es mejor por duración; tampoco se acortan las pausas requeridas para
+  alcanzar un objetivo. Priorizar ejercicios de mayor demanda o calidad
+  en el orden de bloques cuando lo justifique la política, no por una
+  regla universal de «fuerza primero».
+
+### Reutilización y cambios mínimos
+
+- Reutilizar [resolución de política](../backend/src/services/sport-policy-resolution.domain.ts),
+  [bandas](../backend/src/services/sport-quantitative-bands.ts) y
+  [preparación de candidatos](../backend/src/services/sport-candidate-preparation.domain.ts).
+  Hoy las bandas filtran por método y contexto, y los rangos semanales
+  son hipótesis sin aplicación automática. Añadir una política de
+  presupuesto y prioridad versionada, no reemplazar ni duplicar el
+  selector, los vetos o el cribado de tuplas.
+- Añadir solo el paso previo que selecciona dosis admisibles y congela
+  inventarios finitos, con trazas de necesidades, reglas de presupuesto y
+  preferencias no atendidas. Entregar el contrato de inventario actual
+  al [asignador semanal](../backend/src/services/sport-weekly-assignment.domain.ts).
+  Reutilizar su búsqueda, recuperación, materialización y
+  [validador](../backend/src/services/sport-prescription-validation.domain.ts)
+  de tiempos/contabilidad, sin crear un segundo cálculo normativo.
+  Aplicar primero a inventarios sintéticos; no eliminar la entrada fija
+  de D.3 ni cambiar el endpoint local E.2.
+- Ampliar métricas o la [puntuación](../backend/src/services/sport-weekly-score.domain.ts)
+  solo si las restricciones y la complementariedad existentes no
+  expresan un criterio aprobado. Comparar primero déficits deportivos
+  y logística, nunca minutos ocupados como premio. Si se ensayan varios
+  inventarios, acotar también el presupuesto total, identificar qué
+  alternativas se exploraron y distinguir contexto insuficiente,
+  corte de búsqueda, factibilidad y optimalidad. La inviabilidad de
+  un inventario no demuestra la de todos los demás.
+
+### Implementación propuesta por bloques
+
+| Bloque | Entrega | Criterio verificable |
+|---|---|---|
+| F.2 | Política sintética versionada: presupuestos por objetivo/nivel/fase, papeles por grupo/patrón, reglas de redistribución y evidencias requeridas. | La política separa mínimos, preferencias y topes; cambiar 3↔6 o 60↔90 con los demás hechos fijos no cambia el presupuesto. Nivel/perfil no eluden un veto. |
+| F.3 | Prescriptor puro de inventarios finitos desde ofertas existentes. | Un fixture comparable selecciona más de una dosis coherente sin cruzar extremos; sin oferta o carga acreditada diagnostica; misma entrada produce mismas decisiones, y las series compartidas se cuentan una vez. |
+| F.4 | Integración con asignador y evaluación de calidad sintética, antes de tocar la API. | Matriz 3–6 × 60/90 con casos factibles y bloqueados; verifica mismos totales al redistribuir, A1–An, pausas, mínimos, recuperación y límites. Compara dos variantes de tren inferior complementarias y un caso en que repetir está justificado. Demuestra que una holgura no provoca relleno y que el límite no se informa como inviabilidad. |
+| F.5, por aprobar | Revisión deportiva y de evidencia contextual antes de decidir una ampliación de la previsualización. | Trazabilidad de carga comparable, aportes, equipo y recuperación; revisión de calidad y regresión de D.3/E.4. No confiere autorización de persistir, iniciar ni publicar planes. |
+
+F.1 es diseño documental. No cambia código, contratos HTTP, datos,
+acreditaciones, modalidades ni activaciones. No se ejecutan pruebas
+funcionales nuevas.
