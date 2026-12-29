@@ -1,10 +1,10 @@
 import { selectionCandidateKey } from "./exercise-selection.domain.ts";
 import { prepareSportCandidates, type CandidatePreparationContext } from "./sport-candidate-preparation.domain.ts";
 import { searchComposition } from "./sport-composition-search.domain.ts";
-import type { ExperimentalDose } from "./sport-experimental-dose.domain.ts";
+import { experimentalDoseKey, type ExperimentalDose } from "./sport-experimental-dose.domain.ts";
 import type { DocumentaryConfigurationRegistry } from "./sport-objective-policy-review.domain.ts";
 import type { ResolvedSportPolicy } from "./sport-policy-resolution.domain.ts";
-import type { MuscleContribution, NeedReference, PrescriptionDraft, PrescriptionPolicy, TracedPrescriptionExercise } from "./sport-prescription.types.ts";
+import type { InventoryOccurrence, MuscleContribution, NeedReference, PrescriptionDraft, PrescriptionPolicy, TracedPrescriptionExercise } from "./sport-prescription.types.ts";
 import { validatePrescriptionPolicy, validateSportPrescription } from "./sport-prescription-validation.domain.ts";
 import { weeklyGroupFrequencyCriteria, weeklyGroupFrequencyVersion } from "./sport-weekly-coverage.ts";
 import { checkSyntheticRecovery, unknownPreferredRecovery, validSyntheticRecovery, type ReservedWindow, type SyntheticRecovery } from "./sport-weekly-recovery.domain.ts";
@@ -15,15 +15,6 @@ export { compareSyntheticAssignmentScores, type SyntheticAssignmentScore } from 
 type Candidate = Parameters<typeof selectionCandidateKey>[0];
 export type CompositionSession = Extract<PrescriptionDraft, { schemaVersion: 2 }>["weeks"][number]["sessions"][number];
 type Window = Omit<CompositionSession, "blocks"> & ReservedWindow & Readonly<{ id: string }>;
-type InventoryOccurrence = Readonly<{
-  id: string;
-  candidate: Candidate;
-  needId: string;
-  additionalNeedIds?: readonly string[];
-  combinationRef: string;
-  contributions: readonly (MuscleContribution & { evidenceRef: string })[];
-  allowedWindowIds?: readonly string[];
-}>;
 
 export type TrainingJourney = Readonly<{
   id: `A${number}`;
@@ -87,14 +78,6 @@ export function draftFor(
     policy: { ...policy.key },
     weeks: [{ week: 1, sessions }],
   };
-}
-
-function doseKey(offer: ExperimentalDose): string {
-  const { dose } = offer;
-  const effort = dose.method === "technical" ? [dose.method, dose.discipline]
-    : [dose.method, dose.repetitions.min, dose.repetitions.max, dose.targetRpe?.scale, dose.targetRpe?.value,
-      dose.load.unit, dose.load.unit === "kg" ? dose.load.value : null, dose.load.unit === "kg" ? dose.load.basis : null];
-  return JSON.stringify([effort, offer.relativePercent, offer.sets, offer.workSeconds, offer.pauseSeconds, offer.transitionSeconds]);
 }
 
 function overlap(a: Window, b: Window): boolean {
@@ -238,7 +221,7 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
       }
       return reject("INSUFFICIENT_CONTEXT", { code: "EXACT_INVENTORY_OFFER_UNCONFIRMED", ref: item.id });
     }
-    if (offers.some((entry) => entry && doseKey(entry) !== doseKey(offer)))
+    if (offers.some((entry) => entry && experimentalDoseKey(entry) !== experimentalDoseKey(offer)))
       return reject("INVALID_INPUT", { code: "SHARED_DOSE_MISMATCH", ref: item.id });
     for (const relation of option.relations.filter(({ needId }) => needIds.includes(needId))) {
       if (priorityNeeds.has(relation.needId) && relation.adequacy !== "PREFERRED") {
@@ -265,7 +248,7 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
         .map(({ needId, stimulusId, priorityEvidenceRef, eligibilityEvidenceRefs }) =>
           ({ needId, stimulusId, priorityEvidenceRef, eligibilityEvidenceRefs }))),
     });
-    items.push({ id: item.id, block, allowed, canonicalOffer: JSON.stringify([candidateKey, item.combinationRef, doseKey(offer)]) });
+    items.push({ id: item.id, block, allowed, canonicalOffer: JSON.stringify([candidateKey, item.combinationRef, experimentalDoseKey(offer)]) });
   }
   const reachableDays = new Set(items.flatMap(({ allowed }) => allowed.map(({ day }) => day)));
   if (reachableDays.size < requiredSessions) {

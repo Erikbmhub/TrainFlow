@@ -675,6 +675,15 @@ separacion de datos y dominio, y pruebas de regresion.
 - Proyectar exclusivamente ofertas admitidas por candidato/configuración y
   necesidad. Mantener la tupla íntegra, su evidencia y su banda F.2.
 - La elegibilidad acreditada en contexto sintético no acredita una dosis
-  real. Mantener los diagnósticos de las necesidades pendientes sin crear
-  alternativas sustitutivas. No seleccionar un inventario ni asignar jornadas.
+  real. La preparación no selecciona el inventario ni asigna jornadas.
   Ver [el contrato en el SDD](docs/SDD.md#f31--preparación-de-alternativas-v2).
+
+### F.3.2 — Inventario semanal previo a la agenda
+
+- Buscar solo en oportunidades sintéticas explícitas y bajo límite de intentos.
+  Una dosis compartida exige la misma tupla y acreditación por cada relación;
+  cargarla una vez y mantener separados los créditos y las unidades técnicas.
+- Los grupos necesitan ocurrencias repartibles: no acreditar días antes de
+  asignar. Solo declarar inviabilidad al agotar un espacio cerrado sin brechas
+  relevantes. No usar la agenda para aumentar dosis ni afirmar optimalidad
+  con un corte. Ver [el SDD](docs/SDD.md#f32--selección-del-inventario-semanal-v2).

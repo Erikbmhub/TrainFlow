@@ -92,6 +92,16 @@ export type PrescriptionOccurrence = Readonly<{
   alsoSatisfies: readonly NeedReference[];
 }>;
 
+export type InventoryOccurrence = Readonly<{
+  id: string;
+  candidate: PrescriptionOccurrence["candidate"];
+  needId: string;
+  additionalNeedIds?: readonly string[];
+  combinationRef: string;
+  contributions: readonly (MuscleContribution & { evidenceRef: string })[];
+  allowedWindowIds?: readonly string[];
+}>;
+
 type ExerciseBase = NeedReference & Readonly<{
   occurrence?: PrescriptionOccurrence;
   familyId: string;

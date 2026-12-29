@@ -3015,6 +3015,46 @@ Un resultado parcial no demuestra suficiencia, volumen semanal ni factibilidad.
 cubren tuplas de 2/3/4 series, determinismo, papeles separados, vetos,
 caducidad y dosis ausentes o inválidas. Typecheck correcto.
 
-**Pendiente:** elegir el inventario semanal y evaluar créditos, presupuesto
-global y asignación en los bloques posteriores. No se conectó el resultado con
-el asignador, la previsualización, API, persistencia ni V1.
+**Continuidad:** F.3.1 aprobado con 678/678 (`82e7edc`). La selección del
+inventario y la evaluación del presupuesto global corresponden a F.3.2.
+
+## F.3.2 — Selección del inventario semanal V2
+
+Implementación sintética local. [El selector](../backend/src/services/sport-weekly-inventory.domain.ts)
+cruza las alternativas F.3.1 con un conjunto finito de oportunidades de una
+instantánea. Cada oportunidad puede omitirse o usar una opción. Una opción
+identifica la oferta primaria, los aportes por región y sus referencias
+contextuales; pide una referencia de esfuerzo objetivo si usa RIR-RPE y de
+carga comparable si usa intensidad relativa. Compartir exige una referencia
+explícita, ofertas admitidas para cada necesidad, misma identidad/configuración,
+misma referencia de combinación y una tupla físicamente idéntica. Las
+incompatibilidades declaradas entre oportunidades no se resuelven cambiando dosis.
+
+- **Restricciones:** una carga física al papel primario, créditos directos y
+  secundarios separados por región y unidades técnicas aparte. Se aplica el
+  evaluador de techos F.2 y se reservan al menos dos ocurrencias con exposición
+  acreditada por cada grupo D.4, sin equiparar ocurrencias con días. Un crédito
+  secundario no da exposición por defecto.
+- **Preferencias:** minimizar en orden los déficits del énfasis, las necesidades
+  preferentes sin cubrir y el déficit directo total. Conservar compromisos no
+  dominados entre calidad y trabajo físico/técnico. En igualdad, favorecer la
+  continuidad acreditada y las claves estables. Ni ocupar más tiempo ni alternar
+  ejercicios por sí solos obtiene prioridad; repetir requiere otra oportunidad
+  explícita y puede ser la mejor opción.
+- **Resultados:** un testigo demuestra factibilidad solo del inventario.
+  Sin testigo, agotar un escenario cerrado sin brechas demuestra inviabilidad
+  en ese espacio; si faltan evidencias, no la demuestra. Un corte antes de un
+  testigo es no concluyente. Con testigo tras un corte se informa su existencia,
+  no optimalidad. Los conflictos en la declaración, como compartir dos tuplas
+  distintas, se rechazan como entrada inválida.
+
+**Límite:** no se leen jornadas ni minutos para seleccionar. La estructura de
+ocurrencias conserva el contrato del asignador, pero compatibilidad temporal,
+recuperación y días reales A1–An se verificarán en F.4. No se cambió la
+previsualización, API, persistencia ni V1; ninguna dosis queda acreditada para
+uso real.
+
+**Verificación local:** 683/683 pruebas ordinarias, incluidas cinco de F.3.2
+sobre dosis compartidas, techos y créditos, orden de entrada y agenda,
+conflictos, evidencia insuficiente y cortes con o sin testigo. Typecheck
+del backend y revisión del diff correctos. No se ejecutó PostgreSQL ni E2E.

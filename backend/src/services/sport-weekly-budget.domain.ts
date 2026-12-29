@@ -143,8 +143,22 @@ export function evaluateWeeklySportBudget(policy: ResolvedSportPolicy, draft: Pr
       || (primary.role === "functional" ? method !== "technical" : method !== "resistance")) return reject;
     if (primary.role !== "functional") primaryRoleSets[primary.role] += setIds.length;
   }
-  const { resistance: resistanceSets, technical: technicalUnits } = week.workByMethod;
-  const regional = new Map(week.volume.map((credit) => [credit.region, credit]));
+  return evaluateBudgetVolume(budget, primaryRoleSets, week.workByMethod.technical, week.volume);
+}
+
+export type RegionalBudgetCredit = Readonly<{
+  region: string; directSets: number; indirectSets: number; functionalSets?: number;
+}>;
+
+/** Shared numerical envelope, independent of validation and placement. */
+export function evaluateBudgetVolume(
+  budget: ReturnType<typeof resolveWeeklySportBudget>,
+  primaryRoleSets: Readonly<{ strength: number; volume: number }>,
+  technicalUnits: number,
+  credits: readonly RegionalBudgetCredit[],
+) {
+  const resistanceSets = primaryRoleSets.strength + primaryRoleSets.volume;
+  const regional = new Map(credits.map((credit) => [credit.region, credit]));
   const violations = [
     { dimension: "strength", actual: primaryRoleSets.strength, max: budget.ceilings.primaryRoleSets.strength },
     { dimension: "volume", actual: primaryRoleSets.volume, max: budget.ceilings.primaryRoleSets.volume },
@@ -157,7 +171,7 @@ export function evaluateWeeklySportBudget(policy: ResolvedSportPolicy, draft: Pr
   return {
     ...boundary, status: violations.length ? "VOLUME_CEILING_EXCEEDED" as const : "WITHIN_VOLUME_CEILINGS" as const,
     resistanceSets, primaryRoleSets, technicalUnits, violations,
-    credits: week.volume.map(({ region, directSets, indirectSets, functionalSets }) => ({
+    credits: credits.map(({ region, directSets, indirectSets, functionalSets }) => ({
       region, directSets, indirectSets, functionalSets,
     })),
     preferences: budget.directCredits.flatMap(({ region, preferred, priority }) => preferred ? [{

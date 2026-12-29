@@ -178,7 +178,7 @@ function needReferences(
   return valid;
 }
 
-function eligibleIndirect(
+export function isAccreditedIndirectExposure(
   familyId: string, needs: readonly NeedReference[], region: string, ref: string | undefined, policy: PrescriptionPolicy,
 ) {
   return Boolean(ref?.trim() && policy.indirectExposureRules?.some((rule) =>
@@ -206,7 +206,7 @@ function countContribution(
     entry.functionalDays.add(day);
   } else {
     entry.indirectSets += count;
-    if (eligibleIndirect(exercise.familyId, references, region, evidenceRef, policy)) {
+    if (isAccreditedIndirectExposure(exercise.familyId, references, region, evidenceRef, policy)) {
       entry.accreditedIndirectDays.add(day);
       entry.exposureDays.add(day);
     } else notices.push({ code: "INDIRECT_EXPOSURE_UNACCREDITED", path: `${path}.contributions.${region}` });

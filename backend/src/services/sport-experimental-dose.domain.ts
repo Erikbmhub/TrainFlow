@@ -16,6 +16,14 @@ export type ExperimentalDose = Readonly<{
   transitionSeconds: number;
 }>;
 
+export function experimentalDoseKey(offer: ExperimentalDose): string {
+  const { dose } = offer;
+  const effort = dose.method === "technical" ? [dose.method, dose.discipline]
+    : [dose.method, dose.repetitions.min, dose.repetitions.max, dose.targetRpe?.scale, dose.targetRpe?.value,
+      dose.load.unit, dose.load.unit === "kg" ? dose.load.value : null, dose.load.unit === "kg" ? dose.load.basis : null];
+  return JSON.stringify([effort, offer.relativePercent, offer.sets, offer.workSeconds, offer.pauseSeconds, offer.transitionSeconds]);
+}
+
 export function whole(value: number, min: number): boolean {
   return Number.isSafeInteger(value) && value >= min;
 }
