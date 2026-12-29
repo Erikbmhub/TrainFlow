@@ -86,6 +86,19 @@ function overlap(a: Window, b: Window): boolean {
     && b.startsAtSeconds < a.startsAtSeconds + a.maxSeconds;
 }
 
+export function validWeeklyAvailability(availability: SyntheticWeeklyAssignmentInput["availability"]): boolean {
+  if (availability.status === "UNKNOWN") return true;
+  return availability.status === "CONFIRMED"
+    && new Set(availability.windows.map(({ id }) => id)).size === availability.windows.length
+    && availability.windows.every(({ id, day, preparationSeconds, reserveSeconds, maxSeconds, startsAtSeconds }) =>
+      id.trim() && Number.isSafeInteger(day) && day >= 1 && day <= 7
+      && Number.isSafeInteger(maxSeconds) && maxSeconds >= 1
+      && Number.isSafeInteger(preparationSeconds) && preparationSeconds >= 0
+      && Number.isSafeInteger(reserveSeconds) && reserveSeconds >= 0
+      && (startsAtSeconds === undefined || (Number.isSafeInteger(startsAtSeconds)
+        && Number.isSafeInteger(startsAtSeconds + maxSeconds))));
+}
+
 type Finding = Readonly<{ code: string; ref?: string; actual?: number; expected?: number }>;
 
 export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmentInput) {
@@ -153,15 +166,7 @@ export function composeSyntheticWeeklyAssignment(input: SyntheticWeeklyAssignmen
     || (optimization && !validWeeklyOptimization(optimization, needIdsByOccurrence, basePolicy.needs))) {
     return reject("INVALID_INPUT", { code: "INVALID_WEEKLY_OPTIMIZATION" });
   }
-  if (availability.status === "CONFIRMED" && (
-    new Set(availability.windows.map(({ id }) => id)).size !== availability.windows.length
-    || availability.windows.some(({ id, day, preparationSeconds, reserveSeconds, maxSeconds, startsAtSeconds }) =>
-      !id.trim() || !Number.isSafeInteger(day) || day < 1 || day > 7
-      || !Number.isSafeInteger(maxSeconds) || maxSeconds < 1
-      || !Number.isSafeInteger(preparationSeconds) || preparationSeconds < 0
-      || !Number.isSafeInteger(reserveSeconds) || reserveSeconds < 0
-      || (startsAtSeconds !== undefined && (!Number.isSafeInteger(startsAtSeconds)
-        || !Number.isSafeInteger(startsAtSeconds + maxSeconds)))))) {
+  if (!validWeeklyAvailability(availability)) {
     return reject("INVALID_INPUT", { code: "INVALID_AVAILABILITY_WINDOWS" });
   }
   if (inventory.occurrences.length < requiredSessions) {

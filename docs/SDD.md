@@ -3058,3 +3058,75 @@ uso real.
 sobre dosis compartidas, techos y créditos, orden de entrada y agenda,
 conflictos, evidencia insuficiente y cortes con o sin testigo. Typecheck
 del backend y revisión del diff correctos. No se ejecutó PostgreSQL ni E2E.
+
+## F.4.1 — Integración de prescripción y asignación V2
+
+**Base:** F.3.2 aprobado y cerrado en `d597d20`, 683/683 pruebas ordinarias.
+La integración es exclusivamente sintética y no cambia ninguna entrada de D.3.
+
+### Auditoría previa
+
+| Contrato | Reutilización y límite |
+|---|---|
+| Presupuesto semanal F.2 | Valida techos por papel y créditos sin agenda. Su proyección desde el registro V2 ahora acepta el informe ya validado, sin repetir la validación temporal. |
+| Alternativas F.3.1 | Preparan la oferta exacta con versiones, evidencia y vetos en una instantánea. No acreditan una dosis real ni un reparto. Sin cambios. |
+| Inventario F.3.2 | El formato coincide con el de la entrada fija del asignador. Su frontera deportiva, por sí sola, no preserva todas las opciones de colocación: el modo de integración retiene también candidatos empatados o dominados, sin cambiar el modo anterior. |
+| Asignador semanal | Única búsqueda de colocación, materialización de series, A1–An y validación de recuperación. Comparte con el orquestador la validación formal de ventanas. Las restricciones del escenario se aplican por oportunidad. |
+| Puntuación semanal | Se reutiliza dentro de un inventario cuando se solicita o hay preferencias de recuperación. No se comparan puntuaciones entre inventarios en F.4.1 ni se premian minutos ocupados. |
+| Validación de prescripción | Único registro de tiempos y aportes materializados; verifica las exposiciones en dos días locales distintos para cada grupo D.4, no por contar ocurrencias. Sin cambios. |
+
+### Integración y alcance de los resultados
+
+[El orquestador](../backend/src/services/sport-weekly-prescription.domain.ts)
+intenta las opciones en el orden de prescripción hasta obtener un testigo
+o agotar su presupuesto. Entrega al asignador cada inventario sin recortar,
+replicar ni ajustar sus tuplas; comprueba los créditos, las series por papel
+y las unidades técnicas contra el registro ya validado. La holgura no decide
+el volumen. No exige que todas las combinaciones de agenda sean factibles.
+
+Las reglas sintéticas de recuperación y las ventanas permitidas se declaran
+para oportunidades del espacio de selección. Una regla que referencia una
+oportunidad omitida no se aplica a ese inventario; si sus anclas existen, el
+asignador recibe la regla intacta. Si una variante necesita hechos distintos,
+hay que declararla como otra oportunidad. No se inventan horarios ni
+recuperación si faltan hechos.
+
+El límite global consume **intentos de selección + una unidad por llamada al
+asignador + intentos de asignación**. La selección y cada llamada tienen
+además su propio tope; el primero se limita al máximo global y cada llamada
+al saldo disponible. Es una cota sobre operaciones de búsqueda, no sobre
+tiempo de CPU. Se registra la cobertura de la cartera, sus ramas rechazadas,
+el rango y las alternativas de cada inventario intentado, sus diagnósticos
+y los candidatos no evaluados.
+
+Un inventario factible sin distribución se distingue con el estado de
+selección y `distribution: NOT_ACCREDITED`. Sin testigo, solo se declara
+inviabilidad tras agotar el espacio cerrado sin brechas y descartar todas las
+distribuciones; los cortes son no concluyentes y las brechas de evidencia no
+son vetos. Se devuelve un testigo validado aunque haya habido un corte, sin
+declarar optimalidad global. Si la disponibilidad o recuperación faltan para
+toda la cartera, no se gasta presupuesto en colocar.
+
+### Escenarios y continuidad
+
+| Escenario sintético | Resultado |
+|---|---|
+| 3, 4, 5 y 6 jornadas × 60/90 minutos | 8/8 distribuciones de un mismo inventario: 16 series de resistencia y 2 unidades técnicas, A1–An, cobertura requerida, recuperación acreditada, pausas intactas y holgura. |
+| Opción preferida excede una ventana de 1150 s; otra de igual dosis semanal cabe | Primer inventario no distribuible; alternativa validada sin recortar pausas. Invariante al permutar entradas. |
+| Cuatro jornadas solicitadas, tres ventanas de días distintos | Inventarios factibles sin distribución; inviabilidad en el espacio cerrado. Con espacio parcial, evidencia insuficiente; con selección cortada, no concluyente. |
+| Veto sintético de recuperación | No distribuible aunque la agenda tenga suficientes días. |
+| Tope global antes y después del primer testigo | Corte sin testigo o testigo acreditado sin optimalidad demostrada. |
+| Agenda inválida, disponibilidad o recuperación ausente, contexto caducado | Entrada inválida o evidencia insuficiente, según el caso; sin sustituir hechos. |
+
+**Verificación local:** 689/689 pruebas ordinarias (seis nuevas, incluida la
+matriz de ocho agendas y las regresiones ordinarias de D.3); typecheck y
+`git diff --check` correctos. No se ejecutaron PostgreSQL real, E2E de navegador
+ni pruebas de rendimiento.
+
+**F.4.2, pendiente de aprobación:** comparar testigos válidos de tren inferior
+con énfasis complementarios y un caso de repetición justificada. Comparar
+déficits de estímulo, recuperación y logística con la misma dosis y evidencias,
+sin puntuar la ocupación. Medir costes de repetir el cribado por inventario
+antes de plantear caché o búsqueda intercalada. Sin cambios en API,
+previsualización, frontend, persistencia, catálogo, dependencias, V1,
+híbrido/carrera ni despliegue.

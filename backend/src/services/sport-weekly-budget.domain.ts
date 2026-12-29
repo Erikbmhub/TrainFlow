@@ -129,7 +129,12 @@ export function resolveWeeklySportBudget(policy: ResolvedSportPolicy) {
 
 /** Evaluates only volume against the F.2 envelope, using the existing V2 ledger. */
 export function evaluateWeeklySportBudget(policy: ResolvedSportPolicy, draft: PrescriptionDraft, weekNumber: number) {
-  const validation = validateSportPrescription(policy.prescription, draft);
+  return evaluateValidatedWeeklySportBudget(policy, validateSportPrescription(policy.prescription, draft), weekNumber);
+}
+
+export function evaluateValidatedWeeklySportBudget(
+  policy: ResolvedSportPolicy, validation: ReturnType<typeof validateSportPrescription>, weekNumber: number,
+) {
   const week = validation.weeks.find(({ week }) => week === weekNumber);
   const reject = { status: "VOLUME_NOT_EVALUATED", ...boundary } as const;
   if (!validation.structurallyValid || !week?.occurrences || !week.workByMethod) return reject;

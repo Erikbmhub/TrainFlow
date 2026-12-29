@@ -19,7 +19,7 @@ type Option = Readonly<{
   comparableLoadRef?: string;
   contributions?: InventoryOccurrence["contributions"];
 }>;
-type InventorySpace = Readonly<{
+export type InventorySpace = Readonly<{
   scope: "SYNTHETIC_ONLY";
   snapshotRef: string;
   sourceRef: string;
@@ -128,6 +128,7 @@ const choiceKey = ({ primary, shared, occurrence, sharedEvidenceRef, targetEffor
 export function selectWeeklyPrescriptionInventory(
   policy: ResolvedSportPolicy, registry: DocumentaryConfigurationRegistry,
   context: CandidatePreparationContext, space: InventorySpace,
+  retention: "PREFERENCE_FRONTIER" | "PLACEMENT_CANDIDATES" = "PREFERENCE_FRONTIER",
 ) {
   const diagnostics: { code: string; ref?: string; needId?: string; candidateKey?: string; detail?: string }[] = [];
   let attempts = 0;
@@ -164,6 +165,10 @@ export function selectWeeklyPrescriptionInventory(
         if (result.gap) evidenceGap = true;
         diagnostics.push({ code: result.gap ?? result.conflict ?? "INVALID_OPTION", ref: id });
       }
+    }
+    if (retention === "PLACEMENT_CANDIDATES") {
+      return [...new Map(choices.map((choice) => [choiceKey(choice), choice])).entries()]
+        .sort(([a], [b]) => byKey(a, b)).map(([, choice]) => choice);
     }
     return choices.sort((a, b) => byKey(choiceKey(a), choiceKey(b)));
   });
@@ -222,6 +227,12 @@ export function selectWeeklyPrescriptionInventory(
         volume.resistanceSets, volume.technicalUnits,
         -chosen.filter(({ primary }) => primary.trace.continuityEvidenceRef).length,
       ];
+      const witness = { choices: [...chosen], score, metrics };
+      // Sporting dominance is independent of availability and cannot prune placement candidates.
+      if (retention === "PLACEMENT_CANDIDATES") {
+        witnesses.push(witness);
+        return;
+      }
       // Retain distinct trade-offs between preference quality and physical/technical work.
       const qualityLength = emphasis.length + 2;
       const dominates = (a: Witness, b: Witness) => {
@@ -231,7 +242,6 @@ export function selectWeeklyPrescriptionInventory(
         if (quality === 0 && physical === 0 && technical === 0) return compareScore(a.score, b.score) <= 0;
         return quality <= 0 && physical <= 0 && technical <= 0;
       };
-      const witness = { choices: [...chosen], score, metrics };
       if (witnesses.some((other) => dominates(other, witness))) return;
       for (let index = witnesses.length - 1; index >= 0; index--) {
         if (dominates(witness, witnesses[index])) witnesses.splice(index, 1);
@@ -247,6 +257,7 @@ export function selectWeeklyPrescriptionInventory(
   }
   return {
     ...outcome("FEASIBLE_INVENTORY"), search: search.status, evidenceGap, schedule: "NOT_EVALUATED" as const,
+    ...(retention === "PLACEMENT_CANDIDATES" && { rejectedBranches: [...findings].sort(byKey) }),
     inventories: witnesses.sort((a, b) => compareScore(a.score, b.score)).map(({ choices, metrics, score }) => ({
       ...boundary, version, snapshotRef: space.snapshotRef, sourceRef: space.sourceRef,
       occurrences: choices.map(({ occurrence }) => structuredClone(occurrence)),

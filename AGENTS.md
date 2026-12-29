@@ -687,3 +687,14 @@ separacion de datos y dominio, y pruebas de regresion.
   asignar. Solo declarar inviabilidad al agotar un espacio cerrado sin brechas
   relevantes. No usar la agenda para aumentar dosis ni afirmar optimalidad
   con un corte. Ver [el SDD](docs/SDD.md#f32--selección-del-inventario-semanal-v2).
+
+### F.4.1 — Prescripción y asignación sintéticas V2
+
+- F.3.2 aprobado y cerrado en `d597d20` (683/683). La integración local
+  entrega dosis indivisibles al asignador único. No descartar un inventario
+  alternativo por preferencia deportiva antes de comprobar si puede distribuirse.
+- Compartir el límite global entre selección y asignación. No inferir
+  inviabilidad global de un inventario, un corte o un contexto incompleto.
+  Conservar A1–An, pausas, totales y recuperación; 60/90 min son techos.
+- F.4.2 (comparación deportiva) queda pendiente de aprobación. Sin tocar
+  previsualización, API, persistencia ni V1. Ver [el SDD](docs/SDD.md#f41--integración-de-prescripción-y-asignación-v2).
