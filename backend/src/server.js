@@ -4,6 +4,7 @@ import "dotenv/config";
 
 // Importamos la aplicación Express.
 import app from "./app.js";
+import { isSportPreviewEnabled } from "./config/sport-preview.js";
 
 // Importamos la función de conexión a PostgreSQL.
 import { connectDB } from "./config/database.js";
@@ -31,11 +32,13 @@ const startServer = async () => {
     console.log("Conexión a PostgreSQL establecida correctamente");
 
     // Arrancamos el servidor.
-    app.listen(PORT, () => {
+    const listening = () => {
       console.log(
         `Servidor TrainFlow funcionando en http://localhost:${PORT}`
       );
-    });
+    };
+    if (isSportPreviewEnabled()) app.listen(PORT, "127.0.0.1", listening);
+    else app.listen(PORT, listening);
   } catch (error) {
     console.error("Error al iniciar el servidor:", error.message);
     process.exit(1);

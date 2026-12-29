@@ -1,0 +1,155 @@
+.sport-preview__back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.sport-preview__boundary {
+  padding-left: var(--spacing-md);
+  border-left: 3px solid var(--color-primary);
+  font-weight: 700;
+}
+
+.sport-preview__fields {
+  min-width: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--spacing-md);
+}
+
+.sport-preview__fields legend {
+  margin-bottom: var(--spacing-md);
+}
+
+.sport-preview__fields label {
+  min-width: 0;
+  display: grid;
+  gap: var(--spacing-xs);
+  font-weight: 700;
+}
+
+.sport-preview__fields select {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--spacing-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+  color: var(--color-text);
+  font-weight: 400;
+}
+
+.sport-preview__emphasis {
+  grid-column: 1 / -1;
+}
+
+.sport-preview__emphasis ol {
+  list-style: decimal inside;
+  margin-top: var(--spacing-sm);
+}
+
+.sport-preview__emphasis button {
+  min-height: 36px;
+  margin-left: var(--spacing-sm);
+  padding: 0 var(--spacing-sm);
+  border: 0;
+  background: transparent;
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.sport-preview__submit {
+  border: 0;
+}
+
+.sport-preview__submit[aria-disabled="true"] {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.sport-preview__results {
+  display: grid;
+  gap: var(--spacing-sm);
+}
+
+.sport-preview__hint {
+  color: var(--color-text-secondary);
+}
+
+.sport-preview__notice,
+.sport-preview__journey {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.sport-preview__notice,
+.sport-preview__summary {
+  padding: var(--spacing-md);
+}
+
+.sport-preview__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm) var(--spacing-md);
+  list-style: none;
+  cursor: pointer;
+}
+
+.sport-preview__summary::-webkit-details-marker {
+  display: none;
+}
+
+.sport-preview__summary strong {
+  color: var(--color-primary);
+  font-size: var(--font-size-lg);
+}
+
+.sport-preview__duration {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.sport-preview__journey[open] .sport-preview__chevron {
+  transform: rotate(180deg);
+}
+
+.sport-preview__exercises {
+  padding: 0 var(--spacing-md);
+}
+
+.sport-preview__exercises > li {
+  padding: var(--spacing-md) 0;
+  border-top: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+.sport-preview__exercises h4 {
+  margin-bottom: var(--spacing-xs);
+  font-size: var(--font-size-base);
+}
+
+.sport-preview__metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-lg);
+  font-size: var(--font-size-sm);
+}
+
+.sport-preview__metrics dt {
+  color: var(--color-text-secondary);
+}
+
+.sport-preview__metrics dd {
+  font-weight: 600;
+}

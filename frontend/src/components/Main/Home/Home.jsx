@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Dumbbell, CalendarDays, Clock } from "lucide-react";
 import { getActivePlan } from "../../../services/plan.service";
+import { sportPreviewLocalEnabled, sportPreviewPath } from "../../../utils/sportPreviewLocal";
 import LoadingIndicator from "../../LoadingIndicator";
 import PlanForm from "./PlanForm";
 import "./Home.css";
@@ -65,6 +66,12 @@ const Home = () => {
           Crea un plan de entrenamiento adaptado a tus objetivos.
         </p>
       </div>
+
+      {sportPreviewLocalEnabled && (
+        <Link to={sportPreviewPath} className="home__plan-link">
+          Previsualizar microciclo V2
+        </Link>
+      )}
 
       {/* Mostramos el indicador deportivo mientras consultamos el plan activo. */}
       {loading && (

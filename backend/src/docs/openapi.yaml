@@ -5,8 +5,9 @@ info:
   description: >-
     Las operaciones deportivas requieren la cookie trainflow_access. Solo acceden a datos
     del usuario autenticado, también si es administrador. El catálogo es compartido.
-    POST, PATCH y DELETE deportivos modifican datos y exigen la cookie trainflow_csrf
+    POST, PATCH y DELETE deportivos exigen la cookie trainflow_csrf
     y la cabecera x-csrf-token con el mismo valor no vacío.
+    La previsualización V2 local usa POST sin modificar datos.
     En el modo web de alfa, las escrituras HTTP bajo /api requieren un Origin
     HTTPS exactamente igual al origen público configurado; si falta, es null
     o no coincide, se devuelve 403 antes de ejecutar la operación.
@@ -30,6 +31,117 @@ tags:
 - name: Workout Exercises
 - name: Exercises
 paths:
+  /api/sport/v2/preview:
+    post:
+      summary: Previsualizar un microciclo V2 (demostración local)
+      description: >
+        Deshabilitado por defecto. Solo desarrollo en loopback con SPORT_V2_PREVIEW_LOCAL=1
+        y origen frontend local autorizado. No crea ni guarda un plan.
+        D.3 usa cuerpo griego, intermedio habitual, neutro, cuatro jornadas y 60 min.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfCookie'
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/ExpectedUserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [objective, level, profile, minutes, sessions]
+              properties:
+                objective: { type: string, enum: [strength, hypertrophy, cuerpo_griego] }
+                level: { type: string, enum: [beginner, intermediate, expert] }
+                minutes: { type: integer, enum: [60, 90] }
+                sessions: { type: integer, enum: [3, 4, 5, 6] }
+                profile:
+                  type: object
+                  additionalProperties: false
+                  required: [kind]
+                  properties:
+                    kind: { type: string, enum: [neutral, male, female, custom] }
+                    emphasis:
+                      description: Regiones en orden de énfasis, obligatorias para custom (se admite lista vacía); neutro no acepta énfasis.
+                      type: array
+                      maxItems: 14
+                      uniqueItems: true
+                      items: { type: string }
+            example: { objective: cuerpo_griego, level: intermediate, profile: { kind: neutral }, minutes: 60, sessions: 4 }
+      responses:
+        '200':
+          description: Resultado no operativo; solo FEASIBLE incluye jornadas. SCENARIO_UNAVAILABLE significa selección válida sin escenario acreditado.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/AuthNoStore' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, selection, operationallyAuthorized, persistableAsPlan, diagnostics]
+                properties:
+                  status: { type: string, enum: [FEASIBLE, SCENARIO_UNAVAILABLE, PROVEN_INFEASIBLE, INSUFFICIENT_CONTEXT, SEARCH_INCONCLUSIVE] }
+                  selection: { type: object }
+                  operationallyAuthorized: { type: boolean, enum: [false] }
+                  persistableAsPlan: { type: boolean, enum: [false] }
+                  scenarioVersion: { type: string }
+                  optimality: { type: string, enum: [PROVEN_OPTIMAL, SEARCH_LIMITED, CONTEXT_LIMITED, NOT_EVALUATED] }
+                  diagnostics:
+                    type: array
+                    items:
+                      type: object
+                      required: [code]
+                      properties:
+                        code: { type: string }
+                  journeys:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, durationSeconds, exercises]
+                      properties:
+                        id: { type: string, pattern: '^A[1-6]$' }
+                        durationSeconds: { type: integer }
+                        exercises:
+                          type: array
+                          items:
+                            type: object
+                            required: [name, method, sets, workSecondsPerSet, restSeconds]
+                            properties:
+                              name: { type: string }
+                              method: { type: string, enum: [resistance, technical] }
+                              sets: { type: integer }
+                              workSecondsPerSet:
+                                type: array
+                                items: { type: integer }
+                              restSeconds: { type: integer }
+                              repetitions:
+                                type: object
+                                properties:
+                                  min: { type: integer }
+                                  max: { type: integer }
+                              load:
+                                type: object
+                                properties:
+                                  unit: { type: string, enum: [kg, bodyweight] }
+                                  value: { type: number }
+                                  basis: { type: string, enum: [external_total, per_implement, machine_reading] }
+                              targetRpe:
+                                type: object
+                                properties:
+                                  scale: { type: string, enum: [rir_rpe] }
+                                  value: { type: number }
+        '400': { description: JSON o parámetros inválidos (INVALID_PREVIEW_PARAMETERS). }
+        '401': { description: Autenticación requerida o sesión no válida. }
+        '403': { description: 'Origen local no autorizado, permisos no válidos o CSRF inválido.' }
+        '404': { description: Endpoint deshabilitado. }
+        '409': { $ref: '#/components/responses/SessionIdentityChanged' }
+        '413': { description: Cuerpo mayor de 4 KiB (PREVIEW_BODY_TOO_LARGE). }
+        '415': { description: Se requiere JSON compatible (PREVIEW_JSON_REQUIRED). }
+        '429': { description: Presupuesto de concurrencia o de peticiones agotado (PREVIEW_BUSY o PREVIEW_RATE_LIMITED). }
+        '500': { description: Error de autenticación o cálculo interno. }
+        '503': { description: Tiempo máximo de cálculo alcanzado (PREVIEW_TIMEOUT). }
+
   /api/auth/register:
     post:
       tags:

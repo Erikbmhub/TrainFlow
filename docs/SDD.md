@@ -2593,3 +2593,201 @@ sean distinguibles y accesibles. Verificar rechazo sin autenticación
 o CSRF, ausencia de escrituras y de acciones de ejecución, y regresión
 del recorrido V1. E.1 solo diseña: no modifica API, frontend, motor,
 permisos o datos y no ejecuta pruebas funcionales nuevas.
+
+## E.2 — Endpoint local de previsualización V2
+
+Implementado `POST /api/sport/v2/preview`, documentado en
+[OpenAPI](../backend/src/docs/openapi.yaml). Solo se monta con
+`NODE_ENV=development` y `SPORT_V2_PREVIEW_LOCAL=1`; en ese modo
+el servidor escucha en `127.0.0.1`. Requiere socket y Host de
+loopback, Origin local exacto de `FRONTEND_URL` (por defecto
+`http://localhost:5173`), sesión activa y CSRF vinculado cuando
+corresponda. Se preservan CORS, la comprobación de identidad y el
+control de origen alfa. Respuestas sin caché.
+
+El cliente selecciona objetivo, nivel, perfil, minutos y jornadas.
+JSON estricto de 4 KiB: no admite contexto ni presupuesto del cliente.
+El resolver distingue parámetros inválidos (400 con diagnóstico)
+de selección válida sin escenario (`SCENARIO_UNAVAILABLE`, 200).
+Solo D.3 tiene escenario: cuerpo griego, intermedio habitual, neutro,
+cuatro jornadas y 60 min. El escenario compartido con su prueba
+aporta supuestos sintéticos al asignador; no importa tests, accede
+a datos deportivos personales ni contiene una rutina precalculada.
+El éxito proyecta A1–A4, nombres de catálogo, detalle y tiempos
+validados sin devolver agenda, evidencia privada ni trazas internas.
+Sin testigo no devuelve jornadas. No autoriza ni persiste el plan.
+
+Límites de servidor: 4000 intentos, un cálculo concurrente sin cola
+por proceso, 12 solicitudes autenticadas por minuto y 5 s de plazo
+para el worker (429 ante saturación o cuota, 503 ante plazo agotado).
+El worker ejecuta fuera del hilo HTTP y no hereda variables de
+entorno. La frontera de autenticación existente sí consulta sesión
+y usuario; no hay escrituras ni consultas de planes.
+
+Sin frontend, cambios funcionales en V1 ni activación global. Para
+la siguiente fase se mantiene el recorrido de solo lectura de E.1.
+Validación local: 668/668 pruebas ordinarias, typecheck y Swagger
+correctos. Pruebas HTTP con autenticación real del middleware y ORM
+simulado; D.3 conserva A1–A4 y el óptimo en 3582 intentos. No se
+forzó el timeout ni se ejecutó integración contra PostgreSQL.
+
+## E.3 — Vista local autenticada de previsualización V2
+
+Desde Inicio, **Previsualizar microciclo V2** abre `/preview/v2`.
+La pantalla usa el cliente con sesión y CSRF existente y no llama
+a creación de planes ni inicio de sesiones. Permite seleccionar
+objetivo, nivel, perfil y énfasis, 60/90 min y 3–6 jornadas. Presenta
+A1–An en detalles de solo lectura y muestra duración y prescripción
+devueltas por la API. Distingue la ausencia de escenario, el límite
+de búsqueda y los fallos HTTP. El resultado solo vive en memoria.
+D.3 sigue siendo el único escenario disponible; no se cambia V1.
+
+### Ejecutar localmente
+
+Con dependencias instaladas, una cuenta de desarrollo y la configuración
+local de base de datos y JWT existente, ejecutar desde la raíz en dos
+terminales PowerShell. Mantener el mismo hostname en ambos orígenes.
+
+```powershell
+# Terminal 1: API (usar el entorno de desarrollo, no producción)
+$env:NODE_ENV = 'development'
+$env:SPORT_V2_PREVIEW_LOCAL = '1'
+$env:FRONTEND_URL = 'http://localhost:5173'
+$env:PORT = '3001'
+npm.cmd run --prefix backend dev
+```
+
+```powershell
+# Terminal 2: frontend
+$env:VITE_SPORT_V2_PREVIEW_LOCAL = '1'
+$env:VITE_API_URL = 'http://localhost:3001/api'
+npm.cmd run --prefix frontend dev -- --host localhost --port 5173 --strictPort
+```
+
+Iniciar sesión en `http://localhost:5173`, abrir la vista y generar
+el caso inicial: cuerpo griego, intermedio habitual, neutro, 60 min y
+cuatro jornadas. El frontend solo expone la ruta en Vite de desarrollo
+con la bandera e interfaz local; el backend conserva su propia guarda
+independiente. No se habilita mediante un build de producción.
+
+El ensayo HTTP de E.3 acorta únicamente la alarma para alcanzar el
+timeout: usa terminación y salida reales del worker, comprueba el 503
+sin jornadas y vuelve a ejecutar D.3 para verificar que el bloqueo se
+liberó. Conserva la prueba de 429 durante un cálculo concurrente.
+
+Validación: 668/668 pruebas ordinarias de backend, 13/13 unitarias
+de frontend, typecheck en ambos proyectos, lint y build de frontend.
+Chrome/Playwright con API simulada: 2/2 escenarios E.3 (escritorio y
+390 px, redirección sin sesión, carga sin duplicar POST, A1–A4,
+escenario ausente y timeout recuperable) y 19/19 regresiones de carga
+existentes. El endpoint, worker y CSRF se probaron por HTTP con ORM
+simulado; no se ejecutó el recorrido contra PostgreSQL real.
+
+## E.4 — Ensayo integral local con PostgreSQL y Chrome
+
+E.2 y E.3 aprobados localmente. El
+[spec real](../frontend/e2e/sport-preview-real.spec.ts) conduce Chrome
+contra Vite y Express reales, sin reemplazar respuestas. La única
+interceptación del navegador bloquea orígenes ajenos al entorno aislado.
+Las credenciales del ensayo son ficticias.
+
+Resultado: 3/3 casos reales (dos de previsualización, escritorio
+1440×900 y móvil 390×844, y una regresión V1). D.3 devolvió A1–A4
+con 2550/1800/2430/1800 s; se consultaron todas las jornadas.
+Comprobados 401 sin sesión, 403 sin CSRF y con otro origen, 400 de
+parámetros, `SCENARIO_UNAVAILABLE` para seis jornadas y 429 real
+reflejado en la vista. Se inspeccionaron las capturas de ambos
+tamaños. No se hallaron incidencias de producto que requirieran
+correcciones.
+
+PostgreSQL 16 desechable y verificado, con 13 migraciones y semilla
+de 908 ejercicios (137 automáticos V1). Antes y después de
+previsualizar, planes, entrenamientos, ejercicios programados,
+sesiones, historial y notas siguieron en cero. A continuación V1
+creó un plan activo con tres entrenamientos y 23 ejercicios
+programados; no abrió sesiones. Una nueva previsualización no
+alteró esos recuentos. El ensayo no prueba dispositivos físicos
+ni una base desplegada.
+
+Regresiones adicionales: 668/668 pruebas de backend y 13/13 unitarias
+de frontend. Typecheck de ambos y lint del frontend correctos.
+Express y Vite se detuvieron y se verificó la retirada del contenedor
+propio; no se cambiaron archivos de entorno ni se accedió a producción.
+
+### Abrir la aplicación con PostgreSQL desechable
+
+En PowerShell, desde la raíz y con dependencias instaladas, Docker
+Desktop activo y la imagen local `postgres:16-alpine`, preparar el
+entorno en la primera terminal. No usar la URL de una base existente.
+
+```powershell
+$e4Db = 'tf023_' + [guid]::NewGuid().ToString('N')
+$e4Password = [guid]::NewGuid().ToString('N')
+docker run --detach --name $e4Db --label trainflow.scope=e4 --tmpfs /var/lib/postgresql/data -p 127.0.0.1::5432 -e POSTGRES_USER=preview -e "POSTGRES_PASSWORD=$e4Password" -e "POSTGRES_DB=$e4Db" postgres:16-alpine
+if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear PostgreSQL local' }
+docker exec $e4Db pg_isready -U preview -d $e4Db
+# Si aún está arrancando, repetir pg_isready antes de continuar.
+$e4Current = docker exec $e4Db psql -v ON_ERROR_STOP=1 -At -U preview -d $e4Db -c 'SELECT current_database()'
+if ($LASTEXITCODE -ne 0 -or $e4Current -ne $e4Db) { throw 'Base desechable no verificada' }
+docker exec $e4Db psql -v ON_ERROR_STOP=1 -U preview -d $e4Db -c "COMMENT ON DATABASE $e4Db IS 'disposable:$e4Db'"
+if ($LASTEXITCODE -ne 0) { throw 'No se pudo identificar la base' }
+$e4Binding = docker port $e4Db 5432/tcp
+if ($LASTEXITCODE -ne 0 -or $e4Binding -notmatch '^127\.0\.0\.1:[0-9]+$') { throw 'Puerto no local' }
+$env:TF023_DISPOSABLE = $e4Db
+$env:DATABASE_URL = "postgres://preview:${e4Password}@${e4Binding}/$e4Db"
+$env:DOTENV_CONFIG_PATH = Join-Path $PWD "$e4Db.env-not-used"
+$env:JWT_SECRET = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
+$env:NODE_ENV = 'test'
+Set-Location backend
+@'
+import { sequelize } from "./src/config/database.js";
+import { verifyDisposable } from "./tests/helpers/disposable.js";
+try {
+  await verifyDisposable(sequelize);
+  const [rows] = await sequelize.query("SELECT tablename FROM pg_tables WHERE schemaname = 'public'");
+  if (rows.length) throw Error("El esquema debe estar vacío");
+} finally { await sequelize.close(); }
+'@ | node --input-type=module
+if ($LASTEXITCODE -ne 0) { throw 'No migrar: destino no verificado' }
+& .\node_modules\.bin\sequelize-cli.cmd db:migrate --env test --config tests/helpers/session-family-cli.cjs
+if ($LASTEXITCODE -ne 0) { throw 'Fallaron las migraciones aisladas' }
+& .\node_modules\.bin\sequelize-cli.cmd db:seed --seed 20261203161434-import-exercise-catalog.cjs --env test --config tests/helpers/session-family-cli.cjs
+if ($LASTEXITCODE -ne 0) { throw 'Falló la carga del catálogo' }
+$env:NODE_ENV = 'development'
+$env:SPORT_V2_PREVIEW_LOCAL = '1'
+$env:ALPHA_WEB_DIR = ''
+$env:FRONTEND_URL = 'http://localhost:5273'
+$env:PORT = '3101'
+node src/server.js
+```
+
+En otra terminal, desde la raíz:
+
+```powershell
+$env:VITE_SPORT_V2_PREVIEW_LOCAL = '1'
+$env:VITE_API_URL = 'http://localhost:3101/api'
+npm.cmd run --prefix frontend dev -- --host localhost --port 5273 --strictPort
+```
+
+Abrir `http://localhost:5273/register`, registrar una cuenta ficticia e
+iniciar sesión. Desde Inicio elegir **Previsualizar microciclo V2** y
+generar la selección inicial (D.3). Cambiar después a seis jornadas
+para ver el diagnóstico sin rutina sustitutiva. No crear un plan V1
+antes de la prueba automatizada de creación.
+
+Para repetir el spec, con ambos servidores arrancados y la cuenta
+ficticia previamente registrada, desde la raíz:
+
+```powershell
+$env:TF023_E2E_LOCAL = '1'
+$env:E4_REAL_PREVIEW = '1'
+$env:E2E_USER_A = 'PreviewEve'                # usuario ficticio registrado
+$env:E2E_PASSWORD_A = 'LocalPreviewE4!'      # contraseña ficticia de esa cuenta
+npm.cmd run --prefix frontend test:e2e -- sport-preview-real.spec.ts --reporter=list
+```
+
+Usar un proceso de API recién iniciado para tener la cuota de
+previsualización intacta: el caso móvil la agota deliberadamente
+para comprobar el 429. Al finalizar, parar Vite y Express con Ctrl+C;
+en la terminal que conserva `$e4Db`, retirar solo el contenedor
+original (`docker rm -f $e4Db`).

@@ -626,3 +626,25 @@ separacion de datos y dominio, y pruebas de regresion.
   la agenda conservar los IDs y reevaluar disponibilidad y recuperación.
 - La frecuencia muscular se acredita en días locales distintos, no
   por contar IDs diferentes. Ver [D.4 en el SDD](docs/SDD.md#d4--secuencia-de-jornadas-independiente-de-la-agenda).
+
+### E.2 — Previsualización local V2
+
+- Mantener el endpoint desactivado por defecto y restringido a
+  desarrollo local con autenticación, CSRF, origen y cómputo acotado.
+- Resolver y calcular la demostración con V2, sin persistir ni
+  sustituir escenarios ausentes por rutinas estáticas. Solo D.3 está
+  disponible. Ver [E.2 en el SDD](docs/SDD.md#e2--endpoint-local-de-previsualización-v2).
+
+### E.3 — Vista local de previsualización V2
+
+- La vista autenticada es de solo lectura, se habilita por separado
+  en Vite de desarrollo local y no reemplaza el formulario de V1.
+- Mantener diagnósticos sin rutinas sustitutivas. Ver comandos en el
+  [SDD](docs/SDD.md#e3--vista-local-autenticada-de-previsualización-v2).
+
+### E.4 — Ensayo integral de previsualización
+
+- Validado localmente con Chrome, Express y PostgreSQL desechable;
+  no se simularon respuestas. Mantener el aislamiento TF-023 y
+  verificar que la previsualización no escribe datos deportivos.
+- Ver el [procedimiento local en el SDD](docs/SDD.md#e4--ensayo-integral-local-con-postgresql-y-chrome).

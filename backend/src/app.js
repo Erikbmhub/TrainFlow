@@ -12,6 +12,8 @@ import healthRoutes from "./routes/health.routes.js";
 import planRoutes from "./routes/plan.routes.js";
 import workoutRoutes from "./routes/workout.routes.js";
 import authRoutes from "./routes/auth.routes.js";
+import sportPreviewRoutes from "./routes/sport-preview.routes.js";
+import { isSportPreviewEnabled } from "./config/sport-preview.js";
 import { parseCookies } from "./utils/cookies.js";
 import { alphaWeb } from "./config/alpha-web.ts";
 import { requireAlphaWriteOrigin, sendAlphaIndex } from "./middlewares/alpha-web.middleware.ts";
@@ -47,7 +49,13 @@ app.use(
 
 // Registramos las peticiones HTTP en la consola.
 app.use(morgan("dev", { skip: skipNoteLog }));
+const sportPreviewPath = "/api/sport/v2/preview";
+app.use(sportPreviewPath, (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 app.use("/api", requireAlphaWriteOrigin);
+if (isSportPreviewEnabled()) app.use(sportPreviewPath, sportPreviewRoutes);
 
 // Permitimos recibir datos en formato JSON.
 app.use(express.json());

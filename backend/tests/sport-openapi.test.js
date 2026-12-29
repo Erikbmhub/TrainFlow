@@ -77,12 +77,16 @@ for (const [method, path, extraStatuses, codes = {}] of contracts) {
   });
 }
 
-test("Las 22 operaciones deportivas están cubiertas sin publicar códigos internos", () => {
+test("Las 22 operaciones deportivas V1 y la previsualización local están documentadas", () => {
   const actual = Object.entries(paths)
     .filter(([path]) => !path.startsWith("/api/auth/") && path !== "/api/health")
     .flatMap(([path, item]) => Object.keys(item).filter(key => item[key].responses).map(key => key + " " + path));
-  assert.equal(actual.length, 22);
-  assert.deepEqual(actual.sort(), contracts.map(([method, path]) => method + " " + path).sort());
+  const previewPath = "/api/sport/v2/preview";
+  assert.equal(actual.length, 23);
+  assert.deepEqual(actual.sort(), [...contracts.map(([method, path]) => method + " " + path), "post " + previewPath].sort());
+  const preview = paths[previewPath].post;
+  assert.deepEqual(preview.security, [{ cookieAuth: [] }]);
+  assert.deepEqual(Object.keys(preview.responses).map(Number), [200, 400, 401, 403, 404, 409, 413, 415, 429, 500, 503]);
   const spec = JSON.stringify(swaggerSpec);
   for (const code of ["PLAN_NOT_FOUND", "ACTIVE_PLAN_EXISTS", "PLAN_STATUS_CHANGE_NOT_ALLOWED",
     "WORKOUT_NOT_FOUND", "WORKOUT_EXERCISE_NOT_FOUND", "EXERCISE_NOT_FOUND",
